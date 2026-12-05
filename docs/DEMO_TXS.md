@@ -14,6 +14,18 @@ Implantados pelo `npx ctg deploy --network testnet --source orgao` (grafo comple
 
 Identidades: órgão `GDRZLSS7PIF2GYWJOFETXZIG2BFCBATNDP3SNHV3OBFOT63U2FQS6HOG` (admin dos três contratos), relayer `GACXQ3XBYRQGUHQ5F54UC4SUA62FRZHFQ27R5SP7WW3QBCJJJIAMV2TH`.
 
+`npm run check:wasm` confere que o código que a testnet executa para cada um desses IDs é, byte a byte, o WASM compilado deste repositório.
+
+### Validade das entradas (TTL)
+
+Na testnet, toda entrada persistente tem prazo. O verifier nasceu com o mínimo da rede (cerca de 7 dias, até o ledger 6.207.518) e nenhuma chamada o renova. Em 5/12, `npm run orgao:extend` renovou numa transação só o código e a instância dos três contratos, a lista e a campanha 1 e o saldo do pool:
+
+| Transação | Entradas | Valem até | Taxa |
+|---|---|---|---|
+| [`3bced58b...`](https://stellar.expert/explorer/testnet/tx/3bced58b3dbb4c9332a0f1309f27f6c8b20cc66bcbcfd68d3aeaa5b72b3f3ff9) | 9 | ledger 9.197.338 (cerca de 180 dias, início de junho de 2027) | 117,36 XLM de teste (quase tudo aluguel do armazenamento) |
+
+Saída completa, com o prazo de cada entrada antes e depois, em [`evidencias/ttl-extend-testnet.log`](evidencias/ttl-extend-testnet.log).
+
 ## Campanha 1: cadastro, abertura e pool (`npm run orgao:setup`)
 
 64 famílias sintéticas, 500 BRLt cada. Antes de qualquer escrita, o script confere que `scope_of` e `recipient_hash_of` do contrato implantado dão o mesmo valor que os scripts.
@@ -56,7 +68,7 @@ Cada ataque mostra o estado antes e depois (nullifier gasto e saldo do destinat�
 
 | Ataque | O que o atacante faz | Resposta do contrato |
 |---|---|---|
-| `npm run attack:tampered` | Troca um ponto da prova de uma família que ainda não sacou por outro ponto válido da curva | `InvalidProof` (#8) |
+| `npm run attack:tampered` | Forja a prova de uma família que ainda não sacou: o ponto C vira o ponto A (pontos válidos da curva, mas a equação do Groth16 não fecha) | `InvalidProof` (#8) |
 | `npm run attack:swap-recipient` | Relayer desonesto mantém a prova e troca o destinatário pelo próprio endereço | `InvalidProof` (#8), o ladrão não recebe |
 | `npm run attack:replay` | Reenvia o saque da família 7, que já aconteceu | `AlreadyClaimed` (#7) |
 | `npm run attack:alias` | Reenvia o saque da família 7 com `nullifier + R` (o verificador reduz módulo R, issue #339 do Caatinga) | `NonCanonicalNullifier` (#5) |
@@ -65,7 +77,7 @@ Nos dois primeiros, o mesmo pacote sem alteração é simulado antes como contro
 
 ### Os mesmos ataques pela CLI do Caatinga
 
-`npm run attack:cli -- <pacote já sacado> <pacote ainda não sacado>` repete três ataques só com a CLI: cada um é um `ctg invoke aid.claim` que falha com o erro esperado, entre dois `ctg read --expect` (número de saques da campanha, nullifier gasto ou não, saldo de quem receberia) que provam que nada mudou. Saída completa em [`docs/evidencias/ataques-ctg-cli-testnet.log`](evidencias/ataques-ctg-cli-testnet.log).
+`npm run attack:cli -- <pacote já sacado> <pacote ainda não sacado>` repete três ataques só com a CLI: cada um é um `ctg invoke aid.claim` que falha com o erro esperado, entre dois `ctg read --expect` (número de saques da campanha, nullifier gasto ou não, saldo de quem receberia) que provam que nada mudou. Antes, o script exige que o primeiro pacote esteja gasto e o segundo livre, e confere com `ctg read aid.claim` (só simulação) que o segundo, com o destinatário original, seria aceito: assim a recusa do terceiro ataque vem da troca do destinatário, não de um pacote inválido. Leitura vazia conta como falha. Saída completa em [`docs/evidencias/ataques-ctg-cli-testnet.log`](evidencias/ataques-ctg-cli-testnet.log).
 
 | Ataque | `ctg invoke aid.claim` |
 |---|---|
@@ -75,7 +87,17 @@ Nos dois primeiros, o mesmo pacote sem alteração é simulado antes como contro
 
 ## Transações FAILED no ledger
 
-`npm run attack:failed-tx` simula um saque válido de uma família que ainda não sacou, monta a mesma transação com um byte da prova trocado (o ponto deixa de estar na curva) e envia sem simular de novo. A rede aceita a transação, o contrato recusa durante a execução e ela fica registrada como FAILED. Nos eventos de diagnóstico aparece a cadeia completa: o verifier recusa o ponto (`Crypto/InvalidInput`) e o aid devolve o próprio erro (`contrato #8`, `InvalidProof`). O nullifier continua livre e a família pode sacar depois.
+`npm run attack:failed-tx` simula um saque válido de uma família que ainda não sacou, monta a mesma transação com a prova adulterada e envia sem simular de novo. A rede aceita a transação, o contrato recusa durante a execução e ela fica registrada como FAILED, com taxa de 26.643 stroops. O nullifier continua livre e a família pode sacar depois. Há dois tipos no ledger.
+
+**Prova forjada bem formada** (versão atual do `attack:failed-tx` e da demo): o ponto C vira o ponto A. Os três continuam pontos válidos da curva, então o host aceita a codificação; a equação de verificação do Groth16 não fecha, o verifier devolve `false` e o aid responde `InvalidProof`. Nos eventos aparece só o erro do aid. Saída do script em [`evidencias/failed-tx-prova-forjada.log`](evidencias/failed-tx-prova-forjada.log).
+
+| Transação | Origem | Erros nos eventos |
+|---|---|---|
+| [`bfe9ef2f...`](https://stellar.expert/explorer/testnet/tx/bfe9ef2fbfd18b8af2bef4837459d5b54080ead1599ac09e607bb4ca3fe14747) | `attack:failed-tx` | contrato #8 |
+| [`1a9ad7e8...`](https://stellar.expert/explorer/testnet/tx/1a9ad7e8d03691827c213121ace49f45fb777535c638250941fe24ea589e5966) | demo, passo 3 | contrato #8 |
+| [`45a16149...`](https://stellar.expert/explorer/testnet/tx/45a16149e1e19db2863f2ed169bf8094969ae971bdfc68f5cb951794db60a925) | demo, passo 3 | contrato #8 |
+
+**Ponto fora da curva** (versão anterior): um byte da prova trocado tira o ponto da curva. O host recusa a codificação (`Crypto/InvalidInput`) antes de qualquer pairing, e o aid devolve o próprio erro (`contrato #8`).
 
 | Transação | Status | Erros nos eventos |
 |---|---|---|
@@ -85,10 +107,12 @@ Nos dois primeiros, o mesmo pacote sem alteração é simulado antes como contro
 
 ## `npm run demo` (o roteiro do vídeo)
 
-`npm run demo` faz, em sequência e com pausas: um saque real de uma família que ainda não sacou, uma prova falsificada enviada direto para a rede (vira transação FAILED), o relayer trocando o destinatário (recusado na simulação), o replay do saque (recusado) e a auditoria dos totais. Cada execução usa a próxima família que ainda não sacou.
+`npm run demo` faz, em sequência e com pausas: um saque real de uma família que ainda não sacou, uma prova forjada enviada direto para a rede (vira transação FAILED), o relayer trocando o destinatário (recusado na simulação), o replay do saque (recusado) e a auditoria dos totais, que o script confere (exatamente um saque e um valor a mais). Antes de enviar qualquer coisa, ele acha duas famílias que ainda não sacaram. As três primeiras execuções usaram a versão anterior do passo 3 (ponto fora da curva).
 
-| Execução | Saque | Prova falsificada (FAILED) |
+| Execução | Saque | Passo 3 (FAILED) |
 |---|---|---|
 | 5/12, teste da demo (família 20) | [`32022563...`](https://stellar.expert/explorer/testnet/tx/32022563a9af5d2242e3d3cf3232c8ac2cb32fcc35356482c44d1b2fceb4f594) | [`ddd1ab81...`](https://stellar.expert/explorer/testnet/tx/ddd1ab81898ddc9e1a224f9ac50e5e15e1b348492647dad6689a46221f18ebc9) |
 | 5/12, primeira gravação de terminal (família 21) | [`2931e456...`](https://stellar.expert/explorer/testnet/tx/2931e456bc0893ffe4eedf3f7f46561a29abaa11ff1a4744c83d23a7e8794b84) | [`53425c9c...`](https://stellar.expert/explorer/testnet/tx/53425c9cfd8ae6a051354b79a1e9c0229ccaf1f99d23de992adc57d97d78953f) |
 | 5/12, gravação de backup do vídeo (família 22) | [`88cc1f9d...`](https://stellar.expert/explorer/testnet/tx/88cc1f9d140b41c413f8e20b8047630b0ec08f679013fbb6dccdbd8b3c4740d0) | [`9da88804...`](https://stellar.expert/explorer/testnet/tx/9da88804775c0a761b970fc06cef71df3cc40e9d7781d5cb35c5eb6940f460ab) |
+| 5/12, verificação depois das correções (prova forjada bem formada) | [`e986511f...`](https://stellar.expert/explorer/testnet/tx/e986511fbbbcda6ce36d54a47befa53ef00e5950d210cb8528d533675e6ba38e) | [`1a9ad7e8...`](https://stellar.expert/explorer/testnet/tx/1a9ad7e8d03691827c213121ace49f45fb777535c638250941fe24ea589e5966) |
+| 5/12, segunda verificação | [`a8e291f8...`](https://stellar.expert/explorer/testnet/tx/a8e291f8ecc6a10aae692c2ef88840386864355cc7e28d15bc85915b6e969ae1) | [`45a16149...`](https://stellar.expert/explorer/testnet/tx/45a16149e1e19db2863f2ed169bf8094969ae971bdfc68f5cb951794db60a925) |

@@ -8,7 +8,7 @@ Medições feitas em 5/12/2026, numa VM Ubuntu 24.04 x86_64 (8 vCPU, 31 GB) no G
 |---|---|
 | `@caatinga/cli`, `@caatinga/core`, `@caatinga/zk` | 3.14.1 |
 | circom (baixado e conferido pelo próprio ctg) | 2.1.9 |
-| snarkjs (instalado pelo ctg em `~/.caatinga/zk-tools`) | 0.7.5 |
+| snarkjs (instalado pelo ctg em `~/.caatinga/zk-tools`; a mesma versão é dependência de teste do projeto) | 0.7.5 |
 | Stellar CLI | 28.0.0 (começamos com a 30.0.1 e fixamos a 28.0.0, a última testada pelo Caatinga; ver friction log) |
 | `@stellar/stellar-sdk` | 16.0.1 (fixado; o range do template resolvia 16.4.1, que o doctor marca como não testada) |
 | Node.js / npm | 22.23.5 / 10.9.9 |
@@ -43,14 +43,16 @@ O projeto real começou depois, de um `ctg zk init --minimal` novo (commit `7736
 | Restrições do circuito `claim` (árvore de profundidade 16) | 4.299 | saída do circom |
 | Sinais públicos | 4 (`nullifierHash`, `root`, `scope`, `recipientHash`) | `main.sym`, teste de ordem |
 | Custo estimado da verificação | 54.740.000 instruções de CPU, 13,7% do teto de 400M; 294 KB de memória (0,7%) | `ctg estimate verify claim`, [`evidencias/estimate-verify-claim.txt`](evidencias/estimate-verify-claim.txt) |
-| Custo real do `claim` inteiro na testnet (verificação + cheques + transferência do token) | 58.052.908 instruções declaradas; taxa cobrada 674.153 stroops (0,067 XLM) | transação [`208631bf...`](https://stellar.expert/explorer/testnet/tx/208631bf2bf47f3ebd78635f129b14b9fbace14e505210c6823c8aabb55126f7), lida do Horizon |
-| Taxa cobrada de uma transação FAILED (prova corrompida, recusada na execução) | 26.643 stroops (0,0027 XLM) | transação [`794aede8...`](https://stellar.expert/explorer/testnet/tx/794aede8fe1dd38f18ad8b5671d4be992a429ae04996ce3c21c3e835ec16ac54) |
-| Tempo para gerar a prova (witness + Groth16, `familia:prove`) | 1,4 a 2 s | saída do script |
+| `claim` inteiro na testnet (verificação + cheques + transferência do token) | limite de 58.052.908 instruções declarado pela simulação (inclui a margem que a simulação acrescenta); taxa cobrada 674.153 stroops (0,067 XLM) | transação [`208631bf...`](https://stellar.expert/explorer/testnet/tx/208631bf2bf47f3ebd78635f129b14b9fbace14e505210c6823c8aabb55126f7), lida do Horizon |
+| Taxa cobrada de uma transação FAILED (prova recusada na execução; igual para prova forjada e para ponto fora da curva) | 26.643 stroops (0,0027 XLM) | transação [`794aede8...`](https://stellar.expert/explorer/testnet/tx/794aede8fe1dd38f18ad8b5671d4be992a429ae04996ce3c21c3e835ec16ac54) |
+| Tempo para gerar a prova (witness + Groth16, `familia:prove`) | 1,4 a 3,3 s | saída do script; 3,3 s no clone limpo ([`evidencias/clone-limpo.log`](evidencias/clone-limpo.log)) |
 | `ctg zk build claim --embed-vk` com o powers of tau já em cache | 22 s | medido numa cópia descartável do repositório |
 | `ctg zk build claim --embed-vk` na primeira vez (gera o powers of tau do tamanho do circuito) | cerca de 4 min (254 s) | medido no build que gerou as chaves versionadas |
 | Deploy do grafo `token` + `verifier` + `aid` com wire e leituras pós-deploy | 41 s | [`evidencias/deploy-testnet.log`](evidencias/deploy-testnet.log) |
+| Renovar o TTL de 9 entradas (código e instância dos 3 contratos, lista, campanha, saldo do pool) por cerca de 180 dias | uma transação, 117,36 XLM de teste em taxa (quase tudo aluguel) | [`evidencias/ttl-extend-testnet.log`](evidencias/ttl-extend-testnet.log) |
+| `snarkjs zkey verify` (r1cs + ptau 2^14 contra a zkey), no teste `keys` | 18 s | saída do vitest |
 
-A estimativa do Caatinga para 4 sinais (54,7M) e o custo medido do `claim` completo (58,1M) ficam próximos: a diferença cobre o que o aid faz além da verificação (dois sha256, leituras e escritas de armazenamento e a transferência do token).
+A estimativa do Caatinga para 4 sinais (54,7M) e o limite declarado para o `claim` completo (58,1M, com a margem da simulação) ficam próximos: a diferença cobre o que o aid faz além da verificação (dois sha256, leituras e escritas de armazenamento e a transferência do token) e a margem.
 
 ## Tamanho dos contratos
 
@@ -62,7 +64,7 @@ WASM de release (`wasm32v1-none`), os mesmos arquivos cujo hash está em `caatin
 | `verifier` (com a VK embutida) | 8.175 bytes | `98d624e5...5429` |
 | `aid` | 9.409 bytes | `24ff26fd...2d28` |
 
-Esses bytes são reproduzíveis: num clone limpo, `npx ctg build` (1 min 28 s na VM) gera os três WASM com exatamente esses hashes, e o job `wasm-implantado` do CI faz o mesmo e confere com `npm run check:wasm`. Um `cargo build` puro gera bytes diferentes (o `ctg build` passa pelo `stellar contract build`, que pós-processa o WASM), por isso a conferência usa o `ctg build`.
+Esses bytes são reproduzíveis: num clone limpo, `npx ctg build` (1 min 28 s na VM) gera os três WASM com exatamente esses hashes, e o job `wasm-implantado` do CI faz o mesmo e confere com `npm run check:wasm`, que compara cada arquivo com o hash registrado e com o código que a própria testnet devolve para aquele contractId. Um `cargo build` puro gera bytes diferentes (o `ctg build` passa pelo `stellar contract build`, que pós-processa o WASM), por isso a conferência usa o `ctg build`.
 
 `ctg inspect <contrato> --network testnet` confirma, para os três, que o WASM local é o registrado no artefato e que o contrato responde na rede ([`evidencias/inspect-testnet.log`](evidencias/inspect-testnet.log)).
 
@@ -71,7 +73,7 @@ Esses bytes são reproduzíveis: num clone limpo, `npx ctg build` (1 min 28 s na
 | Comando ou recurso | Onde entra |
 |---|---|
 | `ctg zk init --minimal` | Ponto de partida do projeto (commit `7736cd7`). O circuito `main` virou `claim`. |
-| `ctg zk build claim --embed-vk` (`npm run zk:build`) | Compila o circuito, roda a cerimônia de dev e grava a VK em `contracts/verifier/src/vk.rs`. |
+| `ctg zk build claim --embed-vk` (`npm run zk:rebuild-keys-PERIGO`) | Compila o circuito, roda a cerimônia de dev e grava a VK em `contracts/verifier/src/vk.rs`. Rodado uma vez; o nome do script avisa que rodar de novo troca as chaves. |
 | `ctg estimate verify claim` | Custo da verificação com 4 sinais, antes de implantar. |
 | `ctg zk prove claim` / API `proveCircuit` e `serializeProof` do `@caatinga/zk` | Prova da família (`scripts/lib/proof.ts`); serialização dos pontos no formato do host Soroban. |
 | `ctg zk invoke claim --embed-vk` | Verificação direta no verifier implantado: prova aceita, e recusada com `public.json` adulterado ([`evidencias/smoke-e-zk-invoke-testnet.log`](evidencias/smoke-e-zk-invoke-testnet.log)). |
@@ -88,7 +90,7 @@ Esses bytes são reproduzíveis: num clone limpo, `npx ctg build` (1 min 28 s na
 
 | Comando | Motivo |
 |---|---|
-| `ctg generate` / `@caatinga/client` e bindings | Sem frontend. Os scripts usam o cliente dinâmico do `@stellar/stellar-sdk` (`contract.Client.from`), que lê a interface do contrato na rede. Não editamos bindings à mão. |
+| `ctg generate` / `@caatinga/client` e bindings | Sem frontend. Os scripts usam o cliente dinâmico do `@stellar/stellar-sdk` (`contract.Client.from`), que lê a interface do contrato na rede. Não editamos bindings à mão. O `@caatinga/client`, que veio do template, saiu das dependências. |
 | `ctg sync-env` | Só escreve variáveis de ambiente de frontend. |
 | `ctg upgrade` / `ctg rollback` | A VK foi embutida antes do primeiro deploy do grafo, então nenhum contrato precisou ser trocado. |
 | `ctg zk import-ceremony` / `ctg zk verify-ceremony` | Não houve cerimônia multipartes. A cerimônia de dev está declarada no modelo de ameaças. O `verify-ceremony` tem a issue #330 aberta. |

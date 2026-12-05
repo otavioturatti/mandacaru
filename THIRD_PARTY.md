@@ -4,7 +4,7 @@
 
 - Arquivos: `circuits/claim/poseidon255.circom`, `circuits/claim/poseidon255_constants.circom`
 - Origem: [ymcrcat/soroban-privacy-pools](https://github.com/ymcrcat/soroban-privacy-pools), pasta `circuits/`, commit `4112bf965e94d826ae0e9f519338b0e491b98d8b` (2026-02-20)
-- Licença: MIT, "Copyright (c) 2024" (texto completo no repositório de origem)
+- Licença: MIT, "Copyright (c) 2024" (texto completo no fim deste arquivo)
 - Alterações: nenhuma. Os arquivos são cópias byte a byte:
 
 | Arquivo | SHA-256 |
@@ -27,3 +27,69 @@ circuito, os includes que estão na pasta do próprio circuito (issue #332 do Ca
 - Origem: [stellar/soroban-examples](https://github.com/stellar/soroban-examples), pasta `token/`, commit `a9a06d13ae5f3c479b045f64f909e54cb01aaa27` (2026-11-26)
 - Licença: Apache-2.0, cópia em `contracts/token/LICENSE-APACHE-2.0`
 - Alterações em `contract.rs`: construtor só com `admin` (nome "Real de Teste", símbolo "BRLt" e 7 casas decimais fixos no código), sem `set_admin` e sem o leitor de allowance de teste, evento `Approve` no formato do `soroban-token-sdk` 27.0.6 (`expiration_ledger`), dependências fixadas no `soroban-sdk` 27.0.6. Os testes em `contracts/token/src/test.rs` são nossos.
+
+## Verificador Groth16 (template do Caatinga)
+
+- Arquivos: `contracts/verifier/src/lib.rs` e `contracts/verifier/src/test.rs`
+- Origem: scaffold `zk-verifier` do `@caatinga/core` 3.14.1 (`scaffolds/zk-verifier/src/`), criado pelo `ctg zk init --minimal`
+- Licença: MIT, "Copyright (c) Caatinga contributors" (texto completo no fim deste arquivo)
+- Alterações: nenhuma. SHA-256 iguais aos do scaffold: `lib.rs` `0568751905f815c06c813ca9515816636711139bc012f2648e3e0e4b7895d12d`, `test.rs` `7c6d71ff151c472bf1617536ab60b0efa825fa93cdbd9e53065b5fd82f7431d0`. O `contracts/verifier/src/vk.rs` foi gerado pelo `ctg zk build claim --embed-vk` a partir da nossa chave.
+
+## Decomposição em bits
+
+- Arquivo: `circuits/claim/bits.circom`
+- O template `Num2Bits` segue o padrão do `Num2Bits` do [circomlib](https://github.com/iden3/circomlib) (iden3, GPL-3.0): um sinal por bit, a restrição `b * (b - 1) === 0` e a soma ponderada igual à entrada. É a forma canônica dessa restrição; o arquivo foi reescrito por nós, sem copiar o do circomlib, e registramos aqui a origem do padrão.
+
+## Textos das licenças MIT
+
+### ymcrcat/soroban-privacy-pools
+
+```text
+MIT License
+
+Copyright (c) 2024
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### Caatinga
+
+```text
+MIT License
+
+Copyright (c) Caatinga contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

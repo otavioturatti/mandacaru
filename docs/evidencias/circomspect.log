@@ -1,0 +1,65 @@
+# circomspect 0.9.0 (Trail of Bits), curva BLS12_381, rodado em 5/12/2026
+
+$ circomspect -c BLS12_381 -l INFO circuits/claim/main.circom
+circomspect: analyzing template 'AidClaim'
+note: Field element arithmetic could overflow, which may produce unexpected results.
+   ┌─ circuits/claim/main.circom:33:32
+   │
+33 │     for (var i = 0; i < depth; i++) {
+   │                                ^^^ Field element arithmetic here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Field element arithmetic could overflow, which may produce unexpected results.
+   ┌─ circuits/claim/main.circom:49:21
+   │
+49 │     recipientSq <== recipientHash * recipientHash;
+   │                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Field element arithmetic here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Comparisons with field elements greater than `p/2` may produce unexpected results.
+   ┌─ circuits/claim/main.circom:33:21
+   │
+33 │     for (var i = 0; i < depth; i++) {
+   │                     ^^^^^^^^^ Field element comparison here.
+   │
+   = Field elements are always normalized to the interval `(-p/2, p/2]` before they are compared.
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-comparison.
+
+warning: Intermediate signals should typically occur in at least two separate constraints.
+   ┌─ circuits/claim/main.circom:48:5
+   │
+48 │     signal recipientSq;
+   │     ^^^^^^^^^^^^^^^^^^ The intermediate signal `recipientSq` is declared here.
+49 │     recipientSq <== recipientHash * recipientHash;
+   │     --------------------------------------------- The intermediate signal `recipientSq` is constrained here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#under-constrained-signal.
+
+circomspect: 4 issues found.
+
+$ circomspect -c BLS12_381 -l WARNING circuits/claim/merkle_proof.circom
+circomspect: analyzing template 'MerkleProof'
+circomspect: No issues found.
+
+$ circomspect -c BLS12_381 -l WARNING circuits/claim/bits.circom
+circomspect: analyzing template 'Num2Bits'
+warning: Using the signal assignment operator `<--` does not constrain the assigned signal.
+   ┌─ circuits/claim/bits.circom:12:9
+   │
+12 │         out[i] <-- (in >> i) & 1;
+   │         ^^^^^^^^^^^^^^^^^^^^^^^^ The assigned signal `out[i]` is not constrained here.
+13 │         out[i] * (out[i] - 1) === 0;
+   │         ---------------------------- The signal `out[i]` is constrained here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#signal-assignment.
+
+circomspect: 1 issue found.
+
+$ circomspect -c BLS12_381 -l WARNING circuits/claim/poseidon255.circom
+circomspect: analyzing template 'm'
+circomspect: analyzing template 'x5'
+circomspect: analyzing template 'Poseidon255'
+circomspect: analyzing template 'ark'
+circomspect: No issues found.

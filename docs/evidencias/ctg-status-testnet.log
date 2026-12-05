@@ -1,0 +1,37 @@
+✔ Project: mandacaru
+
+ℹ Network: testnet (flag)
+ℹ CONTRACT  CONTRACT ID  WASM HASH  DEPLOYED  BINDINGS  DEPS
+ℹ ────────  ───────────  ─────────  ────────  ────────  ───────────────
+ℹ token     CAN5W…GLLC   00d3a917   ✓         unknown   —
+ℹ verifier  CBGZS…FHPX   98d624e5   ✓         unknown   —
+ℹ aid       CCJXD…I4PL   24ff26fd   ✓         unknown   verifier, token
+⚠ Bindings unknown for token (frontend bindings are not configured)
+⚠   Add a frontend section to caatinga.config.ts:
+⚠ 
+⚠     frontend: {
+⚠       bindingsOutput: "./src/contracts/generated"
+⚠     }
+⚠ 
+⚠   Bindings are written to that directory, one subdirectory per contract.
+⚠ Bindings unknown for verifier (frontend bindings are not configured)
+⚠   Add a frontend section to caatinga.config.ts:
+⚠ 
+⚠     frontend: {
+⚠       bindingsOutput: "./src/contracts/generated"
+⚠     }
+⚠ 
+⚠   Bindings are written to that directory, one subdirectory per contract.
+⚠ Bindings unknown for aid (frontend bindings are not configured)
+⚠   Add a frontend section to caatinga.config.ts:
+⚠ 
+⚠     frontend: {
+⚠       bindingsOutput: "./src/contracts/generated"
+⚠     }
+⚠ 
+⚠   Bindings are written to that directory, one subdirectory per contract.
+
+ℹ ZK circuits:
+ℹ   claim: up to date
+ℹ     ceremony: dev single-party
+ℹ     No input.json found at ./circuits/claim/input.json.

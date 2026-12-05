@@ -2,15 +2,15 @@
 
 **Auxílio emergencial pago pela blockchain sem expor quem recebeu.** Cada família cadastrada saca uma vez, para uma carteira nova, com uma prova de conhecimento zero; um intermediário envia a transação e não consegue desviar o dinheiro; qualquer pessoa confere os totais. Feito com o [Caatinga](https://github.com/Dione-b/caatinga) na testnet da Stellar.
 
-> **English summary.** Mandacaru is a private, one-time aid disbursement on Stellar (Soroban). An agency enrolls families by publishing only Poseidon commitments on-chain. Each family later proves, with a Groth16 proof over BLS12-381 (Circom, built and verified with Caatinga), that it owns one of the enrolled commitments, without revealing which one. The proof binds a per-campaign nullifier (one claim per family per campaign) and the recipient address, so a relayer can submit the claim for the family but cannot redirect the funds. The payout goes to a brand-new wallet that never touched the ledger. Totals stay public and auditable. Everything is deployed on testnet as a three-contract Caatinga graph (`token`, `verifier` with embedded VK, `aid`), with a valid anonymous claim, attacks rejected on-chain (including recorded FAILED transactions) and a CI that checks that the compiled WASM is byte-for-byte the deployed one. Docs: [threat model](docs/THREAT_MODEL.md), [testnet transactions](docs/DEMO_TXS.md), [metrics](docs/METRICS.md), [friction log](docs/FRICTION_LOG.md).
+> **English summary.** Mandacaru is a private, one-time aid disbursement on Stellar (Soroban). An agency enrolls families by publishing only Poseidon commitments on-chain. Each family later proves, with a Groth16 proof over BLS12-381 (Circom, built and verified with Caatinga), that it owns one of the enrolled commitments, without revealing which one. The proof binds a per-campaign nullifier (one claim per family per campaign) and the recipient address, so a relayer can submit the claim for the family but cannot redirect the funds. The payout goes to a brand-new wallet that never touched the ledger. Totals stay public and auditable. Everything is deployed on testnet as a three-contract Caatinga graph (`token`, `verifier` with embedded VK, `aid`), with a valid anonymous claim, attacks rejected by the contract (in RPC simulation, and as FAILED transactions recorded on the ledger with both a well-formed forged proof and a malformed one), a CI that checks the compiled WASM byte-for-byte against the code the testnet actually runs, and a test that links the published circuit to the deployed verification key (r1cs + versioned powers of tau, then zkey, then VK, then the VK embedded in the verifier). Docs: [threat model](docs/THREAT_MODEL.md), [testnet transactions](docs/DEMO_TXS.md), [metrics](docs/METRICS.md), [friction log](docs/FRICTION_LOG.md).
 
-**Vídeo da demo (3 min):** _link entra aqui no envio_
+**Vídeo da demo (menos de 3 min):** _link entra aqui no envio_
 
 ## O problema
 
 A Stellar já é usada para distribuir ajuda humanitária: o ACNUR pagou ajuda a deslocados na Ucrânia pela rede, e a Stellar Development Foundation oferece o Stellar Aid Assist para isso. O argumento é a rastreabilidade: todo pagamento fica público. Só que, numa blockchain pública, rastrear o dinheiro é rastrear a família. Qualquer pessoa vê quem recebeu, quanto, e tudo o que for feito depois com aquela carteira. Para uma família vulnerável, isso é convite para golpista e agiota.
 
-No Brasil, o caso é concreto: o Garantia-Safra paga agricultores do semiárido quando a seca destrói a safra, e as enchentes do Rio Grande do Sul em 2024 exigiram pagamentos emergenciais em massa. O Mandacaru mostra como fazer esse tipo de pagamento numa rede pública sem transformar a lista de beneficiários numa lista pública.
+No Brasil, o caso é concreto: o Garantia-Safra paga agricultores do semiárido que perdem metade da safra ou mais por seca ou excesso de chuva, e as enchentes do Rio Grande do Sul em 2024 exigiram pagamentos emergenciais em massa. Vários programas já publicam a lista de beneficiários; o problema da rede pública é outro: ligar cada família à carteira que recebeu e a tudo o que ela gastar depois. O Mandacaru mostra como pagar numa rede pública sem criar essa ligação.
 
 ## Como funciona
 
@@ -53,14 +53,14 @@ sequenceDiagram
 | `scope` | público | `sha256(endereço do aid ‖ campaign_id)` truncado a 248 bits; separa campanhas |
 | `recipientHash` | público | `sha256(XDR do destinatário)` truncado a 248 bits; amarra o destinatário |
 
-O Poseidon255 sobre o campo do BLS12-381 foi copiado sem alteração de `ymcrcat/soroban-privacy-pools` (MIT, ver [`THIRD_PARTY.md`](THIRD_PARTY.md)) e conferido contra vetores da implementação oficial `soroban-poseidon`. A decomposição em bits e a árvore Merkle são nossas.
+O Poseidon255 sobre o campo do BLS12-381 foi copiado sem alteração de `ymcrcat/soroban-privacy-pools` (MIT, ver [`THIRD_PARTY.md`](THIRD_PARTY.md)) e conferido contra 6 vetores da implementação oficial `soroban-poseidon`. A árvore Merkle é nossa; a decomposição em bits segue o padrão Num2Bits do circomlib, reescrita.
 
 ### Os contratos (grafo do Caatinga)
 
 | Contrato | O que faz |
 |---|---|
 | `token` | BRLt, token SEP-41 de teste ("Real de Teste", 7 casas). Credita qualquer endereço sem trustline e sem a conta existir, por isso a carteira nova recebe sem ter sido criada. |
-| `verifier` | O verificador Groth16 do template do Caatinga, com a chave de verificação do `claim` embutida (`ctg zk build claim --embed-vk`). |
+| `verifier` | O verificador Groth16 do template do Caatinga (sem alteração, MIT), com a chave de verificação do `claim` embutida (`ctg zk build claim --embed-vk`). |
 | `aid` | Campanhas, lista de compromissos, nullifiers e pagamento. Recebe os endereços do `verifier` e do `token` no construtor, pelos `deployArgs` do `caatinga.config.ts`. |
 
 O `claim` do `aid` confere, nesta ordem: campanha aberta; `nullifier < R` (defesa contra a issue #339 do Caatinga); nullifier ainda não gasto; prova válida com os sinais recalculados pelo próprio contrato. Só então grava o nullifier e transfere. Erros: `CampaignNotFound` (1), `CampaignClosed` (2), `CampaignExists` (3), `EnrollmentFrozen` (4), `NonCanonicalNullifier` (5), `NonCanonicalRoot` (6), `AlreadyClaimed` (7), `InvalidProof` (8), `InvalidAmount` (9), `NonCanonicalCommitment` (10), `EnrollmentFull` (11).
@@ -72,8 +72,9 @@ Tudo com link para o stellar.expert em [`docs/DEMO_TXS.md`](docs/DEMO_TXS.md):
 - Grafo implantado por `npx ctg deploy --network testnet --source orgao`: token `CAN5WIAW...GLLC`, verifier `CBGZS5JA...FHPX`, aid `CCJXDVSJ...I4PL`.
 - Campanha 1 com 64 famílias sintéticas, raiz conferida pelo `verify-root`.
 - Primeiro saque: a família 7 provou em 1,4 s e o relayer enviou o saque para `GCN72WLV...QYG3`, uma carteira criada na hora ([`208631bf...`](https://stellar.expert/explorer/testnet/tx/208631bf2bf47f3ebd78635f129b14b9fbace14e505210c6823c8aabb55126f7)).
-- Ataques recusados pelo contrato: prova adulterada (#8), relayer trocando o destinatário (#8), replay (#7), `nullifier + R` (#5), pelos scripts e pela CLI do Caatinga (`ctg invoke` entre dois `ctg read --expect`).
-- Duas transações FAILED no ledger: prova corrompida enviada sem simulação, recusada durante a execução, com o nullifier continuando livre.
+- Ataques recusados pelo contrato na simulação (nada é enviado nem cobrado): prova forjada (#8), relayer trocando o destinatário (#8), replay (#7), `nullifier + R` (#5), pelos scripts e pela CLI do Caatinga (`ctg invoke` entre dois `ctg read --expect`).
+- Transações FAILED gravadas no ledger, enviadas sem simulação e recusadas durante a execução, com o nullifier continuando livre: com prova forjada bem formada (pontos válidos da curva, mas a equação do Groth16 não fecha; o verifier devolve falso e o aid responde #8) e com um ponto fora da curva (o host recusa e o aid responde #8).
+- Contratos e dados da campanha renovados até cerca de junho de 2027 (`npm run orgao:extend`); sem isso, o verifier seria arquivado em 7 dias.
 
 ## Rodar do zero (Ubuntu 24.04, x86_64)
 
@@ -89,6 +90,7 @@ source "$HOME/.cargo/env"
 rustup target add wasm32v1-none
 
 mkdir -p "$HOME/.local/bin"
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$HOME/.bashrc"
 export PATH="$HOME/.local/bin:$PATH"
 # Stellar CLI 28.0.0, a última versão testada pelo Caatinga 3.14.1
 curl -fsSL -o /tmp/stellar.tar.gz https://github.com/stellar/stellar-cli/releases/download/v28.0.0/stellar-cli-28.0.0-x86_64-unknown-linux-gnu.tar.gz
@@ -100,7 +102,7 @@ echo "e5575829252d763b7818049df9de2ef9304df834697de77fa63ce7babc23c967  $HOME/.l
 chmod +x "$HOME/.local/bin/circom"
 ```
 
-O `@caatinga/cli` 3.14.1 vem como dependência do projeto (`npx ctg`); não precisa de instalação global. O snarkjs é instalado pelo próprio Caatinga na primeira prova.
+O `@caatinga/cli` 3.14.1 vem como dependência do projeto (`npx ctg`); não precisa de instalação global. O snarkjs 0.7.5 vem como dependência de teste, e o Caatinga instala a mesma versão para si na primeira prova.
 
 ### 2. Projeto e testes
 
@@ -109,13 +111,13 @@ git clone https://github.com/otavioturatti/mandacaru.git
 cd mandacaru
 npm ci
 npm test            # circuito e scripts (vitest), ctg build e cargo test dos três contratos
-npm run check:wasm  # o WASM que você acabou de compilar é o implantado na testnet?
+npm run check:wasm  # o WASM que você acabou de compilar é o código que a testnet executa?
 npx ctg doctor
 ```
 
 ### 3. Implantar o seu próprio grafo
 
-Os contratos em `caatinga.artifacts.json` têm o nosso órgão como admin, então para cadastrar famílias você implanta o seu. As chaves do circuito (`.artifacts/zk/claim/`) e a VK embutida no verifier estão versionadas: **não rode `ctg zk build`**, ou as chaves mudam e a prova deixa de bater com o verifier que você implantar sem recompilar.
+Os contratos em `caatinga.artifacts.json` têm o nosso órgão como admin, então para cadastrar famílias você implanta o seu (o `orgao:setup` recusa rodar com uma identidade que não seja a admin do aid). As chaves do circuito (`.artifacts/zk/claim/`), o powers of tau (`ceremony/`) e a VK embutida no verifier estão versionados: **não rode `ctg zk build`**, ou as chaves mudam e a prova deixa de bater com o verifier que você implantar sem recompilar.
 
 ```bash
 stellar keys generate orgao --network testnet --fund
@@ -131,14 +133,17 @@ npm run orgao:setup                  # 64 famílias sintéticas, campanha 1, poo
 npm run verify-root                  # recalcula a raiz a partir dos compromissos publicados
 npm run familia:prove -- --family 3  # carteira nova + prova; imprime o caminho do pacote
 npm run relayer:submit -- .secrets/claims/campanha-1-<prefixo>.json
+npm run orgao:extend                 # renova o TTL dos contratos e da campanha (o verifier nasce com 7 dias)
 
-npm run attack:tampered        # prova adulterada: InvalidProof (#8)
+npm run attack:tampered        # prova forjada: InvalidProof (#8)
 npm run attack:swap-recipient  # relayer troca o destinatário: InvalidProof (#8)
 npm run attack:replay          # saque repetido: AlreadyClaimed (#7)
 npm run attack:alias           # nullifier + R: NonCanonicalNullifier (#5)
-npm run attack:failed-tx       # transação FAILED registrada no ledger
+npm run attack:failed-tx       # prova forjada enviada sem simulação: transação FAILED no ledger
 npm run attack:cli -- <pacote já sacado> <pacote ainda não sacado>   # os mesmos ataques por ctg invoke + ctg read --expect
 ```
+
+No `attack:cli`, o pacote já sacado é o do `relayer:submit`; o ainda não sacado é qualquer outro arquivo de `.secrets/claims/` de uma família que não sacou (o `attack:tampered` e o `attack:failed-tx` geram um). O script confere os dois estados antes de atacar.
 
 Os segredos das famílias, os pacotes de saque e as carteiras novas ficam em `.secrets/` (fora do git, arquivos legíveis só pelo dono). Na demo, um único script gera os segredos das 64 famílias; no uso real, cada família gera os seus no próprio celular (ver o modelo de ameaças, seção 5).
 
@@ -146,11 +151,14 @@ Os segredos das famílias, os pacotes de saque e as carteiras novas ficam em `.s
 
 | Onde | O que cobre |
 |---|---|
-| `tests/circuit/claim.test.ts` | Família válida gera o nullifier esperado; o witness falha com irmão errado, chave errada, raiz errada, índice fora da árvore e índice de outra folha; ordem dos sinais públicos lida do `.sym` |
-| `tests/lib/*.test.ts` | Poseidon do circuito contra os vetores oficiais; codificação de escopo, destinatário e prova contra vetores compartilhados com o Rust; árvore; pacote de saque sem segredos |
-| `contracts/aid/src/test.rs` (20 testes) | Prova real do snarkjs verificada pelo WASM real do verifier: saque válido paga e marca o nullifier; prova adulterada, bytes corrompidos, destinatário trocado, replay, `nullifier + R`, outra raiz, campanha fechada ou inexistente, pool sem saldo (reverte e o nullifier continua livre), cadastro congelado depois da abertura, só o admin administra |
+| `tests/circuit/claim.test.ts` | Família válida gera o nullifier esperado; o gerador de witness honesto falha com irmão errado, chave errada, raiz errada, índice fora da árvore e índice de outra folha; ordem dos sinais públicos lida do `.sym` |
+| `tests/circuit/r1cs.test.ts` | O próprio sistema de restrições (`main.r1cs`): o witness honesto satisfaz as 4.299 restrições, há 16 restrições booleanas, um bit do índice valendo 2 viola uma delas, e `recipientHash` está restrito |
+| `tests/circuit/keys.test.ts` | `main.r1cs` + powers of tau versionado geram a zkey (`snarkjs zkey verify`), a zkey exporta a `verification_key.json`, e o `vk.rs` do verifier tem os mesmos bytes |
+| circomspect 0.9.0 (análise estática) | Dois avisos, ambos esperados e explicados no modelo de ameaças ([`docs/evidencias/circomspect.log`](docs/evidencias/circomspect.log)) |
+| `tests/lib/*.test.ts` | Poseidon do circuito contra 6 vetores oficiais; codificação de escopo e destinatário contra os vetores de `encoding.json` (de onde sai o `test_fixtures.rs` do Rust); árvore; pacote de saque sem segredos; pasta temporária dos segredos da prova; chaves cujo TTL o órgão renova; conferência do WASM; financiamento do pool |
+| `contracts/aid/src/test.rs` (21 testes) | Prova real do snarkjs verificada pelo WASM real do verifier: saque válido paga e marca o nullifier; prova forjada, bytes corrompidos, destinatário trocado, replay, `nullifier + R`, outra raiz, campanha fechada ou inexistente, pool sem saldo (reverte e o nullifier continua livre), cadastro congelado depois da abertura, limite de 1.024 cadastros, só a admin administra (a recusa vem da autorização do host) |
 | `contracts/token`, `contracts/verifier` | 6 testes cada |
-| GitHub Actions (`.github/workflows/ci.yml`) | Recompila o circuito e confere byte a byte os artefatos versionados; vitest e typecheck; `cargo test`; `ctg build` e confere que os três WASM são os implantados na testnet; testes do aid contra esses mesmos WASM. Sem nenhuma chave no CI. |
+| GitHub Actions (`.github/workflows/ci.yml`) | Recompila o circuito e confere byte a byte `main.r1cs`, `main.wasm` e `main.sym`; vitest (com a ligação r1cs, ptau, zkey, VK e `vk.rs`), typecheck e shellcheck; `cargo test`; `ctg build` e confere os três WASM contra o registrado e contra o código que a testnet executa; testes do aid contra esses mesmos WASM. Actions fixadas por SHA, sem nenhuma chave no CI. |
 
 ## Uso do Caatinga
 
@@ -160,17 +168,18 @@ O projeto nasceu de `ctg zk init --minimal` e usa o Caatinga de ponta a ponta: `
 
 | Trabalho | Relação com o Mandacaru |
 |---|---|
-| Post "Prototyping Privacy Pools on Stellar", da Stellar Development Foundation | Mesmo núcleo (árvore Merkle e nullifier em Soroban). O post diz: "The Zero-Knowledge proof must include the recipient address. This is not yet implemented in main.circom." |
-| [`ymcrcat/soroban-privacy-pools`](https://github.com/ymcrcat/soroban-privacy-pools) (MIT) | Origem do Poseidon255 em Circom que usamos. Conferimos o `main.circom` deles: ele não amarra o destinatário. |
+| Post "Prototyping Privacy Pools on Stellar", publicado no blog da Stellar por Yan Michalevsky | Mesmo núcleo (árvore Merkle e nullifier em Soroban). O post diz: "The Zero-Knowledge proof must include the recipient address. This is not yet implemented in main.circom." |
+| [`ymcrcat/soroban-privacy-pools`](https://github.com/ymcrcat/soroban-privacy-pools) (MIT), o código do post | Origem do Poseidon255 em Circom que usamos. O circuito deles não amarra o destinatário; o contrato exige a assinatura de quem recebe (`to.require_auth()`), então o destinatário precisa existir e assinar. A árvore é calculada no próprio contrato, o que é mais forte que o nosso `open_campaign` (ver modelo de ameaças). |
+| [Stellar Private Payments](https://github.com/NethermindEth/stellar-private-payments) (Nethermind, developer preview publicado pela Stellar) | Pool privado na testnet com Groth16, que amarra o destinatário na prova (pelo `extDataHash`). É um pool de depósitos e saques; o Mandacaru não é um pool. |
 | Tornado Cash, Semaphore | Origem do padrão compromisso + nullifier + amarração do destinatário, em outras redes. |
 
 O que o Mandacaru acrescenta:
 
-- **Destinatário amarrado na prova**, conferido pelo contrato a partir do endereço da chamada: o relayer (ou quem copiar a transação) não consegue desviar. É a peça que o protótipo da SDF deixou para depois.
-- **Desembolso de mão única para um conjunto cadastrado.** Não há depósito de usuários: o órgão financia, as famílias da lista sacam. Não é um misturador.
-- **Lista de compromissos publicada on-chain**, com a raiz recalculável por qualquer pessoa, e escopo do nullifier por contrato e por campanha.
+- **Desembolso de mão única para uma lista fechada, com as contas abertas.** Não há depósito de usuários: o órgão financia, as famílias da lista sacam uma vez por campanha, e qualquer pessoa confere quantas sacaram e quanto saiu. Não é um pool nem um misturador.
+- **Saque sem assinatura nenhuma, para uma carteira que ainda não existe.** O destinatário vai amarrado na prova e o contrato calcula o hash a partir do endereço da chamada, então o relayer (ou quem copiar a transação) não consegue desviar, e a família não precisa de conta nem de XLM. A amarração é um padrão conhecido (Tornado Cash, Stellar Private Payments); a peça que faltava no protótipo do blog da Stellar.
+- **Lista publicada e auditável** pelo `verify-root` (a raiz não é calculada pelo contrato; ver modelo de ameaças), com escopo do nullifier por contrato e por campanha.
 - **Defesa da issue #339 na aplicação** (`nullifier < R`), testada e demonstrada na testnet.
-- **Pipeline completo no Caatinga**, com o WASM implantado reproduzível byte a byte a partir do código, conferido no CI.
+- **Ligação auditável entre o circuito e o verifier implantado**: r1cs e powers of tau versionados geram a zkey, a zkey gera a VK, a VK é a embutida no verifier, e o WASM implantado é reproduzível byte a byte e conferido contra a rede no CI. Tudo construído com o Caatinga.
 - **O caso de uso brasileiro**: auxílio de seca no semiárido, o bioma que dá nome ao hackathon.
 
 ## Por que conhecimento zero, e por que on-chain
@@ -184,8 +193,8 @@ A blockchain é o que torna a regra pública: o contrato guarda a lista e os nul
 Resumo; o detalhe está em [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md):
 
 - Cerimônia de desenvolvimento de uma parte só (`dev-single-party`): quem a rodou poderia forjar provas. Produção exigiria cerimônia multipartes.
-- O órgão decide quem entra na lista, é admin do verifier (que tem `upgrade`) e do token de teste.
-- O anonimato é do tamanho da lista; IP e horário ficam com o relayer; a carteira nova precisa de XLM para gastar depois.
+- O órgão decide quem entra na lista, publica a raiz sem o contrato conferir (o `verify-root` confere fora), é admin do verifier (que tem `upgrade`) e do token de teste, e pode encerrar uma campanha a qualquer momento. O pool é um saldo único para todas as campanhas.
+- O anonimato é do tamanho da lista; IP e horário ficam com o relayer e com o nó RPC que a família consulta; para gastar, a carteira nova precisa virar uma conta (reserva em XLM), e quem a cria fica ligado a ela.
 - Até 1.024 famílias por campanha nesta versão. Testnet apenas, sem auditoria.
 
 ## Estrutura
@@ -193,6 +202,7 @@ Resumo; o detalhe está em [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md):
 ```text
 circuits/claim/      circuito do saque (Poseidon255 vendorizado, Merkle, bits)
 circuits/hash2/      circuito auxiliar: o mesmo Poseidon usado pelos scripts
+ceremony/            powers of tau (dev, uma parte) de onde saiu a chave do circuito
 contracts/aid/       campanhas, nullifiers e pagamento
 contracts/verifier/  verificador Groth16 do Caatinga com a VK embutida
 contracts/token/     BRLt (SEP-41)

@@ -96,6 +96,7 @@ Nos dois primeiros, o mesmo pacote sem alteração é simulado antes como contro
 | [`bfe9ef2f...`](https://stellar.expert/explorer/testnet/tx/bfe9ef2fbfd18b8af2bef4837459d5b54080ead1599ac09e607bb4ca3fe14747) | `attack:failed-tx` | contrato #8 |
 | [`1a9ad7e8...`](https://stellar.expert/explorer/testnet/tx/1a9ad7e8d03691827c213121ace49f45fb777535c638250941fe24ea589e5966) | demo, passo 3 | contrato #8 |
 | [`45a16149...`](https://stellar.expert/explorer/testnet/tx/45a16149e1e19db2863f2ed169bf8094969ae971bdfc68f5cb951794db60a925) | demo, passo 3 | contrato #8 |
+| [`01a329b9...`](https://stellar.expert/explorer/testnet/tx/01a329b91e1cd8f5fe5dd36627e1e9eb491f235461bbee40a71ec378f92e7a14) | demo, passo 3 | contrato #8 |
 
 **Ponto fora da curva** (versão anterior): um byte da prova trocado tira o ponto da curva. O host recusa a codificação (`Crypto/InvalidInput`) antes de qualquer pairing, e o aid devolve o próprio erro (`contrato #8`).
 
@@ -116,3 +117,4 @@ Nos dois primeiros, o mesmo pacote sem alteração é simulado antes como contro
 | 5/12, gravação de backup do vídeo (família 22) | [`88cc1f9d...`](https://stellar.expert/explorer/testnet/tx/88cc1f9d140b41c413f8e20b8047630b0ec08f679013fbb6dccdbd8b3c4740d0) | [`9da88804...`](https://stellar.expert/explorer/testnet/tx/9da88804775c0a761b970fc06cef71df3cc40e9d7781d5cb35c5eb6940f460ab) |
 | 5/12, verificação depois das correções (prova forjada bem formada) | [`e986511f...`](https://stellar.expert/explorer/testnet/tx/e986511fbbbcda6ce36d54a47befa53ef00e5950d210cb8528d533675e6ba38e) | [`1a9ad7e8...`](https://stellar.expert/explorer/testnet/tx/1a9ad7e8d03691827c213121ace49f45fb777535c638250941fe24ea589e5966) |
 | 5/12, segunda verificação | [`a8e291f8...`](https://stellar.expert/explorer/testnet/tx/a8e291f8ecc6a10aae692c2ef88840386864355cc7e28d15bc85915b6e969ae1) | [`45a16149...`](https://stellar.expert/explorer/testnet/tx/45a16149e1e19db2863f2ed169bf8094969ae971bdfc68f5cb951794db60a925) |
+| 5/12, gravação do vídeo reserva, versão final da demo (família 25) | [`2e3e8bee...`](https://stellar.expert/explorer/testnet/tx/2e3e8bee0e648decaa7bd3c6a0299345be823b67535738fc95f66855b4fe9dee) | [`01a329b9...`](https://stellar.expert/explorer/testnet/tx/01a329b91e1cd8f5fe5dd36627e1e9eb491f235461bbee40a71ec378f92e7a14) |

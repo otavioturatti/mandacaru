@@ -1,3 +1,7 @@
+# Teste de reprodução: README (passos 2 a 4) seguido num HOME vazio, sem ~/.caatinga, sem identidades e sem binários em ~/.local/bin;
+# Rust e Node da máquina reaproveitados (o passo 1, apt e instaladores, não foi refeito). Clone do commit 6505ec9, 5/12/2026, testnet.
+# Inclui orgao:extend e attack:failed-tx. O grafo implantado aqui é outro (contratos novos), com identidades novas.
+
 [0s] 1. ferramentas
 info: component rust-std for target wasm32v1-none is up to date
 /tmp/stellar.tar.gz: OK
@@ -5,22 +9,25 @@ info: component rust-std for target wasm32v1-none is up to date
 /tmp/clone-home/.local/bin/stellar
 /tmp/clone-home/.local/bin/circom
 /usr/bin/node
-[2s] 2. projeto e testes
+[3s] 2. projeto e testes
+6505ec9 fix: correções da segunda rodada de revisão adversarial
 
-added 125 packages in 5s
- Test Files  9 passed (9)
-      Tests  34 passed | 1 skipped (35)
+added 161 packages in 7s
+ Test Files  16 passed (16)
+      Tests  66 passed (66)
 test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
-test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
 
 > mandacaru@0.1.0 check:wasm
 > tsx scripts/check-deployed-wasm.ts
 
-✓ token     00d3a917dce5a45fbffcea32d581c705823faeca1d74af337da10754853e87d9  igual ao implantado  (CAN5WIAWCNRDEWHGIYPDM7TU66NA4XFPE3EL5J3PEYS5TNOFAPRWGLLC)
-✓ verifier  98d624e5e19828b5a734b5786c8072e6179576ce698c46bb47716e3d066a5429  igual ao implantado  (CBGZS5JAICM5FO3F5K3YZYVX5LIRDEKNXSW2XYW3RQTZ5IKGURG5FHPX)
-✓ aid       24ff26fd6804a9e150e32dd1b51933698cbb3465b8c375247ce31ae5f3142d28  igual ao implantado  (CCJXDVSJ3IV2H5JAFEIB3QEPV3NWIDWBP2R5R7FEWXMTOUHKAR7LI4PL)
-✓ Os 3 contratos compilados são os implantados na testnet.
+✓ token     00d3a917dce5a45fbffcea32d581c705823faeca1d74af337da10754853e87d9  igual ao código on-chain  (CAN5WIAWCNRDEWHGIYPDM7TU66NA4XFPE3EL5J3PEYS5TNOFAPRWGLLC)
+✓ verifier  98d624e5e19828b5a734b5786c8072e6179576ce698c46bb47716e3d066a5429  igual ao código on-chain  (CBGZS5JAICM5FO3F5K3YZYVX5LIRDEKNXSW2XYW3RQTZ5IKGURG5FHPX)
+✓ aid       24ff26fd6804a9e150e32dd1b51933698cbb3465b8c375247ce31ae5f3142d28  igual ao código on-chain  (CCJXDVSJ3IV2H5JAFEIB3QEPV3NWIDWBP2R5R7FEWXMTOUHKAR7LI4PL)
+✓ aid chama Verifier CBGZS5JAICM5FO3F5K3YZYVX5LIRDEKNXSW2XYW3RQTZ5IKGURG5FHPX  o registrado
+✓ aid chama Token    CAN5WIAWCNRDEWHGIYPDM7TU66NA4XFPE3EL5J3PEYS5TNOFAPRWGLLC  o registrado
+✓ Os 3 contratos compilados são, byte a byte, os que a testnet executa, e o aid chama o verifier e o token conferidos.
 ℹ Caatinga Doctor
 
 ℹ ✓ Node.js 22.23.5
@@ -84,7 +91,7 @@ test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
 ℹ Status: ready
 ℹ Production checklist: docs/production-readiness.md
 ℹ Known networks: testnet, mainnet
-[284s] 3. grafo próprio
+[357s] 3. grafo próprio
 ✅ Key saved with alias orgao in "/tmp/clone-home/.config/stellar/identity/orgao.toml"
 ✅ Account orgao funded on "Test SDF Network ; September 2015"
 ✅ Key saved with alias relayer in "/tmp/clone-home/.config/stellar/identity/relayer.toml"
@@ -93,11 +100,11 @@ test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
 ✔ Deploy complete
 
 ℹ [deployed] token
-ℹ   Contract ID: CDKHZ2B7ZCNX3KDVLPXGLBE7FIDMUWVITVQENOF4UUPTOH3Y24GOGNOF
+ℹ   Contract ID: CBH65XHFR3DPXLQGXSIH37IH525B3MQWOSSMMEZRA4ATB2SJ2Z2KNEDO
 ℹ [deployed] verifier
-ℹ   Contract ID: CC65HCL7F2K57I7QBU4AQ3WZLVYIUE5DK5NH3FPPZEW3UHLPTYGNFXDW
+ℹ   Contract ID: CAPM5TTBPVV5XIZKJ4C2RQ6EUU346DGGFDWW7CQJYMZVAPMBOVVWUENF
 ℹ [deployed] aid
-ℹ   Contract ID: CC7VBV2N555QXLRFD7Y4IGSRBXA4A6OVEBTP2RQVDNVCFIGWET4JKDQA
+ℹ   Contract ID: CDJ7PUCOVUDUUI4TM4GP3AFNNVOJWGUGW263UDMDM3BRBQ22EK5676HR
 ℹ Artifacts updated: caatinga.artifacts.json
 
 ✔ Wire complete
@@ -112,103 +119,141 @@ test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
 ✔ verifier.admin
 ✔ aid.admin
 ✔ Smoke passed (4 reads)
-[311s] 4. campanha, saque e ataques
+[384s] 4. campanha, saque e ataques
 
 > mandacaru@0.1.0 orgao:setup
 > tsx scripts/orgao/setup.ts
 
-Órgão GA4QAHHCUL7QHAOOHRCHWXX75BT436NL4KLT6SEL4VADFH5HCCTA7T32
-Contrato aid CC7VBV2N555QXLRFD7Y4IGSRBXA4A6OVEBTP2RQVDNVCFIGWET4JKDQA
+Órgão GA3LPIPWTBGKEHRCQA5U7INSRCMMZJZKW7MFLA4XSD4G52E34THYI2SI
+Contrato aid CDJ7PUCOVUDUUI4TM4GP3AFNNVOJWGUGW263UDMDM3BRBQ22EK5676HR
 Campanha 1
 
 ✓ scope_of e recipient_hash_of on-chain batem com os scripts
 ✓ 64 famílias geradas (segredos em .secrets/families-campaign-1.json)
-✓ enroll: 16 famílias cadastradas  https://stellar.expert/explorer/testnet/tx/9323213d1662ad18ceb882458fe7112d1a648d2862f44cbce9337b8c41438338
-✓ enroll: 32 famílias cadastradas  https://stellar.expert/explorer/testnet/tx/5a658dbcfdeab9279ca9582b709451f01e87acd1f67e94e0f9147ddc38f1941f
-✓ enroll: 48 famílias cadastradas  https://stellar.expert/explorer/testnet/tx/3e7e78352704553c3bf5ea3f9cfe78d2a0415b271c105ab19e74edd4e705c04e
-✓ enroll: 64 famílias cadastradas  https://stellar.expert/explorer/testnet/tx/2b2c446aa605373cdd35dcf53d1d255634ef4d3ed2a1c342e2c422c85825314e
-✓ campanha aberta, raiz 32a36eb78a52a009...  https://stellar.expert/explorer/testnet/tx/ebcc958fcbe80af706185c559dbd54bef13a98f7022253a3f9c398728aa1606a
-✓ pool financiado com 32.000,00 BRLt  https://stellar.expert/explorer/testnet/tx/2f215cd12c5b255f8ee158bbd0fedf8da4df1ae39851f43512659886d2afbf90
+✓ enroll: 16 famílias cadastradas  https://stellar.expert/explorer/testnet/tx/0f251ac4075b3022d8a8303d3970d93bfd16d20ad75c5eb6adb8f90bd97e0314
+✓ enroll: 32 famílias cadastradas  https://stellar.expert/explorer/testnet/tx/fa1ac008e9262719789cd9ff0fdd5b401f8da457d0815f5529a861c200a15b53
+✓ enroll: 48 famílias cadastradas  https://stellar.expert/explorer/testnet/tx/c281c8892f99ba4b5fc0e9237daea42d0e354cf29860e03298dc0a8c79b477d6
+✓ enroll: 64 famílias cadastradas  https://stellar.expert/explorer/testnet/tx/20857268393be297dbfb9270ca5aa51c25a84388777e8bfc526e6d12674e3c6a
+✓ campanha aberta, raiz 05419cbbb562fbcf...  https://stellar.expert/explorer/testnet/tx/82b001b9ffc8ee04aa0baa945f7c67e88515def6c83689ec3df145b49aebeeb9
+✓ pool financiado com 32.000,00 BRLt  https://stellar.expert/explorer/testnet/tx/6cbc4ff1c723428943bff5b48e98ffee0b64e9385bbb95cbe73d100ef034b68e
 
 Campanha 1: 64 famílias, 500,00 BRLt cada, 0 saques, 0,00 BRLt pagos, pool com 32.000,00 BRLt, aberta
 
 > mandacaru@0.1.0 verify-root
 > tsx scripts/verify-root.ts
 
-Contrato aid CC7VBV2N555QXLRFD7Y4IGSRBXA4A6OVEBTP2RQVDNVCFIGWET4JKDQA, campanha 1
+Contrato aid CDJ7PUCOVUDUUI4TM4GP3AFNNVOJWGUGW263UDMDM3BRBQ22EK5676HR, campanha 1
 Compromissos publicados: 64 (a campanha registra 64)
-Raiz on-chain:    32a36eb78a52a009acbe83d83e901c62add26178337043815160e6114654acc4
-Raiz recalculada: 32a36eb78a52a009acbe83d83e901c62add26178337043815160e6114654acc4
+Raiz on-chain:    05419cbbb562fbcf7987de2e2ec4164c3ae0ca9471b3fff63ef39e445327c38c
+Raiz recalculada: 05419cbbb562fbcf7987de2e2ec4164c3ae0ca9471b3fff63ef39e445327c38c
 Saques: 0 de 64, 0,00 BRLt pagos
 ✓ A raiz corresponde exatamente aos compromissos publicados
 
 > mandacaru@0.1.0 familia:prove
 > tsx scripts/familia/prove.ts --family 3
 
-✓ Prova gerada em 3.3 s
-  destinatário: GD3CZKSPXRVRUMGISLEYYPJXPUVWLPJ7GLM6MOKMPZMLKY52D3KFV2VS
-  nullifier desta campanha: 41cf0c50e0e2647a...
-  pacote para o relayer: .secrets/claims/campanha-1-41cf0c50e0e2.json
+✓ Prova gerada em 1.5 s
+  destinatário: GBJBHU2WLS2FXU6OB2KEBX3KTGHITUK2Y2YCFXMICU2SM3KGQ6IBIBIM
+  nullifier desta campanha: 71cd5214478f4992...
+  pacote para o relayer: .secrets/claims/campanha-1-71cd5214478f.json
 
 > mandacaru@0.1.0 relayer:submit
-> tsx scripts/relayer/submit.ts .secrets/claims/campanha-1-41cf0c50e0e2.json
+> tsx scripts/relayer/submit.ts .secrets/claims/campanha-1-71cd5214478f.json
 
-✓ Saque confirmado  https://stellar.expert/explorer/testnet/tx/87f7cc8c679aba3efbe1d1331cd57b0b2b8aee10581ec1ba827239bc5b196d3c
-  enviado pelo relayer GAAMINKCD5L2QN7K3TTSS22MHVFYGCO5SCTLO2BRBERZGK2B4BR7LMUL
-  GD3CZKSPXRVRUMGISLEYYPJXPUVWLPJ7GLM6MOKMPZMLKY52D3KFV2VS recebeu 500,00 BRLt (saldo 500,00 BRLt)
+✓ Saque confirmado  https://stellar.expert/explorer/testnet/tx/80a4f279e6f3b087ae8a61e444a1b8fa3df7b8a7ff4101d724c2bac2fa077b25
+  enviado pelo relayer GAR6PQSE4IKNHKRLOJPTKVDWC4RM3R53IT5BO5VIY5FYQRGKDKWU4AC4
+  GBJBHU2WLS2FXU6OB2KEBX3KTGHITUK2Y2YCFXMICU2SM3KGQ6IBIBIM recebeu 500,00 BRLt (saldo 500,00 BRLt)
   nullifier gasto: true
+
+> mandacaru@0.1.0 orgao:extend
+> tsx scripts/orgao/extend.ts
+
+Ledger atual 6088070. Renovando 9 entradas até o ledger 9198070 (cerca de 180 dias).
+
+  antes  instância token              vive até 6209017 (7.0 dias)
+  antes  código token                 vive até 9197338 (179.9 dias)
+  antes  instância verifier           vive até 6209018 (7.0 dias)
+  antes  código verifier              vive até 9197338 (179.9 dias)
+  antes  instância aid                vive até 6606460 (30.0 dias)
+  antes  código aid                   vive até 9197338 (179.9 dias)
+  antes  aid Campaign(1)              vive até 8161666 (120.0 dias)
+  antes  aid Commitments(1)           vive até 8161662 (120.0 dias)
+  antes  token Balance(aid)           vive até 6606468 (30.0 dias)
+
+✓ TTL renovado  https://stellar.expert/explorer/testnet/tx/f75d0ec19fedda767f103fe317e12a62b8d7a16dfd4967de59504398b13d96fd  taxa cobrada 1.0039261 XLM (máxima oferecida 1.1649091 XLM)
+
+  ✓ depois instância token              vive até 9198071 (180.0 dias)
+  ✓ depois código token                 vive até 9198071 (180.0 dias)
+  ✓ depois instância verifier           vive até 9198071 (180.0 dias)
+  ✓ depois código verifier              vive até 9198071 (180.0 dias)
+  ✓ depois instância aid                vive até 9198071 (180.0 dias)
+  ✓ depois código aid                   vive até 9198071 (180.0 dias)
+  ✓ depois aid Campaign(1)              vive até 9198071 (180.0 dias)
+  ✓ depois aid Commitments(1)           vive até 9198071 (180.0 dias)
+  ✓ depois token Balance(aid)           vive até 9198071 (180.0 dias)
 
 > mandacaru@0.1.0 attack:tampered
 > tsx scripts/attack/tampered.ts
 
 controle: o pacote original seria aceito
-antes:  nullifier gasto: false, saldo de GCJCKHKB...: 0,00 BRLt
-✓ prova adulterada: recusado pelo contrato com InvalidProof
-depois: nullifier gasto: false, saldo de GCJCKHKB...: 0,00 BRLt
+antes:  nullifier gasto: false, saldo de GAL63SVE...: 0,00 BRLt
+✓ prova forjada: recusado pelo contrato com InvalidProof
+depois: nullifier gasto: false, saldo de GAL63SVE...: 0,00 BRLt
 
 > mandacaru@0.1.0 attack:swap-recipient
 > tsx scripts/attack/swap-recipient.ts
 
-controle: o pacote para GCF6G2GX... seria aceito
-ladrão troca o destinatário por GBH34YEQ...
-antes:  nullifier gasto: false, saldo de GBH34YEQ...: 0,00 BRLt
+controle: o pacote para GBBUGO6N... seria aceito
+ladrão troca o destinatário por GAUALGCA...
+antes:  nullifier gasto: false, saldo de GAUALGCA...: 0,00 BRLt
 ✓ destinatário trocado: recusado pelo contrato com InvalidProof
-depois: nullifier gasto: false, saldo de GBH34YEQ...: 0,00 BRLt
+depois: nullifier gasto: false, saldo de GAUALGCA...: 0,00 BRLt
 
 > mandacaru@0.1.0 attack:replay
 > tsx scripts/attack/replay.ts
 
-antes:  nullifier gasto: true, saldo de GD3CZKSP...: 500,00 BRLt
+antes:  nullifier gasto: true, saldo de GBJBHU2W...: 500,00 BRLt
 ✓ saque repetido: recusado pelo contrato com AlreadyClaimed
-depois: nullifier gasto: true, saldo de GD3CZKSP...: 500,00 BRLt
+depois: nullifier gasto: true, saldo de GBJBHU2W...: 500,00 BRLt
 
 > mandacaru@0.1.0 attack:alias
 > tsx scripts/attack/alias.ts
 
-nullifier gasto 41cf0c50e0e2..., tentando com + R
-antes:  nullifier gasto: true, saldo de GD3CZKSP...: 500,00 BRLt
+nullifier gasto 71cd5214478f..., tentando com + R
+antes:  nullifier gasto: true, saldo de GBJBHU2W...: 500,00 BRLt
 ✓ nullifier com alias (n + R): recusado pelo contrato com NonCanonicalNullifier
-depois: nullifier gasto: true, saldo de GD3CZKSP...: 500,00 BRLt
+depois: nullifier gasto: true, saldo de GBJBHU2W...: 500,00 BRLt
+
+> mandacaru@0.1.0 attack:failed-tx
+> tsx scripts/attack/failed-tx.ts
+
+antes:  nullifier gasto: false, saldo de GBOPHC6H...: 0,00 BRLt
+status no ledger: FAILED  https://stellar.expert/explorer/testnet/tx/1ff3ad32f859181682539533762e0621121b4eab985491fe2258545b3c81c200
+resultado da operação: invokeHostFunctionTrapped
+erros nos eventos de diagnóstico: contrato #8
+depois: nullifier gasto: false, saldo de GBOPHC6H...: 0,00 BRLt
+✓ transação FAILED no ledger com InvalidProof (#8), nada pago, e a família continua podendo sacar
 
 > mandacaru@0.1.0 attack:cli
-> bash scripts/attack/ctg-cli.sh .secrets/claims/campanha-1-41cf0c50e0e2.json .secrets/claims/campanha-1-6e9a3d7ea91a.json
+> bash scripts/attack/ctg-cli.sh .secrets/claims/campanha-1-71cd5214478f.json .secrets/claims/campanha-1-483c50f5fe48.json
 
 
 ▶ Replay: o mesmo saque enviado de novo
-  ✓ ctg read --expect (antes): campanha com 1 saques, nullifier gasto=true, GD3CZKSP... com "5000000000"
+  ✓ ctg read --expect (antes): campanha com 1 saques, nullifier gasto=true, GBJBHU2W... com "5000000000"
   ✓ ctg invoke recusado pelo contrato: Error(Contract, #7) AlreadyClaimed (exit 1)
-  ✓ ctg read --expect (depois): campanha com 1 saques, nullifier gasto=true, GD3CZKSP... com "5000000000"
+  ✓ ctg read --expect (depois): campanha com 1 saques, nullifier gasto=true, GBJBHU2W... com "5000000000"
 
 ▶ Nullifier + R: o mesmo número módulo R (issue #339 do Caatinga)
-  ✓ ctg read --expect (antes): campanha com 1 saques, nullifier gasto=true, GD3CZKSP... com "5000000000"
+  ✓ ctg read --expect (antes): campanha com 1 saques, nullifier gasto=true, GBJBHU2W... com "5000000000"
   ✓ ctg invoke recusado pelo contrato: Error(Contract, #5) NonCanonicalNullifier (exit 1)
-  ✓ ctg read --expect (depois): campanha com 1 saques, nullifier gasto=true, GD3CZKSP... com "5000000000"
+  ✓ ctg read --expect (depois): campanha com 1 saques, nullifier gasto=true, GBJBHU2W... com "5000000000"
+
+controle: ctg read aid.claim com o destinatário original seria aceito
 
 ▶ Relayer desonesto: prova intacta, destinatário trocado pelo endereço do relayer
-  ✓ ctg read --expect (antes): campanha com 1 saques, nullifier gasto=false, GAAMINKC... com "0"
+  ✓ ctg read --expect (antes): campanha com 1 saques, nullifier gasto=false, GAR6PQSE... com "0"
   ✓ ctg invoke recusado pelo contrato: Error(Contract, #8) InvalidProof (exit 1)
-  ✓ ctg read --expect (depois): campanha com 1 saques, nullifier gasto=false, GAAMINKC... com "0"
+  ✓ ctg read --expect (depois): campanha com 1 saques, nullifier gasto=false, GAR6PQSE... com "0"
 
 ✓ Todos os ataques foram recusados e o estado não mudou.
-[405s] FIM: README seguido do zero com sucesso
-EXIT=0
+[502s] FIM: README seguido do zero com sucesso

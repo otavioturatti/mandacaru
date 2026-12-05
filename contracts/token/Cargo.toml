@@ -1,0 +1,27 @@
+[package]
+name = "token"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.91.1"
+publish = false
+description = "BRLt: token SEP-41 de teste da demo do Mandacaru (baseado no token de stellar/soroban-examples)"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+soroban-sdk = "27.0.6"
+soroban-token-sdk = "27.0.6"
+
+[dev-dependencies]
+soroban-sdk = { version = "27.0.6", features = ["testutils"] }
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true

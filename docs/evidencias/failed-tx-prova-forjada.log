@@ -1,0 +1,6 @@
+antes:  nullifier gasto: false, saldo de GA5253NO...: 0,00 BRLt
+status no ledger: FAILED  https://stellar.expert/explorer/testnet/tx/bfe9ef2fbfd18b8af2bef4837459d5b54080ead1599ac09e607bb4ca3fe14747
+resultado da operação: invokeHostFunctionTrapped
+erros nos eventos de diagnóstico: contrato #8
+depois: nullifier gasto: false, saldo de GA5253NO...: 0,00 BRLt
+✓ transação FAILED no ledger com InvalidProof (#8), nada pago, e a família continua podendo sacar

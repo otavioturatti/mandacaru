@@ -22,5 +22,10 @@ export function findCircom(): string {
       if (existsSync(bin)) return bin;
     }
   }
-  throw new Error("circom não encontrado: defina CIRCOM ou rode `npx ctg zk build` uma vez para o Caatinga instalá-lo");
+  // Não sugerir `ctg zk build`: com a cerimônia de dev ele gera chaves novas, e as provas
+  // deixam de bater com o verifier implantado.
+  throw new Error(
+    "circom não encontrado: instale o circom 2.1.9 (README, passo 1) ou defina CIRCOM. " +
+      "Não rode `ctg zk build`: ele gera chaves novas e as provas deixam de valer no verifier implantado.",
+  );
 }

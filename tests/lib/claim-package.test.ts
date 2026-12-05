@@ -1,8 +1,14 @@
-import { mkdtempSync, statSync } from "node:fs";
+import { mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { claimArgs, readClaimPackage, writeClaimPackage } from "../../scripts/lib/claim-package.ts";
+
+// Cada teste usa uma pasta de segredos sintética no tmp; apaga no fim.
+afterEach(() => {
+  if (process.env.MANDACARU_SECRETS_DIR) rmSync(process.env.MANDACARU_SECRETS_DIR, { recursive: true, force: true });
+  delete process.env.MANDACARU_SECRETS_DIR;
+});
 
 describe("pacote de saque", () => {
   it("grava, lê e converte para os argumentos do claim, sem segredos da família", () => {

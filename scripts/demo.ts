@@ -6,12 +6,14 @@
 // Usa a primeira família, a partir de --family, que ainda não sacou; com 64
 // cadastradas, dá para repetir a demo muitas vezes.
 import { setTimeout as sleep } from "node:timers/promises";
-import { sendWithoutSimulation, simulateClaim } from "./attack/common.ts";
+import { forged, sendWithoutSimulation, simulateClaim } from "./attack/common.ts";
 import type { CampaignStats } from "./lib/aid-types.ts";
 import { intFlag } from "./lib/args.ts";
 import { claimArgs, type ClaimPackage } from "./lib/claim-package.ts";
 import { loadFamilies } from "./lib/family.ts";
-import { AlreadySpentError, makeClaim } from "./lib/make-claim.ts";
+import { scopeOf } from "./lib/field.ts";
+import { makeClaim } from "./lib/make-claim.ts";
+import { poseidon2 } from "./lib/poseidon.ts";
 import { brl, clientFor, contractId, identity, invoke, keypairOf, read, txLink } from "./lib/stellar.ts";
 
 const CAMPAIGN = intFlag("campaign", 1);
@@ -34,17 +36,22 @@ const token = await clientFor("token");
 const balance = (id: string) => read<bigint>(token, "balance", { id });
 const stats = () => read<CampaignStats>(aid, "stats", { campaign_id: CAMPAIGN });
 
-/** Próxima família, a partir de `from`, que ainda não sacou; gera a carteira nova e a prova. */
-async function nextClaim(from: number): Promise<{ family: number; pkg: ClaimPackage; seconds: number }> {
-  const total = loadFamilies(CAMPAIGN).length;
-  for (let family = from; family <= total; family++) {
-    try {
-      return { family, ...(await makeClaim({ campaignId: CAMPAIGN, family })) };
-    } catch (e) {
-      if (!(e instanceof AlreadySpentError)) throw e;
-    }
+/** As duas primeiras famílias, a partir de `from`, que ainda não sacaram (só leituras, nada é enviado). */
+async function twoFreeFamilies(from: number): Promise<[number, number]> {
+  const families = loadFamilies(CAMPAIGN);
+  const scope = scopeOf(contractId("aid"), CAMPAIGN);
+  const free: number[] = [];
+  for (let n = from; n <= families.length && free.length < 2; n++) {
+    const nullifier_hash = await poseidon2(families[n - 1].nullifierKey, scope);
+    if (!(await read<boolean>(aid, "is_spent", { campaign_id: CAMPAIGN, nullifier_hash }))) free.push(n);
   }
-  throw new Error(`todas as famílias a partir da ${from} já sacaram; rode com --family menor`);
+  if (free.length < 2) throw new Error(`faltam famílias livres a partir da ${from}; rode com --family menor`);
+  return [free[0], free[1]];
+}
+
+/** Carteira nova e prova para a família `family`. */
+async function claimFor(family: number): Promise<{ family: number; pkg: ClaimPackage; seconds: number }> {
+  return { family, ...(await makeClaim({ campaignId: CAMPAIGN, family })) };
 }
 
 // ------------------------------------------------------------------ abertura
@@ -56,11 +63,13 @@ console.log(
     `${brl(before.paid)} pagos, ${brl(before.amount)} por família`,
 );
 console.log(dim("Na rede há só compromissos (hashes) e a raiz da lista. Nenhum nome, nenhum CPF."));
+// Antes de qualquer envio: garante duas famílias livres (o saque e a base das fraudes).
+const [familyA, familyB] = await twoFreeFamilies(intFlag("family", 20));
 await pause();
 
 // ------------------------------------------------------------------ saque
 title("1.", "A família gera uma carteira nova e a prova, no próprio aparelho");
-const first = await nextClaim(intFlag("family", 20));
+const first = await claimFor(familyA);
 const pkg = first.pkg;
 console.log(`  carteira nova: ${b(pkg.recipient)}`);
 console.log(dim("  (essa carteira nunca existiu na rede)"));
@@ -81,14 +90,13 @@ await pause(1.5);
 
 // ------------------------------------------------------------------ fraudes
 // Pacote válido de outra família que ainda não sacou: base das duas primeiras fraudes.
-const other = await nextClaim(first.family + 1);
+const other = await claimFor(familyB);
 const otherArgs = claimArgs(other.pkg);
 if ((await simulateClaim(otherArgs)) !== undefined) throw new Error("o pacote de controle deveria ser aceito");
 
-title("3.", "Fraude: prova falsificada, enviada direto para a rede");
-const forged = claimArgs(other.pkg);
-forged.proof.a[95] ^= 1;
-const failed = await sendWithoutSimulation(otherArgs, forged);
+title("3.", "Fraude: prova forjada, enviada direto para a rede");
+console.log(dim("  pontos válidos da curva, mas a equação de verificação do Groth16 não fecha"));
+const failed = await sendWithoutSimulation(otherArgs, forged(otherArgs));
 if (failed.status !== "FAILED" || !failed.codes.includes("contrato #8")) {
   throw new Error(`esperado FAILED com o erro #8 do aid, veio ${failed.status} ${failed.codes.join(", ")}`);
 }
@@ -118,6 +126,9 @@ await pause();
 // ------------------------------------------------------------------ auditoria
 title("6.", "Auditoria: qualquer pessoa confere as contas");
 const after = await stats();
+if (after.claimed !== before.claimed + 1 || after.paid !== before.paid + before.amount) {
+  throw new Error(`totais inesperados: ${before.claimed} -> ${after.claimed} saques, ${brl(before.paid)} -> ${brl(after.paid)}`);
+}
 console.log(
   `  campanha ${CAMPAIGN}: ${after.enrolled} cadastradas, ${b(String(after.claimed))} saques, ${b(brl(after.paid))} pagos`,
 );

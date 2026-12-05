@@ -1,9 +1,15 @@
-import { mkdtempSync, readFileSync, statSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { loadFamilies, newFamily, saveFamilies } from "../../scripts/lib/family.ts";
 import { poseidon2 } from "../../scripts/lib/poseidon.ts";
+
+// Cada teste usa uma pasta de segredos sintética no tmp; apaga no fim.
+afterEach(() => {
+  if (process.env.MANDACARU_SECRETS_DIR) rmSync(process.env.MANDACARU_SECRETS_DIR, { recursive: true, force: true });
+  delete process.env.MANDACARU_SECRETS_DIR;
+});
 
 describe("family", () => {
   it("commitment = poseidon2(nullifierKey, secret)", async () => {

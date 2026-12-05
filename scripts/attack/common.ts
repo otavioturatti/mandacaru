@@ -15,9 +15,9 @@ export async function snapshot(args: ClaimArgs): Promise<string> {
   return `nullifier gasto: ${spent}, saldo de ${args.recipient.slice(0, 8)}...: ${brl(balance)}`;
 }
 
-/** Simula o claim como o relayer faria (nada é enviado) e devolve o erro do contrato, se houver. */
+/** Simula o claim (nada é enviado, nenhuma chave é lida) e devolve o erro do contrato, se houver. */
 export async function simulateClaim(args: ClaimArgs): Promise<string | undefined> {
-  const aid = await clientFor("aid", keypairOf(identity("relayer")));
+  const aid = await clientFor("aid");
   try {
     await read(aid, "claim", args);
     return undefined;
@@ -40,6 +40,24 @@ export async function expectRejected(label: string, args: ClaimArgs, expected: s
   }
   console.log(`✓ ${label}: recusado pelo contrato com ${expected}`);
   console.log(`depois: ${await snapshot(watch)}`);
+}
+
+/**
+ * Prova forjada: mesmos pontos de uma prova real, com C trocado por A. Os três
+ * continuam pontos válidos da curva (nada de erro de codificação), mas a equação
+ * de verificação do Groth16 não fecha, então o verifier devolve false.
+ */
+export function forged(args: ClaimArgs): ClaimArgs {
+  const copy = claimArgsCopy(args);
+  copy.proof.c = Buffer.from(copy.proof.a);
+  return copy;
+}
+
+function claimArgsCopy(args: ClaimArgs): ClaimArgs {
+  return {
+    ...args,
+    proof: { a: Buffer.from(args.proof.a), b: Buffer.from(args.proof.b), c: Buffer.from(args.proof.c) },
+  };
 }
 
 /** Primeiro pacote em .secrets/claims cujo nullifier já foi gasto (um saque que já aconteceu). */

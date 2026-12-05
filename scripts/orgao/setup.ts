@@ -1,11 +1,15 @@
 // Órgão: cadastra as famílias da campanha, publica a raiz, abre a campanha e
 // garante saldo no pool. Pode rodar de novo: retoma de onde parou.
 //
-//   npm run orgao:setup -- [--campaign 1] [--families 64]
+//   npm run orgao:setup -- [--campaign 1] [--families 64] [--scan 16]
+//
+// --scan: o pool é um saldo só para todas as campanhas, então o financiamento
+// soma o que as campanhas abertas 1..N ainda devem.
 import { Keypair } from "@stellar/stellar-sdk";
 import { DEMO_AMOUNT, type CampaignStats } from "../lib/aid-types.ts";
 import { intFlag } from "../lib/args.ts";
 import { hasFamilies, loadFamilies, newFamily, saveFamilies, type Family } from "../lib/family.ts";
+import { outstanding } from "../lib/funding.ts";
 import { recipientHashOf, scopeOf } from "../lib/field.ts";
 import {
   brl,
@@ -22,6 +26,7 @@ import { buildTree } from "../lib/tree.ts";
 
 const CAMPAIGN = intFlag("campaign", 1);
 const COUNT = intFlag("families", 64);
+const SCAN = Math.max(intFlag("scan", 16), CAMPAIGN);
 const BATCH = 16;
 
 const orgao = keypairOf(identity("orgao"));
@@ -29,6 +34,16 @@ const aidId = contractId("aid");
 const aid = await clientFor("aid", orgao);
 const token = await clientFor("token", orgao);
 console.log(`Órgão ${orgao.publicKey()}\nContrato aid ${aidId}\nCampanha ${CAMPAIGN}\n`);
+
+// 0. A identidade precisa ser a admin do aid implantado. Num clone, o
+// caatinga.artifacts.json ainda aponta para os contratos do autor.
+const admin = await read<string>(aid, "admin");
+if (admin !== orgao.publicKey()) {
+  throw new Error(
+    `a identidade ${identity("orgao")} não é a admin do aid ${aidId} (admin: ${admin}). ` +
+      "Implante os seus contratos com `npx ctg deploy --network testnet --source orgao --force`.",
+  );
+}
 
 // 1. O contrato implantado calcula escopo e destinatário igual aos scripts.
 const probe = Keypair.random().publicKey();
@@ -39,17 +54,17 @@ if (scopeOnChain !== scopeOf(aidId, CAMPAIGN) || recipientOnChain !== recipientH
 }
 console.log("✓ scope_of e recipient_hash_of on-chain batem com os scripts");
 
-async function stats(): Promise<CampaignStats | undefined> {
+async function statsOf(id: number): Promise<CampaignStats | undefined> {
   try {
-    return await read<CampaignStats>(aid, "stats", { campaign_id: CAMPAIGN });
+    return await read<CampaignStats>(aid, "stats", { campaign_id: id });
   } catch (e) {
     if (e instanceof ContractCallError && e.errorName === "CampaignNotFound") return undefined;
     throw e;
   }
 }
+const stats = () => statsOf(CAMPAIGN);
 
-let current = await stats();
-if (!current) {
+if (!(await stats())) {
   // 2. Famílias: segredos ficam em .secrets/, só os compromissos vão para a rede.
   let families: Family[];
   if (hasFamilies(CAMPAIGN)) {
@@ -78,11 +93,16 @@ if (!current) {
   const { root } = await buildTree(commitments);
   const { hash } = await invoke(aid, "open_campaign", { campaign_id: CAMPAIGN, root, amount: DEMO_AMOUNT });
   console.log(`✓ campanha aberta, raiz ${root.toString(16).padStart(64, "0").slice(0, 16)}...  ${txLink(hash)}`);
-  current = (await stats())!;
 }
 
-// 5. Pool com saldo para todas as famílias que ainda não sacaram.
-const needed = current.amount * BigInt(current.enrolled - current.claimed);
+// 5. Pool com saldo para todas as famílias que ainda não sacaram, em todas as
+// campanhas abertas: o contrato guarda um saldo só para todas elas.
+const campaigns: CampaignStats[] = [];
+for (let id = 1; id <= SCAN; id++) {
+  const c = await statsOf(id);
+  if (c) campaigns.push(c);
+}
+const needed = outstanding(campaigns);
 const balance = await read<bigint>(token, "balance", { id: aidId });
 if (balance < needed) {
   const { hash } = await invoke(token, "mint", { to: aidId, amount: needed - balance });

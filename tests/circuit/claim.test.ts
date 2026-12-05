@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import vectors from "../vectors/encoding.json" with { type: "json" };
 import { claimInput } from "../../scripts/lib/claim-input.ts";
@@ -70,20 +70,4 @@ describe("circuito claim (AidClaim(16))", () => {
     );
     PUBLIC_SIGNAL_ORDER.forEach((name, i) => expect(witnessIndex.get(`main.${name}`)).toBe(i + 1));
   });
-
-  // Só existe depois de `ctg zk prove claim`; sem prova, o teste aparece como pulado.
-  it.skipIf(!existsSync(`${ART}/public.json`) || !existsSync("circuits/claim/input.json"))(
-    "public.json da última prova segue PUBLIC_SIGNAL_ORDER",
-    async () => {
-      const input = JSON.parse(readFileSync("circuits/claim/input.json", "utf8"));
-      const pub = JSON.parse(readFileSync(`${ART}/public.json`, "utf8"));
-      const expected: Record<string, string> = {
-        nullifierHash: (await poseidon2(BigInt(input.nullifierKey), BigInt(input.scope))).toString(),
-        root: input.root,
-        scope: input.scope,
-        recipientHash: input.recipientHash,
-      };
-      expect(pub).toEqual(PUBLIC_SIGNAL_ORDER.map((n) => expected[n]));
-    },
-  );
 });

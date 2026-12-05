@@ -7,7 +7,8 @@ import { writeClaimInput } from "./claim-input.ts";
 import { loadFamilies } from "./family.ts";
 import { recipientHashOf, scopeOf } from "./field.ts";
 import { poseidon2 } from "./poseidon.ts";
-import { CLAIM, proofBytes, proveClaim } from "./proof.ts";
+import { proofBytes, proveClaim } from "./proof.ts";
+import { withSecretDir } from "./secret-dir.ts";
 import { clientFor, contractId, read } from "./stellar.ts";
 import { buildTree } from "./tree.ts";
 
@@ -60,17 +61,20 @@ export async function makeClaim(opts: { campaignId: number; family: number; reci
   }
   const recipientHash = recipientHashOf(recipient);
 
+  // Sobra de versões antigas, que gravavam o input dentro do repositório.
+  rmSync("circuits/claim/input.json", { force: true });
+
+  // O input tem os segredos da família: vive numa pasta 0700 fora do repositório,
+  // apagada no fim da prova, inclusive se ela falhar ou o processo levar Ctrl+C.
   const started = Date.now();
-  writeClaimInput(family, tree.path(index), tree.root, scope, recipientHash, CLAIM.inputPath);
-  try {
-    const { proof, publicSignals } = await proveClaim();
+  return withSecretDir(async (dir) => {
+    const inputPath = join(dir, "input.json");
+    writeClaimInput(family, tree.path(index), tree.root, scope, recipientHash, inputPath);
+    const { proof, publicSignals } = await proveClaim(inputPath);
     if (BigInt(publicSignals[0]) !== nullifierHash || BigInt(publicSignals[3]) !== recipientHash) {
       throw new Error("os sinais públicos da prova não são os esperados");
     }
     const file = writeClaimPackage({ campaignId: opts.campaignId, recipient, nullifierHash, proof: proofBytes(proof) });
     return { file, pkg: readClaimPackage(file), seconds: (Date.now() - started) / 1000 };
-  } finally {
-    // O input.json tem os segredos da família: não fica no disco depois da prova.
-    rmSync(CLAIM.inputPath, { force: true });
-  }
+  });
 }

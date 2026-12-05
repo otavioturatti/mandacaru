@@ -25,14 +25,14 @@ export function claimInput(f: Family, path: MerklePath, root: bigint, scope: big
   };
 }
 
-/** Grava o input.json que o `ctg zk prove claim` lê. Contém segredos: fica fora do git e só o dono lê. */
+/** Grava o input da prova. Contém segredos: use uma pasta de withSecretDir, e só o dono lê o arquivo. */
 export function writeClaimInput(
   f: Family,
   path: MerklePath,
   root: bigint,
   scope: bigint,
   recipientHash: bigint,
-  file = "circuits/claim/input.json",
+  file: string,
 ): void {
   writeFileSync(file, JSON.stringify(claimInput(f, path, root, scope, recipientHash), null, 2) + "\n", { mode: 0o600 });
   chmodSync(file, 0o600);

@@ -1,0 +1,23 @@
+Ledger atual 6087336. Renovando 9 entradas até o ledger 9197336 (cerca de 180 dias).
+
+  antes  instância token              vive até 6207516 (7.0 dias)
+  antes  código token                 vive até 6207514 (7.0 dias)
+  antes  instância verifier           vive até 6207518 (7.0 dias)
+  antes  código verifier              vive até 6207517 (7.0 dias)
+  antes  instância aid                vive até 6604961 (30.0 dias)
+  antes  código aid                   vive até 6604961 (30.0 dias)
+  antes  aid Campaign(1)              vive até 8160227 (120.0 dias)
+  antes  aid Commitments(1)           vive até 8160223 (120.0 dias)
+  antes  token Balance(aid)           vive até 6605028 (30.0 dias)
+
+✓ TTL renovado  https://stellar.expert/explorer/testnet/tx/3bced58b3dbb4c9332a0f1309f27f6c8b20cc66bcbcfd68d3aeaa5b72b3f3ff9  taxa 117.3620387 XLM
+
+  ✓ depois instância token              vive até 9197338 (180.0 dias)
+  ✓ depois código token                 vive até 9197338 (180.0 dias)
+  ✓ depois instância verifier           vive até 9197338 (180.0 dias)
+  ✓ depois código verifier              vive até 9197338 (180.0 dias)
+  ✓ depois instância aid                vive até 9197338 (180.0 dias)
+  ✓ depois código aid                   vive até 9197338 (180.0 dias)
+  ✓ depois aid Campaign(1)              vive até 9197338 (180.0 dias)
+  ✓ depois aid Commitments(1)           vive até 9197338 (180.0 dias)
+  ✓ depois token Balance(aid)           vive até 9197338 (180.0 dias)

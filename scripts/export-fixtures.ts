@@ -3,12 +3,14 @@
 // A prova só vale para a chave de verificação embutida no verifier atual: se o
 // circuito for recompilado (`ctg zk build`), rode este script de novo.
 import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import vectors from "../tests/vectors/encoding.json" with { type: "json" };
 import { writeClaimInput } from "./lib/claim-input.ts";
 import { newFamily } from "./lib/family.ts";
 import { PUBLIC_SIGNAL_ORDER, recipientHashOf, scopeOf } from "./lib/field.ts";
 import { poseidon2 } from "./lib/poseidon.ts";
 import { proofBytes, proveClaim } from "./lib/proof.ts";
+import { withSecretDir } from "./lib/secret-dir.ts";
 import { buildTree } from "./lib/tree.ts";
 
 const scope = scopeOf(vectors.aidContractId, vectors.campaignId);
@@ -20,8 +22,11 @@ if (scope !== BigInt(vectors.scope) || recipientHash !== BigInt(vectors.recipien
 const families = [await newFamily(), await newFamily(), await newFamily(), await newFamily()];
 const tree = await buildTree(families.map((f) => f.commitment));
 const who = 2;
-writeClaimInput(families[who], tree.path(who), tree.root, scope, recipientHash);
-const { proof, publicSignals } = await proveClaim();
+const { proof, publicSignals } = await withSecretDir(async (dir) => {
+  const inputPath = join(dir, "input.json");
+  writeClaimInput(families[who], tree.path(who), tree.root, scope, recipientHash, inputPath);
+  return proveClaim(inputPath);
+});
 
 const nullifierHash = await poseidon2(families[who].nullifierKey, scope);
 const expected: Record<string, bigint> = { nullifierHash, root: tree.root, scope, recipientHash };

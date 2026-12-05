@@ -2,7 +2,7 @@
 extern crate std;
 
 use crate::test_fixtures as fx;
-use crate::{Aid, AidClient, AidError, CampaignStats, Proof, R_BYTES};
+use crate::{Aid, AidClient, AidError, CampaignStats, Proof, MAX_ENROLLED, R_BYTES};
 use soroban_sdk::{
     crypto::bls12_381::{Bls12381G1Affine as G1Affine, Bls12381G2Affine as G2Affine},
     testutils::Address as _,
@@ -271,10 +271,34 @@ fn close_twice_fails_and_unknown_campaign_has_no_stats() {
 #[test]
 fn only_admin_manages_campaigns() {
     let t = setup();
+    t.open(); // com a assinatura simulada: cadastra e abre a campanha ID
     t.env.set_auths(&[]);
-    assert!(t.aid().try_enroll(&ID, &t.commitments()).is_err());
-    assert!(t.aid().try_open_campaign(&ID, &t.root(), &AMOUNT).is_err());
-    assert!(t.aid().try_close_campaign(&ID).is_err());
+    // Sem a assinatura da admin, cada chamada cai na autorização do host (Err(Err(_))),
+    // e não numa regra do contrato (Err(Ok(AidError))): a campanha existe e está aberta.
+    let other = ID + 1;
+    assert!(matches!(t.aid().try_enroll(&other, &t.commitments()), Err(Err(_))));
+    assert!(matches!(t.aid().try_open_campaign(&other, &t.root(), &AMOUNT), Err(Err(_))));
+    assert!(matches!(t.aid().try_close_campaign(&ID), Err(Err(_))));
+    assert!(t.aid().stats(&ID).open);
+}
+
+#[test]
+fn enroll_caps_at_max_enrolled() {
+    let t = setup();
+    t.env.cost_estimate().budget().reset_unlimited();
+    let batch = |start: u32, n: u32| {
+        let mut v = Vec::new(&t.env);
+        for i in start..start + n {
+            v.push_back(U256::from_u32(&t.env, i + 1));
+        }
+        v
+    };
+    for k in 0..(MAX_ENROLLED / 64) {
+        t.aid().enroll(&ID, &batch(k * 64, 64));
+    }
+    assert_eq!(t.aid().commitments(&ID).len(), MAX_ENROLLED);
+    assert_eq!(t.aid().try_enroll(&ID, &batch(MAX_ENROLLED, 1)), Err(Ok(AidError::EnrollmentFull)));
+    assert_eq!(t.aid().commitments(&ID).len(), MAX_ENROLLED);
 }
 
 #[test]

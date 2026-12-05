@@ -25,9 +25,16 @@ claimed_of() { read_out aid.stats "${NET[@]}" -- --campaign_id "$1" | grep -o '"
 balance_of() { read_out token.balance "${NET[@]}" -- --id "$1"; }
 spent_of() { read_out aid.is_spent "${NET[@]}" -- --campaign_id "$1" --nullifier_hash "$2"; }
 
-# Confere com ctg read --expect que o estado é exatamente o anotado.
+# Confere com ctg read --expect que o estado é exatamente o anotado. Um valor
+# vazio passaria sem conferir nada (no ctg, --expect "" é ignorado), então
+# leitura vazia ou fora do formato conta como falha.
 check() { # momento campanha saques endereço saldo nullifier gasto
   local when=$1 campaign=$2 claimed=$3 addr=$4 bal=$5 nullifier=$6 spent=$7
+  if ! [[ $claimed =~ ^[0-9]+$ && $bal =~ ^\"[0-9]+\"$ && $spent =~ ^(true|false)$ ]]; then
+    echo "  ✗ leitura vazia ou inesperada ($when): saques='$claimed' saldo='$bal' gasto='$spent'"
+    FAIL=1
+    return
+  fi
   if npx ctg read aid.stats "${NET[@]}" --expect "{\"matcher\":\"contains\",\"value\":\"\\\"claimed\\\":$claimed,\"}" -- --campaign_id "$campaign" >/dev/null 2>&1 &&
     npx ctg read aid.is_spent "${NET[@]}" --expect "$spent" -- --campaign_id "$campaign" --nullifier_hash "$nullifier" >/dev/null 2>&1 &&
     npx ctg read token.balance "${NET[@]}" --expect "$bal" -- --id "$addr" >/dev/null 2>&1; then
@@ -35,6 +42,16 @@ check() { # momento campanha saques endereço saldo nullifier gasto
   else
     echo "  ✗ estado diferente do esperado ($when)"
     FAIL=1
+  fi
+}
+
+# Exige o estado do nullifier antes de atacar (gasto no replay, livre no relayer desonesto).
+require_spent() { # campanha nullifier esperado rótulo
+  local got
+  got=$(spent_of "$1" "$2")
+  if [ "$got" != "$3" ]; then
+    echo "✗ $4: o nullifier deveria estar gasto=$3, a leitura deu '$got'"
+    exit 1
   fi
 }
 
@@ -64,19 +81,36 @@ campaign=$(jq -r .campaign_id "$SPENT")
 recipient=$(jq -r .recipient "$SPENT")
 nullifier=$(jq -r .nullifier_hash "$SPENT")
 proof=$(jq -c .proof "$SPENT")
+# O pacote vem de fora (no modelo, a família entrega ao relayer): só números entram nas contas.
+[[ $campaign =~ ^[0-9]+$ && $nullifier =~ ^[0-9]+$ ]] || { echo "✗ pacote $SPENT com campanha ou nullifier inválido"; exit 1; }
+require_spent "$campaign" "$nullifier" true "pacote já sacado ($SPENT)"
 
 attack "Replay: o mesmo saque enviado de novo" 7 AlreadyClaimed \
   "$campaign" "$recipient" "$nullifier" "$proof" "$nullifier"
 
-aliased=$(python3 -c "print($nullifier + $R)")
+aliased=$(python3 -c 'import sys; print(int(sys.argv[1]) + int(sys.argv[2]))' "$nullifier" "$R")
 attack "Nullifier + R: o mesmo número módulo R (issue #339 do Caatinga)" 5 NonCanonicalNullifier \
   "$campaign" "$recipient" "$aliased" "$proof" "$nullifier"
 
 if [ -n "$FRESH" ]; then
+  fcampaign=$(jq -r .campaign_id "$FRESH")
+  frecipient=$(jq -r .recipient "$FRESH")
+  fnullifier=$(jq -r .nullifier_hash "$FRESH")
+  fproof=$(jq -c .proof "$FRESH")
+  [[ $fcampaign =~ ^[0-9]+$ && $fnullifier =~ ^[0-9]+$ ]] || { echo "✗ pacote $FRESH com campanha ou nullifier inválido"; exit 1; }
+  require_spent "$fcampaign" "$fnullifier" false "pacote ainda não sacado ($FRESH)"
+  # Controle: com o destinatário original, a mesma prova seria aceita (ctg read só simula).
+  echo
+  if npx ctg read aid.claim "${NET[@]}" -- --campaign_id "$fcampaign" --recipient "$frecipient" \
+    --nullifier_hash "$fnullifier" --proof "$fproof" >/dev/null 2>&1; then
+    echo "controle: ctg read aid.claim com o destinatário original seria aceito"
+  else
+    echo "✗ controle: o pacote $FRESH não seria aceito nem com o destinatário original"
+    exit 1
+  fi
   thief=$(stellar keys address "$SOURCE")
   attack "Relayer desonesto: prova intacta, destinatário trocado pelo endereço do relayer" 8 InvalidProof \
-    "$(jq -r .campaign_id "$FRESH")" "$thief" "$(jq -r .nullifier_hash "$FRESH")" "$(jq -c .proof "$FRESH")" \
-    "$(jq -r .nullifier_hash "$FRESH")"
+    "$fcampaign" "$thief" "$fnullifier" "$fproof" "$fnullifier"
 fi
 
 echo

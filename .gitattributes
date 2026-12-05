@@ -1,0 +1,6 @@
+* text=auto eol=lf
+.artifacts/** -text
+*.wasm -text
+*.zkey -text
+*.r1cs -text
+*.ptau -text

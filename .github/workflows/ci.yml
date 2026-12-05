@@ -111,3 +111,28 @@ jobs:
         env:
           CARGO_TARGET_DIR: ${{ github.workspace }}/target-tests
         run: cargo test --manifest-path contracts/aid/Cargo.toml
+
+      # As simulações precisam de uma conta que exista na rede. Esta é criada aqui,
+      # financiada pelo friendbot da testnet e jogada fora com o runner: nenhum
+      # segredo do repositório, nenhuma chave do projeto.
+      - name: Identidade descartável na testnet (friendbot)
+        timeout-minutes: 3
+        run: |
+          stellar keys generate ci
+          for i in 1 2 3; do
+            stellar keys fund ci --network testnet && exit 0
+            sleep 15
+          done
+          exit 1
+
+      # --skip-test: a receita chama pnpm test, e os testes já rodam nos outros jobs.
+      # Sem deploy e sem bindings: só build e smoke contra os contratos implantados.
+      # O smoke inclui verify_proof_embedded com uma prova real (true) e com o hash
+      # do destinatário trocado (false).
+      - name: ctg regression (build e smoke com prova ZK no verifier implantado)
+        timeout-minutes: 10
+        run: npx ctg regression --network testnet --source ci --skip-test --skip-deploy --skip-generate
+
+      - name: ctg ci run (doctor e smoke)
+        timeout-minutes: 5
+        run: npx ctg ci run --network testnet --source ci

@@ -2,6 +2,8 @@
 // os testes do contrato aid, com o aid num endereço fixo e um destinatário fixo.
 // A prova só vale para a chave de verificação embutida no verifier atual: se o
 // circuito for recompilado (`ctg zk build`), rode este script de novo.
+// Depois, copie a prova nova para o smoke do caatinga.config.ts
+// (tests/smoke-config.test.ts falha enquanto os dois divergirem).
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import vectors from "../tests/vectors/encoding.json" with { type: "json" };

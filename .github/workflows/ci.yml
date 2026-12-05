@@ -75,3 +75,36 @@ jobs:
           for c in token verifier aid; do
             cargo test --manifest-path contracts/$c/Cargo.toml
           done
+
+  wasm-implantado:
+    name: WASM compilado igual ao implantado na testnet
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Rust 1.100.1 com wasm32v1-none
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal --target wasm32v1-none
+          rustup default 1.100.1
+
+      - name: Stellar CLI 28.0.0 (a última testada pelo Caatinga 3.14.1)
+        run: |
+          curl -fsSL -o /tmp/stellar.tar.gz https://github.com/stellar/stellar-cli/releases/download/v28.0.0/stellar-cli-28.0.0-x86_64-unknown-linux-gnu.tar.gz
+          echo "207544486734fccb4df1afc4a7745478f9f1e21688b2f9506f0ef36f60ce3fdc  /tmp/stellar.tar.gz" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin"
+          tar -xzf /tmp/stellar.tar.gz -C "$HOME/.local/bin" stellar
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - run: npm ci
+      - run: npx ctg build
+      - name: sha256 de cada WASM igual ao wasmHash de caatinga.artifacts.json
+        run: npm run check:wasm
+      - name: Testes do aid contra os WASM byte a byte implantados (verifier e token)
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target-tests
+        run: cargo test --manifest-path contracts/aid/Cargo.toml

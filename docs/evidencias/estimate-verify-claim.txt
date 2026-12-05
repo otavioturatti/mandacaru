@@ -1,0 +1,7 @@
+# npx ctg estimate verify claim (2026-12-05T08:01:54Z)
+ℹ Estimates for verifying circuit "claim" with 4 public signal(s):
+ℹ   CPU:     54,740,000 / 400,000,000 insn (13.7%)
+ℹ   Memory:  294 KB / 40960 KB (0.7%)
+ℹ Verifier contract: verifier
+⚠ Estimates are fitted to testnet simulations of the Caatinga verifier and depend only on the public-signal count. Simulate the real call with `stellar contract invoke --send=no` (or scripts/zk-verify-benchmark.mjs) for exact numbers.
+

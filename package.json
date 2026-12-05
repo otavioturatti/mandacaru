@@ -6,14 +6,14 @@
   "scripts": {
     "zk:build": "ctg zk build claim --embed-vk",
     "zk:prove": "ctg zk prove claim",
-    "build": "ctg build verifier",
-    "deploy": "ctg deploy verifier --source ${CAATINGA_SOURCE:-alice}",
+    "build": "ctg build",
+    "deploy": "ctg deploy --network testnet --source ${MANDACARU_ORGAO:-orgao}",
     "doctor": "ctg doctor",
     "test": "npm run test:ts && npm run test:contracts",
     "circuit:hash2": "tsx scripts/build-hash2.ts",
     "test:ts": "npm run circuit:hash2 && vitest run",
     "vectors:poseidon": "cargo run -q --release --manifest-path tools/poseidon-vectors/Cargo.toml > tests/vectors/poseidon.json",
-    "build:wasm": "cargo build -q --release --target wasm32v1-none --manifest-path contracts/verifier/Cargo.toml && cargo build -q --release --target wasm32v1-none --manifest-path contracts/token/Cargo.toml && cargo build -q --release --target wasm32v1-none --manifest-path contracts/aid/Cargo.toml",
+    "build:wasm": "ctg build",
     "test:contracts": "npm run build:wasm && cargo test -q --manifest-path contracts/token/Cargo.toml && cargo test -q --manifest-path contracts/verifier/Cargo.toml && cargo test -q --manifest-path contracts/aid/Cargo.toml",
     "fixtures:aid": "tsx scripts/export-fixtures.ts",
     "orgao:setup": "tsx scripts/orgao/setup.ts",
@@ -26,7 +26,8 @@
     "attack:alias": "tsx scripts/attack/alias.ts",
     "attack:failed-tx": "tsx scripts/attack/failed-tx.ts",
     "typecheck": "tsc -p .",
-    "attack:cli": "bash scripts/attack/ctg-cli.sh"
+    "attack:cli": "bash scripts/attack/ctg-cli.sh",
+    "check:wasm": "tsx scripts/check-deployed-wasm.ts"
   },
   "devDependencies": {
     "@caatinga/cli": "3.14.1",

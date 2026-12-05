@@ -1,4 +1,4 @@
-import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { randomField } from "./field.ts";
 import { poseidon2 } from "./poseidon.ts";
@@ -26,6 +26,10 @@ export function saveFamilies(campaignId: number, families: Family[]): void {
   }));
   writeFileSync(file, JSON.stringify(data, null, 2) + "\n", { mode: 0o600 });
   chmodSync(file, 0o600);
+}
+
+export function hasFamilies(campaignId: number): boolean {
+  return existsSync(familiesFile(campaignId));
 }
 
 export function loadFamilies(campaignId: number): Family[] {

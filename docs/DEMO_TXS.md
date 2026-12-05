@@ -1,0 +1,51 @@
+# Transações da demo na testnet
+
+Tudo abaixo aconteceu na testnet da Stellar e pode ser conferido no stellar.expert.
+
+## Contratos
+
+Implantados pelo `npx ctg deploy --network testnet --source orgao` (grafo completo, ver `caatinga.artifacts.json`).
+
+| Contrato | ID |
+|---|---|
+| token (BRLt) | [`CAN5WIAWCNRDEWHGIYPDM7TU66NA4XFPE3EL5J3PEYS5TNOFAPRWGLLC`](https://stellar.expert/explorer/testnet/contract/CAN5WIAWCNRDEWHGIYPDM7TU66NA4XFPE3EL5J3PEYS5TNOFAPRWGLLC) |
+| verifier (VK do circuito claim embutida) | [`CBGZS5JAICM5FO3F5K3YZYVX5LIRDEKNXSW2XYW3RQTZ5IKGURG5FHPX`](https://stellar.expert/explorer/testnet/contract/CBGZS5JAICM5FO3F5K3YZYVX5LIRDEKNXSW2XYW3RQTZ5IKGURG5FHPX) |
+| aid | [`CCJXDVSJ3IV2H5JAFEIB3QEPV3NWIDWBP2R5R7FEWXMTOUHKAR7LI4PL`](https://stellar.expert/explorer/testnet/contract/CCJXDVSJ3IV2H5JAFEIB3QEPV3NWIDWBP2R5R7FEWXMTOUHKAR7LI4PL) |
+
+Identidades: órgão `GDRZLSS7PIF2GYWJOFETXZIG2BFCBATNDP3SNHV3OBFOT63U2FQS6HOG` (admin dos três contratos), relayer `GACXQ3XBYRQGUHQ5F54UC4SUA62FRZHFQ27R5SP7WW3QBCJJJIAMV2TH`.
+
+## Campanha 1: cadastro, abertura e pool (`npm run orgao:setup`)
+
+64 famílias sintéticas, 500 BRLt cada. Antes de qualquer escrita, o script confere que `scope_of` e `recipient_hash_of` do contrato implantado dão o mesmo valor que os scripts.
+
+| Passo | Transação |
+|---|---|
+| enroll 1 a 16 | [`f2bc89c5...`](https://stellar.expert/explorer/testnet/tx/f2bc89c59e9f2cdc88ab8fbb072cdc27e90c198e9549ade03b42436bbffbb22d) |
+| enroll 17 a 32 | [`de105f90...`](https://stellar.expert/explorer/testnet/tx/de105f90520eb59e0d713c7a6ce95007cfa84ea1e534ca5ee90533c7571674a3) |
+| enroll 33 a 48 | [`9704fba1...`](https://stellar.expert/explorer/testnet/tx/9704fba1249d7740d149d8004df186d684d598963a566c3f8145fe739c6bd312) |
+| enroll 49 a 64 | [`29f8688c...`](https://stellar.expert/explorer/testnet/tx/29f8688c2dd2a1206f928345fd530bb43877016d64464f75da1420f1184973f7) |
+| open_campaign (raiz `1f3a0834...f078`, 500 BRLt) | [`b4a496d8...`](https://stellar.expert/explorer/testnet/tx/b4a496d8a91d0e74a9ccb786ae64a3f9d8bb0b34d4fcf99e34873f22321de1cb) |
+| mint de 32.000 BRLt para o aid | [`d7aaa0d7...`](https://stellar.expert/explorer/testnet/tx/d7aaa0d7c2304f881136bde84f04de91bf98c775f455fd265bf389f2a1bf0808) |
+
+`npm run verify-root` recalcula a raiz a partir dos 64 compromissos publicados e confere: `1f3a0834b6e2739239637f3ae256ab7b1e3a421b741e2abf404bc14c778cf078`.
+
+## Primeiro saque válido
+
+A família 7 gerou uma carteira nova, provou (1,4 s) que é uma das 64 sem dizer qual, e entregou o pacote ao relayer, que enviou o saque. Nem a família nem a carteira assinaram nada.
+
+| | |
+|---|---|
+| Transação | [`208631bf...`](https://stellar.expert/explorer/testnet/tx/208631bf2bf47f3ebd78635f129b14b9fbace14e505210c6823c8aabb55126f7) |
+| Enviada por | relayer `GACXQ3XB...V2TH` |
+| Destinatário | `GCN72WLVYZL3MOJXG3JV7DIVHR7MZVVX5KB5V2EESXSQN5UH4NHHQYG3` (carteira criada na hora, sem conta prévia na rede) |
+| Valor | 500 BRLt |
+| Nullifier | `2f023187941db5aa...` |
+
+Conferência pelo Caatinga, depois do saque:
+
+```text
+$ npx ctg read aid.is_spent --network testnet --source relayer --no-resolve-aliases --expect true -- --campaign_id 1 --nullifier_hash <nullifier>
+✔ Expect passed for aid.is_spent
+$ npx ctg read token.balance --network testnet --source relayer --no-resolve-aliases --expect '"5000000000"' -- --id GCN72WLV...QYG3
+✔ Expect passed for token.balance
+```

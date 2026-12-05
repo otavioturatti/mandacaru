@@ -15,3 +15,5 @@ circuits/input.json
 .env.*
 .superpowers/
 .caatinga-bindings.json.bak
+.tools/
+target-tests/

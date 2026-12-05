@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  circuito-e-scripts:
+    name: Circuito e scripts (TypeScript)
+    runs-on: ubuntu-24.04
+    env:
+      CIRCOM: ${{ github.workspace }}/.tools/circom
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: circom 2.1.9 (mesmo binário e SHA-256 que o Caatinga fixa)
+        run: |
+          mkdir -p .tools
+          curl -fsSL -o .tools/circom https://github.com/iden3/circom/releases/download/v2.1.9/circom-linux-amd64
+          echo "e5575829252d763b7818049df9de2ef9304df834697de77fa63ce7babc23c967  .tools/circom" | sha256sum -c -
+          chmod +x .tools/circom
+
+      - name: Artefatos versionados correspondem ao circuito
+        run: |
+          "$CIRCOM" circuits/claim/main.circom -p bls12381 --r1cs --wasm --sym -o /tmp/claim
+          cmp /tmp/claim/main.r1cs .artifacts/zk/claim/main.r1cs
+          cmp /tmp/claim/main_js/main.wasm .artifacts/zk/claim/main_js/main.wasm
+          cmp /tmp/claim/main.sym .artifacts/zk/claim/main.sym
+
+      - run: npm ci
+      - run: npm run circuit:hash2
+      - run: npx vitest run
+      - run: npm run typecheck
+
+  contratos:
+    name: Contratos (Rust)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust 1.100.1 com wasm32v1-none
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal --target wasm32v1-none
+          rustup default 1.100.1
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            contracts/*/target
+            target-tests
+          key: cargo-${{ runner.os }}-${{ hashFiles('contracts/*/Cargo.lock') }}
+
+      - name: WASM do token, do verifier (VK embutida) e do aid
+        run: |
+          for c in token verifier aid; do
+            cargo build --release --target wasm32v1-none --manifest-path contracts/$c/Cargo.toml
+          done
+
+      - name: Testes dos contratos (o aid usa os WASM reais do verifier e do token)
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target-tests
+        run: |
+          for c in token verifier aid; do
+            cargo test --manifest-path contracts/$c/Cargo.toml
+          done

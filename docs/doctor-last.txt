@@ -1,6 +1,6 @@
 # 2026-12-05T17:14:30Z, commit 2386fdc, ctg 3.14.1
 # npx ctg doctor --network testnet --source relayer
-# Os ✗ são das bindings de frontend: o projeto não tem frontend (ver README, "Comandos que não usamos").
+# Os ✗ são das bindings de frontend: o projeto não tem frontend (ver docs/METRICS.md, "Comandos que não usamos").
 
 ℹ Caatinga Doctor
 

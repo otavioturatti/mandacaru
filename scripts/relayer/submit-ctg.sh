@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Relayer só com a CLI do Caatinga: o mesmo saque do `npm run relayer:submit`,
-# feito por `ctg invoke aid.claim`, entre leituras `ctg read --expect` que provam
+# Relayer pela CLI do Caatinga: o mesmo saque do `npm run relayer:submit`,
+# enviado só com `ctg invoke aid.claim`, entre leituras `ctg read --expect` que provam
 # o efeito: a campanha ganha um saque, o nullifier passa a gasto e a carteira
 # nova recebe exatamente o valor da campanha. A família não assina nada.
 #
@@ -88,4 +88,4 @@ expect_read "nullifier gasto" true aid.is_spent --campaign_id "$campaign" --null
 expect_read "carteira recebeu $amount (o valor da campanha)" "\"$((balance + amount))\"" token.balance --id "$recipient"
 
 echo
-echo "✓ Saque feito só com a CLI do Caatinga, sem assinatura da família."
+echo "✓ Saque enviado só com o ctg invoke, sem assinatura da família."

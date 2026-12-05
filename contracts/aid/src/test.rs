@@ -249,6 +249,10 @@ fn proof_for_one_aid_fails_in_another_deployment() {
     assert_eq!(try_claim_on(&aid2, ID, &t.recipient(), &t.nullifier(), &t.proof()), Err(AidError::InvalidProof));
     assert!(!aid2.is_spent(&ID, &t.nullifier()));
     assert_eq!(t.token().balance(&t.recipient()), 0);
+    // Controle positivo: no aid para o qual a prova foi feita, ela paga.
+    t.open_funded();
+    t.aid().claim(&ID, &t.recipient(), &t.nullifier(), &t.proof());
+    assert_eq!(t.token().balance(&t.recipient()), AMOUNT);
 }
 
 #[test]

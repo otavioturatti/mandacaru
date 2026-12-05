@@ -64,9 +64,9 @@ $ npx ctg read token.balance --network testnet --source relayer --no-resolve-ali
 ✔ Expect passed for token.balance
 ```
 
-### Um saque válido só com a CLI do Caatinga
+### Um saque válido enviado só com `ctg invoke`
 
-`npm run relayer:submit:ctg` faz o mesmo saque do relayer só com a CLI: `ctg invoke aid.claim`, entre leituras `ctg read --expect` que provam o efeito. A família 50 gerou uma carteira nova e a prova; o relayer enviou; ninguém da família assinou.
+`npm run relayer:submit:ctg` faz o mesmo saque do relayer, e o envio é só `ctg invoke aid.claim`, entre leituras `ctg read --expect` que provam o efeito (o script usa ainda `stellar keys address` e o Horizon, para achar o hash da transação). A família 50 gerou uma carteira nova e a prova; o relayer enviou; ninguém da família assinou.
 
 | | |
 |---|---|

@@ -42,8 +42,8 @@ jobs:
       - name: Testes (inclui r1cs + ptau -> zkey -> verification_key.json -> vk.rs)
         run: npx vitest run
       - run: npm run typecheck
-      - name: shellcheck do ataque pela CLI do Caatinga
-        run: shellcheck scripts/attack/ctg-cli.sh
+      - name: shellcheck dos scripts que usam só a CLI do Caatinga
+        run: shellcheck scripts/attack/ctg-cli.sh scripts/relayer/submit-ctg.sh
 
   contratos:
     name: Contratos (Rust)

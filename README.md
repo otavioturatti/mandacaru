@@ -6,7 +6,7 @@
 >
 > - **Valid proof accepted on-chain:** claim [`208631bf...`](https://stellar.expert/explorer/testnet/tx/208631bf2bf47f3ebd78635f129b14b9fbace14e505210c6823c8aabb55126f7), relayer pays a wallet created on the spot.
 > - **Invalid proof rejected on-chain:** FAILED transaction [`01a329b9...`](https://stellar.expert/explorer/testnet/tx/01a329b91e1cd8f5fe5dd36627e1e9eb491f235461bbee40a71ec378f92e7a14), a well-formed forged proof rejected with `InvalidProof` (#8); the nullifier stays unspent. Every link is in [`docs/DEMO_TXS.md`](docs/DEMO_TXS.md).
-> - **Built with Caatinga:** `ctg zk init --minimal`, `ctg zk build claim --embed-vk`, `ctg deploy` of a three-contract graph ([token](https://stellar.expert/explorer/testnet/contract/CAN5WIAWCNRDEWHGIYPDM7TU66NA4XFPE3EL5J3PEYS5TNOFAPRWGLLC), [verifier](https://stellar.expert/explorer/testnet/contract/CBGZS5JAICM5FO3F5K3YZYVX5LIRDEKNXSW2XYW3RQTZ5IKGURG5FHPX), [aid](https://stellar.expert/explorer/testnet/contract/CCJXDVSJ3IV2H5JAFEIB3QEPV3NWIDWBP2R5R7FEWXMTOUHKAR7LI4PL)), `ctg smoke`, `ctg zk invoke`, `ctg read --expect` and `ctg invoke` attacks, `ctg inspect`, `ctg status`, `ctg doctor`.
+> - **Built with Caatinga:** `ctg zk init --minimal`, `ctg zk build claim --embed-vk`, `ctg deploy` of a three-contract graph ([token](https://stellar.expert/explorer/testnet/contract/CAN5WIAWCNRDEWHGIYPDM7TU66NA4XFPE3EL5J3PEYS5TNOFAPRWGLLC), [verifier](https://stellar.expert/explorer/testnet/contract/CBGZS5JAICM5FO3F5K3YZYVX5LIRDEKNXSW2XYW3RQTZ5IKGURG5FHPX), [aid](https://stellar.expert/explorer/testnet/contract/CCJXDVSJ3IV2H5JAFEIB3QEPV3NWIDWBP2R5R7FEWXMTOUHKAR7LI4PL)), `ctg smoke` (one read asks the deployed verifier to check a real proof: `true`, and `false` with the recipient hash changed), `ctg regression` and `ctg ci run` on every push with a throwaway friendbot identity, `ctg zk invoke`, `ctg read --expect`, `ctg invoke` (attacks, and a valid claim made with the Caatinga CLI alone, [`e3b75a01...`](https://stellar.expert/explorer/testnet/tx/e3b75a01b20c6bc6952ae56b6fab8d36b6c408d2b4fef9d22590a7357f304eec)), `ctg inspect`, `ctg status`, `ctg doctor`.
 > - **Check it without trusting us:** `npm ci && npm test` (circuit, scripts and the three contracts), then `npm run check:wasm`, no key needed: the WASM you compile is byte-for-byte what testnet runs, and the deployed `aid` calls exactly that verifier and token ([evidence](docs/evidencias/check-wasm-testnet.log)). `npm run demo -- --pause 7` replays what the video shows.
 > - **Limits, stated:** single-party dev ceremony, the agency publishes the root and decides enrollment, the anonymity set is the size of the list. See the [threat model](docs/THREAT_MODEL.md), which opens with an English summary.
 > - **Notes:** docs and video narration are in Portuguese; the [friction log](docs/FRICTION_LOG.md) opens with a summary for Caatinga maintainers in English. In [`docs/doctor-last.txt`](docs/doctor-last.txt) the three ✗ are frontend bindings, expected in a project without a frontend; [`docs/doctor-first.txt`](docs/doctor-first.txt) ends in "blocked" because it ran before the project existed.
@@ -22,12 +22,12 @@
 | Circuito original | `circuits/claim/main.circom`, `merkle_proof.circom`, `bits.circom` (o Poseidon é de terceiros, ver [`THIRD_PARTY.md`](THIRD_PARTY.md)) |
 | Verificador implantado na testnet pelo Caatinga | `caatinga.artifacts.json`; [`docs/evidencias/deploy-testnet.log`](docs/evidencias/deploy-testnet.log); [`docs/evidencias/check-wasm-testnet.log`](docs/evidencias/check-wasm-testnet.log) (o código na rede é o deste repositório) |
 | Prova válida aceita e prova inválida recusada on-chain | Saque válido [`208631bf...`](https://stellar.expert/explorer/testnet/tx/208631bf2bf47f3ebd78635f129b14b9fbace14e505210c6823c8aabb55126f7); prova forjada recusada numa transação FAILED [`01a329b9...`](https://stellar.expert/explorer/testnet/tx/01a329b91e1cd8f5fe5dd36627e1e9eb491f235461bbee40a71ec378f92e7a14); todos os links em [`docs/DEMO_TXS.md`](docs/DEMO_TXS.md) |
-| Teste automatizado de rejeição | `contracts/aid/src/test.rs` (prova real contra o WASM real do verifier), `tests/circuit/`, CI no GitHub Actions |
+| Teste automatizado de rejeição | `contracts/aid/src/test.rs` (prova real contra o WASM real do verifier), `tests/circuit/`, CI no GitHub Actions; a cada push, o `ctg smoke` do CI pede ao verifier implantado na testnet que verifique uma prova real (`true`) e a mesma prova com o destinatário trocado (`false`) |
 | Instruções reproduzíveis | Seção "Rodar do zero", abaixo; [`docs/evidencias/clone-limpo.log`](docs/evidencias/clone-limpo.log) |
 | Modelo de ameaças, friction log, métricas | [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md), [`docs/FRICTION_LOG.md`](docs/FRICTION_LOG.md), [`docs/METRICS.md`](docs/METRICS.md) |
 | `caatinga.config.ts`, `caatinga.artifacts.json` | Raiz do repositório |
 | Saídas do `ctg doctor` | [`docs/doctor-first.txt`](docs/doctor-first.txt), [`docs/doctor-last.txt`](docs/doctor-last.txt) |
-| Nenhuma chave no repositório | `.secrets/` fica fora do git; o CI não usa chave nenhuma |
+| Nenhuma chave no repositório | `.secrets/` fica fora do git; o CI cria uma identidade descartável na testnet a cada execução (friendbot) e não usa nenhuma chave do projeto |
 
 ## O problema
 
@@ -156,6 +156,7 @@ npm run orgao:setup                  # 64 famílias sintéticas, campanha 1, poo
 npm run verify-root                  # recalcula a raiz a partir dos compromissos publicados
 npm run familia:prove -- --family 3  # carteira nova + prova; imprime o caminho do pacote
 npm run relayer:submit -- .secrets/claims/campanha-1-<prefixo>.json
+npm run relayer:submit:ctg -- <pacote de outra família>   # o mesmo saque só com ctg invoke + ctg read --expect
 npm run orgao:extend                 # renova o TTL dos contratos e da campanha (o verifier nasce com 7 dias)
 npm run demo -- --pause 7            # o que o vídeo mostra: um saque e três fraudes, em cerca de 70 s
 
@@ -182,12 +183,32 @@ Os segredos das famílias, os pacotes de saque e as carteiras novas ficam em `.s
 | circomspect 0.9.0 (análise estática, rodado à mão, fora do CI) | Dois avisos, ambos esperados e explicados no modelo de ameaças, e três notas informativas sobre aritmética de campo ([`docs/evidencias/circomspect.log`](docs/evidencias/circomspect.log)) |
 | `tests/lib/*.test.ts` | Poseidon do circuito contra 6 vetores oficiais; codificação de escopo e destinatário contra os vetores de `encoding.json` (de onde sai o `test_fixtures.rs` do Rust); árvore; pacote de saque sem segredos; pasta temporária dos segredos da prova (inclusive um Ctrl+C ou SIGTERM de verdade num processo filho); chaves cujo TTL o órgão renova; conferência do WASM e das ligações do aid; financiamento do pool |
 | `contracts/aid/src/test.rs` (26 testes) | Prova real do snarkjs verificada pelo WASM real do verifier: saque válido paga e marca o nullifier; prova forjada, bytes corrompidos, destinatário trocado, replay, `nullifier + R` (e um teste mostra que o verifier real aceita `n` e `n + R`, por isso a checagem fica no aid), a mesma prova com outro nullifier, em outra campanha com a mesma lista ou em outro aid implantado, outra raiz, campanha fechada ou inexistente, pool sem saldo (reverte e o nullifier continua livre), cadastro congelado depois da abertura, limite de 1.024 cadastros, só a admin administra (a assinatura exigida é exatamente a da admin; sem ela, a recusa vem da autorização do host) |
+| `tests/smoke-config.test.ts` | A prova que o `ctg smoke` manda ao verifier implantado é a mesma de `test_fixtures.rs`, com os sinais na ordem do circuito, e a variante com o hash do destinatário + 1 espera `false` |
 | `contracts/token`, `contracts/verifier` | 6 testes cada |
 | GitHub Actions (`.github/workflows/ci.yml`) | Recompila o circuito e confere byte a byte `main.r1cs`, `main.wasm` e `main.sym`; vitest (com a ligação r1cs, ptau, zkey, VK e `vk.rs`), typecheck e shellcheck; `cargo test`; `ctg build` e confere os três WASM contra o registrado e contra o código que a testnet executa, e que o aid chama o verifier e o token conferidos; testes do aid contra esses mesmos WASM. Actions fixadas por SHA, sem nenhuma chave no CI. |
 
 ## Uso do Caatinga
 
-O projeto nasceu de `ctg zk init --minimal` e usa o Caatinga de ponta a ponta: `ctg zk build --embed-vk`, `ctg estimate verify`, a API `proveCircuit`/`serializeProof` do `@caatinga/zk` (o `ctg zk prove` de linha de comando só no zk-starter), `ctg zk invoke`, grafo com `dependsOn` e `deployArgs` (`${contracts.<nome>.contractId}`, `${source.address}`), `ctg build`, `ctg deploy`, `postDeployRead`, `ctg smoke`, `ctg read --expect`, `ctg invoke`, `ctg inspect`, `ctg status` e `ctg doctor`. A lista completa, com os comandos que não usamos e por quê, os tempos e os custos medidos, está em [`docs/METRICS.md`](docs/METRICS.md). Os atritos, com horário e tempo perdido, estão em [`docs/FRICTION_LOG.md`](docs/FRICTION_LOG.md).
+O projeto nasceu de `ctg zk init --minimal` (commit `7736cd7`), e cada etapa passa pelo Caatinga:
+
+| Etapa | Comando ou API do Caatinga | Onde ver |
+|---|---|---|
+| Do circuito ao verificador | `ctg zk build claim --embed-vk` compila o circuito, gera as chaves e embute a VK no verifier; `ctg estimate verify claim` mede o custo antes do deploy | `contracts/verifier/src/vk.rs`; [`docs/METRICS.md`](docs/METRICS.md) |
+| Prova da família | API `proveCircuit` e `serializeProof` do `@caatinga/zk`, com o input numa pasta temporária fora do repositório | `scripts/lib/proof.ts` |
+| Verificação direta | `ctg zk invoke claim --embed-vk` (simulação): prova aceita, e recusada com `public.json` adulterado | [`docs/evidencias/smoke-e-zk-invoke-testnet.log`](docs/evidencias/smoke-e-zk-invoke-testnet.log) |
+| Deploy do grafo | `ctg build` e `ctg deploy`, com `dependsOn`, `deployArgs` (`${contracts.verifier.contractId}`, `${source.address}`) e `postDeployRead` | `caatinga.config.ts`; `caatinga.artifacts.json`; [`docs/evidencias/deploy-testnet.log`](docs/evidencias/deploy-testnet.log) |
+| Conferência depois do deploy | `ctg smoke` com 6 leituras: os três contratos respondem, e o verifier implantado verifica uma prova real (`true`) e recusa a mesma prova com o hash do destinatário trocado (`false`); `ctg inspect`, `ctg status`, `ctg doctor` | [`docs/evidencias/ctg-smoke-zk-testnet.log`](docs/evidencias/ctg-smoke-zk-testnet.log); `docs/doctor-*.txt` |
+| Saque e ataques pela CLI | `ctg invoke aid.claim` entre `ctg read --expect`: um saque válido ([`e3b75a01...`](https://stellar.expert/explorer/testnet/tx/e3b75a01b20c6bc6952ae56b6fab8d36b6c408d2b4fef9d22590a7357f304eec)) e três ataques recusados | [`docs/evidencias/saque-ctg-cli-testnet.log`](docs/evidencias/saque-ctg-cli-testnet.log); [`docs/evidencias/ataques-ctg-cli-testnet.log`](docs/evidencias/ataques-ctg-cli-testnet.log) |
+| CI | A cada push, `ctg regression` (build e smoke, sem deploy) e `ctg ci run` (doctor e smoke), com uma identidade descartável financiada pelo friendbot | `.github/workflows/ci.yml` |
+
+Onde usamos o `@stellar/stellar-sdk` ou outra ferramenta, e por quê:
+
+- **Relayer, órgão e demo** (`scripts/relayer/submit.ts`, `scripts/orgao/`, `scripts/demo.ts`): são programas em Node que montam a prova, simulam e enviam a transação no mesmo processo, então usam o cliente dinâmico do stellar-sdk (`contract.Client.from`), que lê a interface do contrato na rede. O mesmo saque também sai só pela CLI do Caatinga, com `npm run relayer:submit:ctg`.
+- **Renovação de prazo (TTL)**: o Caatinga não tem `ctg extend` (issue #359), então o `npm run orgao:extend` renova as entradas com o stellar-sdk.
+- **Código implantado**: o `ctg inspect` compara o WASM local com o artefato, mas na rede só confere que a interface responde. O `npm run check:wasm` lê da testnet o hash do código de cada contrato e compara com o WASM compilado.
+- **Circuito no CI**: o CI recompila o circuito com o mesmo binário do circom que o Caatinga fixa (2.1.9, mesmo SHA-256) e compara byte a byte com os artefatos versionados. Não roda `ctg zk build`, porque ele refaz a cerimônia de desenvolvimento a cada execução e trocaria a chave que o verifier implantado usa.
+
+A lista completa, com os comandos que não usamos e por quê, os tempos e os custos medidos, está em [`docs/METRICS.md`](docs/METRICS.md). Os atritos, com horário e tempo perdido, estão em [`docs/FRICTION_LOG.md`](docs/FRICTION_LOG.md).
 
 ## O que já existe e o que é novo
 

@@ -62,6 +62,20 @@ $ npx ctg read token.balance --network testnet --source relayer --no-resolve-ali
 ✔ Expect passed for token.balance
 ```
 
+### Um saque válido só com a CLI do Caatinga
+
+`npm run relayer:submit:ctg` faz o mesmo saque do relayer só com a CLI: `ctg invoke aid.claim`, entre leituras `ctg read --expect` que provam o efeito. A família 50 gerou uma carteira nova e a prova; o relayer enviou; ninguém da família assinou.
+
+| | |
+|---|---|
+| Transação | [`e3b75a01...`](https://stellar.expert/explorer/testnet/tx/e3b75a01b20c6bc6952ae56b6fab8d36b6c408d2b4fef9d22590a7357f304eec) |
+| Enviada por | relayer `GACXQ3XB...V2TH` |
+| Destinatário | `GDMTBCEIVNGDZOKRQGFWDLZGNEEYEG2SPSHCHL5CR5IAST4HGQZJ7XTT` (carteira criada na hora) |
+| Antes | campanha 1 com 7 saques, nullifier livre, carteira com saldo 0 |
+| Depois | campanha 1 com 8 saques, nullifier gasto, carteira com 500 BRLt |
+
+Saída completa em [`evidencias/saque-ctg-cli-testnet.log`](evidencias/saque-ctg-cli-testnet.log). O `ctg invoke` não imprime o hash da transação, então o script o busca no Horizon (a transação mais recente do relayer, que tem de ser daquele momento).
+
 ## Ataques recusados pelo contrato
 
 Cada ataque mostra o estado antes e depois (nullifier gasto e saldo do destinatário) e espera um erro específico do contrato. Os quatro são recusados na simulação, então nada chega a ser cobrado nem gravado. Saída completa em [`evidencias/ataques-testnet.log`](evidencias/ataques-testnet.log) (o trecho do `attack:failed-tx` nesse arquivo é da versão anterior, com ponto fora da curva; a atual está na seção das transações FAILED).

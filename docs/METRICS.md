@@ -79,10 +79,11 @@ Esses bytes são reproduzíveis: num clone limpo, `npx ctg build` (1 min 28 s na
 | `ctg zk invoke claim --embed-vk` | Verificação direta no verifier implantado, em simulação no RPC (sem transação): prova aceita, e recusada com `public.json` adulterado ([`evidencias/smoke-e-zk-invoke-testnet.log`](evidencias/smoke-e-zk-invoke-testnet.log)). |
 | `caatinga.config.ts` com `dependsOn` e `deployArgs` | Grafo de três contratos: `token` e `verifier` primeiro, `aid` recebe `${contracts.verifier.contractId}`, `${contracts.token.contractId}` e `${source.address}`. |
 | `ctg build` / `ctg deploy --network testnet --source orgao` | Build e deploy do grafo inteiro, com `postDeployRead` conferindo os três contratos. |
-| `ctg smoke --source relayer` | Quatro leituras com o DSL de expect depois do deploy. |
+| `ctg smoke` | Seis leituras com o DSL de expect: os três contratos respondem, e o verifier implantado verifica uma prova real do circuito (`verify_proof_embedded` dá `true`) e recusa a mesma prova com o hash do destinatário + 1 (`false`). A prova é a dos testes do aid, e `tests/smoke-config.test.ts` confere que é a mesma ([`evidencias/ctg-smoke-zk-testnet.log`](evidencias/ctg-smoke-zk-testnet.log)). |
+| `ctg regression` e `ctg ci run` | No CI (GitHub Actions), a cada push, com uma identidade descartável criada e financiada pelo friendbot na hora: `ctg regression --skip-test --skip-deploy --skip-generate` (build e smoke) e `ctg ci run` (doctor e smoke). Nenhum segredo no repositório. O `--skip-test` é porque a receita chama `pnpm test`, e os testes já rodam nos outros jobs. |
 | `ctg read <contrato.método> --expect` | Confere o estado depois do primeiro saque (`is_spent`, saldo) e antes e depois de cada ataque pela CLI (`stats`, `is_spent`, saldo). |
-| `ctg invoke aid.claim` | Ataques pela CLI (`npm run attack:cli`): replay (#7), `nullifier + R` (#5) e destinatário trocado (#8). |
-| `ctg inspect <contrato>` | WASM local contra artefato e contrato na rede. |
+| `ctg invoke aid.claim` | Um saque válido só pela CLI (`npm run relayer:submit:ctg`, transação [`e3b75a01...`](https://stellar.expert/explorer/testnet/tx/e3b75a01b20c6bc6952ae56b6fab8d36b6c408d2b4fef9d22590a7357f304eec), [`evidencias/saque-ctg-cli-testnet.log`](evidencias/saque-ctg-cli-testnet.log)) e os ataques pela CLI (`npm run attack:cli`): replay (#7), `nullifier + R` (#5) e destinatário trocado (#8). |
+| `ctg inspect <contrato>` | WASM local contra o artefato; na rede, confere que a interface responde. O hash do código implantado é conferido pelo `npm run check:wasm`. |
 | `ctg status` | Estado do grafo por rede. |
 | `ctg doctor` | Primeira e última execução, salvas em `docs/`. |
 
@@ -94,8 +95,7 @@ Esses bytes são reproduzíveis: num clone limpo, `npx ctg build` (1 min 28 s na
 | `ctg sync-env` | Só escreve variáveis de ambiente de frontend. |
 | `ctg upgrade` / `ctg rollback` | A VK foi embutida antes do primeiro deploy do grafo, então nenhum contrato precisou ser trocado. |
 | `ctg zk import-ceremony` / `ctg zk verify-ceremony` | Não houve cerimônia multipartes. A cerimônia de dev está declarada no modelo de ameaças. O `verify-ceremony` tem a issue #330 aberta. |
-| `ctg identity` (export/import) | O CI não usa chaves: compila e testa sem identidade. Exportar identidade também tem a issue #360 aberta. |
-| `ctg ci` / `ctg regression` | Os dois precisam de identidade. Nosso CI (GitHub Actions) não usa nenhuma: recompila o circuito e confere byte a byte os artefatos versionados, roda os testes de TypeScript e os `cargo test` com os WASM reais, e só lê da testnet, sem chave, o código implantado (`check:wasm`). |
+| `ctg identity` (export/import) | O CI cria uma identidade descartável a cada execução (`stellar keys generate` e friendbot), então não há chave para exportar nem importar. Exportar identidade também tem a issue #360 aberta. |
 | `ctg wire` | Rodou dentro do `ctg deploy`; não precisamos chamá-lo à parte. |
 | `ctg dev` | Reservado, indisponível antes da v1. |
 | `ctg init` (sem zk) e `ctg migrate` | O projeto nasceu do template ZK, na versão atual. |

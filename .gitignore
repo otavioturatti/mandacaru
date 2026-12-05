@@ -1,0 +1,14 @@
+node_modules/
+target/
+build/
+.artifacts/zk/*/main_js/
+.artifacts/zk/*/*.wtns
+.artifacts/zk/*/prove.json
+.secrets/
+circuits/**/input.json
+circuits/input.json
+*.wtns
+.env
+.env.*
+.superpowers/
+.caatinga-bindings.json.bak

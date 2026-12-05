@@ -1,0 +1,12 @@
+# Caatinga friction log
+
+| Quando (UTC) | O que aconteceu | Tempo perdido | Como resolvemos |
+|---|---|---|---|
+| 2026-12-05 06:18 | Setup em VM Ubuntu 24.04 x86_64 (Node 22, Rust 1.100.1, Stellar CLI, @caatinga/cli 3.14.1) completou em cerca de 1,5 min. Escolhemos Linux porque no Windows o ctg não baixa o circom automaticamente (só Linux amd64 e macOS amd64). | 0 | Rodar em Linux amd64, caminho com download verificado do circom. |
+| 2026-12-05 06:19 | `ctg doctor` avisa STELLAR_CLI_UNTESTED_VERSION: a "latest" da Stellar CLI (30.0.1) é mais nova que a última testada (28.0.0). A doc de getting-started pede "23.0.0+" e recomenda 28, então quem instala a mais recente cai no aviso. | ~3 min | Fixamos Stellar CLI 28.0.0. |
+| 2026-12-05 06:19 | `ctg doctor` avisa STELLAR_SDK_UNTESTED_VERSION: o `@stellar/stellar-sdk` 17.5.0 instalado junto com o `@caatinga/cli` global é mais novo que o testado (16.0.1). O range de dependência do próprio pacote permite uma versão que o doctor considera não testada. | 0 | Registrado; avaliar pin no projeto. |
+| 2026-12-05 06:21 | `ctg zk init` gera um projeto com `pnpm-workspace.yaml`, mas a doc de ZK manda usar `npm install`. Funcionou com npm (70 s, 452 pacotes, avisos de pacotes deprecados da Ledger e do axios-retry vindos do wallets-kit). | 0 | Usamos npm como a doc indica. |
+| 2026-12-05 06:22 | Na primeira execução, `ctg zk build` baixa o circom 2.1.9. A barra de progresso não detecta terminal não interativo: em log de CI ou via SSH sem TTY ela vira centenas de atualizações numa linha só. | 0 | Só ruído; registrado. |
+| 2026-12-05 06:23 | `ctg deploy` avisa STELLAR_SDK_UNTESTED_VERSION de novo: o template declara `@stellar/stellar-sdk ^16.0.1`, e o npm resolve 16.4.1, que o próprio Caatinga marca como não testada. O template deveria fixar a versão exata que o doctor espera. | ~2 min | Registrado; fixar `16.0.1` no nosso projeto. |
+| 2026-12-05 06:23 | `ctg zk invoke` imprime "Public signals: 33". O circuito multiplicador tem um único sinal público, cujo valor é 33 (3 × 11). O rótulo sugere quantidade, mas mostra o valor. Confunde quem lê o log da demo. | ~2 min | Conferimos `public.json`; registrado. |
+| 2026-12-05 06:24 | Caminho feliz do zk-starter completo: init, npm install, zk build (10 s), build (35 s), deploy (15 s), prove (1 s), invoke (1 s). Do zero ao primeiro `ctg deploy`: ~5 min. Adulterando `public.json` (34 no lugar de 33), `ctg zk invoke` retorna CAATINGA_ZK_VERIFICATION_FAILED com exit code 1. | 0 | Funcionou como documentado. |

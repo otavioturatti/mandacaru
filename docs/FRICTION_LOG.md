@@ -1,5 +1,9 @@
 # Caatinga friction log
 
+Duas partes: o que vivemos usando o Caatinga 3.14.1 (com horário e tempo perdido, anotado na hora) e o que lemos no tracker do projeto sem ter esbarrado nós mesmos. Também registramos o que funcionou de primeira e dois erros que foram nossos, para o retrato ficar honesto.
+
+## Vivido por nós
+
 | Quando (UTC) | O que aconteceu | Tempo perdido | Como resolvemos |
 |---|---|---|---|
 | 2026-12-05 06:18 | Setup em VM Ubuntu 24.04 x86_64 (Node 22, Rust 1.100.1, Stellar CLI, @caatinga/cli 3.14.1) completou em cerca de 1,5 min. Escolhemos Linux porque no Windows o ctg não baixa o circom automaticamente (só Linux amd64 e macOS amd64). | 0 | Rodar em Linux amd64, caminho com download verificado do circom. |
@@ -17,3 +21,18 @@
 | 2026-12-05 07:42 | Num projeto sem frontend, `ctg status` repete para cada contrato um aviso de 7 linhas sugerindo configurar `frontend.bindingsOutput`. Em projeto só de scripts (o nosso, e qualquer projeto ZK que gere provas em Node) o aviso vira ruído. | 0 | Ignorado; os scripts usam o cliente dinâmico do stellar-sdk. |
 | 2026-12-05 07:52 | Reproduzimos a #356 ao vivo: `ctg read aid.is_spent -- --campaign_id 1 --nullifier_hash <u256 em decimal>` falha com CAATINGA_ADDRESS_ALIAS_UNRESOLVED, porque o inteiro de 77 dígitos "parece um alias". A mensagem de erro já sugere a saída. | ~2 min | `--no-resolve-aliases`. Os scripts do projeto usam o cliente do stellar-sdk e não passam por isso. |
 | 2026-12-05 07:55 | Falha intermitente nossa (não do Caatinga): com mais arquivos de teste, os workers paralelos do vitest copiavam ao mesmo tempo o `witness_calculator.js` para o mesmo `.cjs`, e um deles carregava o arquivo pela metade ("builder is not a function"). | ~8 min | Teste que dispara 12 processos ao mesmo tempo (reproduziu 2 de 2); cópia passou a ser gravada em temporário e renomeada (atômico). |
+| 2026-12-05 07:58 | Erro nosso no CI (não do Caatinga): o circom 2.1.9 chamado direto exige a pasta de saída já criada ("invalid output path"). O `ctg zk build` cria a pasta sozinho, então isso só aparece quando se chama o circom fora do ctg. | ~3 min | `mkdir -p` no workflow; reproduzido na VM antes de corrigir. |
+| 2026-12-05 08:00 | `ctg read --expect` com texto compara igualdade exata; para "contém" é preciso passar um JSON `{"matcher":"contains","value":...}`. A ajuda diz só "string or JSON matcher" e não lista os matchers (`equals`, `contains`, `matches`, `isNull`, `isArray`, `minLength`, `maxLength`, `reachable`); achamos a lista lendo o `dist` do `@caatinga/core`. | ~5 min | JSON matcher `contains` para conferir `"claimed":N` em `aid.stats`. |
+| 2026-12-05 08:01 | `ctg invoke aid.claim` com o struct `Proof` passado como JSON (`--proof '{"a":"<hex>","b":"<hex>","c":"<hex>"}'`) e `--no-resolve-aliases` funcionou de primeira, e o erro do contrato aparece na dica (`Error(Contract, #7)`), o que dá para conferir num script. | 0 | Virou o `npm run attack:cli`. |
+| 2026-12-05 08:02 | `ctg estimate verify claim` estimou 54,74M instruções para 4 sinais públicos; o `claim` completo na testnet (verificação mais o resto do contrato) declarou 58,05M. A estimativa ficou a 6% do custo real e depende só do número de sinais públicos. | 0 | Funcionou como documentado. |
+| 2026-12-05 08:05 | `ctg inspect` exige o nome de um contrato (não inspeciona o grafo inteiro de uma vez) e não aceita `--source`, ao contrário de `read` e `invoke`. | ~1 min | Um `ctg inspect <contrato>` por contrato. |
+
+## Lido no tracker (não esbarramos, ou contornamos antes)
+
+| Issue | O que diz | Como nos afeta | O que fizemos |
+|---|---|---|---|
+| #356 | IDs de contrato, inteiros e hashes hex em argumentos de método são tratados como apelidos de identidade. O PR #357 não foi aceito e não há versão 3.14.2. | Vivemos isso às 07:52 (tabela acima): os nullifiers são inteiros de até 77 dígitos. | `--no-resolve-aliases` em todo `ctg read` e `ctg invoke` com esses argumentos; os scripts usam o cliente do `stellar-sdk`. Os `deployArgs` com placeholders não foram afetados. |
+| #339 | O verificador aceita um sinal público fora do campo: `x` e `x + R` passam com a mesma prova. Aberta pelo mantenedor. | Sem defesa, `nullifier` e `nullifier + R` seriam dois registros de gasto para a mesma prova (saque duplo). | O aid recusa `nullifier >= R` (`NonCanonicalNullifier`, #5); teste `claim_rejects_aliased_nullifier` e ataque demonstrado na testnet. |
+| #332 | O hash do circuito ignora includes fora da pasta do circuito, então mudar um include externo não invalida o build. | O Poseidon255 e a árvore Merkle são includes. | Todos os `.circom` incluídos ficam em `circuits/claim/`. |
+| #330 | `ctg zk verify-ceremony` marca a cerimônia como verificada sem rodar `snarkjs zkey verify`. | Só afetaria uma cerimônia importada. | Não importamos cerimônia; a de dev está declarada no modelo de ameaças. |
+| #360 | Exportar uma identidade (`ctg identity export`) empacota todas as chaves secretas da máquina, não só a pedida. | Afetaria o CI se ele usasse chaves. | O CI é offline e não usa nenhuma chave. |

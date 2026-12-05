@@ -17,3 +17,6 @@ circuits/input.json
 .caatinga-bindings.json.bak
 .tools/
 target-tests/
+
+# Gerados pelo soroban-sdk a cada cargo test; mudam com o modo de build do WASM
+contracts/*/test_snapshots/

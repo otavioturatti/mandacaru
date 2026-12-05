@@ -90,3 +90,5 @@ Nos dois primeiros, o mesmo pacote sem alteração é simulado antes como contro
 | Execução | Saque | Prova falsificada (FAILED) |
 |---|---|---|
 | 5/12, teste da demo (família 20) | [`32022563...`](https://stellar.expert/explorer/testnet/tx/32022563a9af5d2242e3d3cf3232c8ac2cb32fcc35356482c44d1b2fceb4f594) | [`ddd1ab81...`](https://stellar.expert/explorer/testnet/tx/ddd1ab81898ddc9e1a224f9ac50e5e15e1b348492647dad6689a46221f18ebc9) |
+| 5/12, primeira gravação de terminal (família 21) | [`2931e456...`](https://stellar.expert/explorer/testnet/tx/2931e456bc0893ffe4eedf3f7f46561a29abaa11ff1a4744c83d23a7e8794b84) | [`53425c9c...`](https://stellar.expert/explorer/testnet/tx/53425c9cfd8ae6a051354b79a1e9c0229ccaf1f99d23de992adc57d97d78953f) |
+| 5/12, gravação de backup do vídeo (família 22) | [`88cc1f9d...`](https://stellar.expert/explorer/testnet/tx/88cc1f9d140b41c413f8e20b8047630b0ec08f679013fbb6dccdbd8b3c4740d0) | [`9da88804...`](https://stellar.expert/explorer/testnet/tx/9da88804775c0a761b970fc06cef71df3cc40e9d7781d5cb35c5eb6940f460ab) |

@@ -1,7 +1,8 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
+import { Operation, rpc, TransactionBuilder, xdr, type contract } from "@stellar/stellar-sdk";
 import { claimArgs, readClaimPackage } from "../lib/claim-package.ts";
-import { brl, clientFor, ContractCallError, identity, keypairOf, read } from "../lib/stellar.ts";
+import { brl, clientFor, ContractCallError, contractId, identity, keypairOf, NETWORK, read } from "../lib/stellar.ts";
 
 export type ClaimArgs = ReturnType<typeof claimArgs>;
 
@@ -52,4 +53,60 @@ export async function spentPackage(): Promise<ClaimArgs> {
     }
   }
   throw new Error("nenhum saque feito ainda: rode familia:prove e relayer:submit antes");
+}
+
+/**
+ * Transação FAILED no ledger: simula o saque válido (a rede devolve recursos e
+ * taxa), monta a mesma transação com os argumentos adulterados e envia sem
+ * simular de novo. A rede aceita, o contrato recusa na execução, e a transação
+ * fica registrada como FAILED. Devolve o hash, o status e os erros que aparecem
+ * nos eventos de diagnóstico.
+ */
+export async function sendWithoutSimulation(
+  valid: ClaimArgs,
+  tampered: ClaimArgs,
+): Promise<{ hash: string; status: string; operation: string; codes: string[] }> {
+  const relayer = keypairOf(identity("relayer"));
+  const aid = await clientFor("aid", relayer);
+
+  type Claimable = { claim(a: ClaimArgs): Promise<contract.AssembledTransaction<unknown>> };
+  const built = (await (aid as unknown as Claimable).claim(valid)).built;
+  if (!built) throw new Error("a simulação do saque válido não montou a transação");
+  const sorobanData = built.toEnvelope().v1().tx().ext().sorobanData() as xdr.SorobanTransactionData;
+  const inclusionFee = (BigInt(built.fee) - BigInt(sorobanData.resourceFee().toString())).toString();
+
+  const server = new rpc.Server(NETWORK.rpcUrl);
+  const account = await server.getAccount(relayer.publicKey());
+  const tx = new TransactionBuilder(account, { fee: inclusionFee, networkPassphrase: NETWORK.networkPassphrase })
+    .addOperation(
+      Operation.invokeContractFunction({
+        contract: contractId("aid"),
+        function: "claim",
+        args: aid.spec.funcArgsToScVals("claim", tampered),
+      }),
+    )
+    .setSorobanData(sorobanData)
+    .setTimeout(120)
+    .build();
+  tx.sign(relayer);
+
+  const sent = await server.sendTransaction(tx);
+  if (sent.status !== "PENDING") throw new Error(`a rede não aceitou a transação: ${sent.status}`);
+  const final = await server.pollTransaction(sent.hash, { attempts: 30 });
+  if (final.status !== rpc.Api.GetTransactionStatus.FAILED) {
+    return { hash: sent.hash, status: final.status, operation: "", codes: [] };
+  }
+  const failed = final as rpc.Api.GetFailedTransactionResponse;
+  const operation = failed.resultXdr.result().results()[0].tr().invokeHostFunctionResult().switch().name;
+  // O verifier recusa o ponto fora da curva e o aid devolve o próprio erro.
+  const codes = new Set<string>();
+  for (const ev of failed.diagnosticEventsXdr ?? []) {
+    const body = ev.event().body().v0();
+    for (const v of [...body.topics(), body.data()]) {
+      if (v.switch().name !== "scvError") continue;
+      const err = v.error();
+      codes.add(err.switch().name === "sceContract" ? `contrato #${err.contractCode()}` : `${err.switch().name}/${err.code().name}`);
+    }
+  }
+  return { hash: sent.hash, status: final.status, operation, codes: [...codes] };
 }

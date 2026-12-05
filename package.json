@@ -27,7 +27,8 @@
     "attack:failed-tx": "tsx scripts/attack/failed-tx.ts",
     "typecheck": "tsc -p .",
     "attack:cli": "bash scripts/attack/ctg-cli.sh",
-    "check:wasm": "tsx scripts/check-deployed-wasm.ts"
+    "check:wasm": "tsx scripts/check-deployed-wasm.ts",
+    "demo": "tsx scripts/demo.ts"
   },
   "devDependencies": {
     "@caatinga/cli": "3.14.1",

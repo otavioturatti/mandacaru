@@ -58,6 +58,19 @@ describe("sistema de restrições do claim (main.r1cs)", () => {
     expect(booleanConstraints(r1cs).some((i) => broken.has(i))).toBe(true);
   });
 
+  // Condição necessária, não prova de unicidade (o Picus não rodou): mudar só um
+  // sinal público no witness honesto, mantendo todo o resto, quebra alguma restrição.
+  it.each(["main.nullifierHash", "main.root", "main.scope", "main.recipientHash"])(
+    "mudar só %s no witness honesto viola alguma restrição",
+    (name) => {
+      const wire = sym.get(name);
+      expect(wire).toBeGreaterThan(0);
+      const forged = [...honest];
+      forged[wire!] = (forged[wire!] + 1n) % R;
+      expect(unsatisfied(r1cs, forged).length).toBeGreaterThan(0);
+    },
+  );
+
   it("recipientHash entra numa restrição (não é um sinal público solto)", () => {
     const wire = sym.get("main.recipientHash");
     expect(wire).toBe(4);

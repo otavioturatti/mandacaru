@@ -4,9 +4,9 @@ extern crate std;
 use crate::test_fixtures as fx;
 use crate::{Aid, AidClient, AidError, CampaignStats, Proof, MAX_ENROLLED, R_BYTES};
 use soroban_sdk::{
-    crypto::bls12_381::{Bls12381G1Affine as G1Affine, Bls12381G2Affine as G2Affine},
+    crypto::bls12_381::{Bls12381Fr as Fr, Bls12381G1Affine as G1Affine, Bls12381G2Affine as G2Affine},
     testutils::Address as _,
-    Address, Bytes, Env, Vec, U256,
+    vec, Address, Bytes, Env, Vec, U256,
 };
 
 // Os contratos de verdade, compilados para WASM: o verifier com a VK embutida
@@ -29,6 +29,7 @@ struct Ctx {
     env: Env,
     aid: Address,
     token: Address,
+    verifier: Address,
     admin: Address,
 }
 
@@ -40,8 +41,8 @@ fn setup() -> Ctx {
     let token = env.register(token_wasm::WASM, (admin.clone(),));
     // Endereço fixo: o scope da prova do fixture foi calculado para ele.
     let aid = Address::from_str(&env, fx::AID_ID);
-    env.register_at(&aid, Aid, (admin.clone(), verifier, token.clone()));
-    Ctx { env, aid, token, admin }
+    env.register_at(&aid, Aid, (admin.clone(), verifier.clone(), token.clone()));
+    Ctx { env, aid, token, verifier, admin }
 }
 
 impl Ctx {
@@ -88,11 +89,15 @@ impl Ctx {
         self.token().mint(&self.aid, &(AMOUNT * 4));
     }
     fn try_claim_with(&self, recipient: &Address, nullifier: &U256, proof: &Proof) -> Result<(), AidError> {
-        match self.aid().try_claim(&ID, recipient, nullifier, proof) {
-            Ok(_) => Ok(()),
-            Err(Ok(e)) => Err(e),
-            Err(Err(e)) => panic!("erro inesperado fora do AidError: {e:?}"),
-        }
+        try_claim_on(&self.aid(), ID, recipient, nullifier, proof)
+    }
+}
+
+fn try_claim_on(aid: &AidClient, id: u32, recipient: &Address, nullifier: &U256, proof: &Proof) -> Result<(), AidError> {
+    match aid.try_claim(&id, recipient, nullifier, proof) {
+        Ok(_) => Ok(()),
+        Err(Ok(e)) => Err(e),
+        Err(Err(e)) => panic!("erro inesperado fora do AidError: {e:?}"),
     }
 }
 
@@ -175,6 +180,75 @@ fn claim_rejects_aliased_nullifier() {
     t.aid().claim(&ID, &t.recipient(), &t.nullifier(), &t.proof());
     assert_eq!(t.try_claim_with(&t.recipient(), &aliased, &t.proof()), Err(AidError::NonCanonicalNullifier));
     assert_eq!(t.token().balance(&t.recipient()), AMOUNT);
+}
+
+#[test]
+fn verifier_accepts_nullifier_plus_r_so_the_aid_check_is_needed() {
+    // Por que a checagem #5 é necessária, com a prova real e o WASM real do verifier:
+    // n e n + R viram o mesmo Fr, o verifier aceita a prova para os dois, mas como
+    // U256 eles são chaves de gasto diferentes. Sem a checagem, n + R seria um
+    // segundo saque da mesma família (issue #339 do Caatinga).
+    let t = setup();
+    let env = &t.env;
+    let n = t.nullifier();
+    let aliased = n.add(&t.r());
+    assert_ne!(aliased, n);
+    assert_eq!(Fr::from_u256(aliased.clone()).to_u256(), n);
+    let signals = |nullifier: &U256| -> Vec<Fr> {
+        vec![
+            env,
+            Fr::from_u256(nullifier.clone()),
+            Fr::from_u256(t.root()),
+            Fr::from_u256(u256(env, &fx::SCOPE)),
+            Fr::from_u256(u256(env, &fx::RECIPIENT_HASH)),
+        ]
+    };
+    let verifier = crate::VerifierClient::new(env, &t.verifier);
+    assert!(verifier.verify_proof_embedded(&t.proof(), &signals(&n)));
+    assert!(verifier.verify_proof_embedded(&t.proof(), &signals(&aliased)));
+}
+
+#[test]
+fn claim_rejects_other_nullifier_with_the_same_proof() {
+    // O nullifier é sinal público: trocá-lo por outro valor do campo invalida a prova.
+    let t = setup();
+    t.open_funded();
+    let other = t.nullifier().add(&U256::from_u32(&t.env, 1));
+    assert_eq!(t.try_claim_with(&t.recipient(), &other, &t.proof()), Err(AidError::InvalidProof));
+    assert!(!t.aid().is_spent(&ID, &other));
+    assert!(!t.aid().is_spent(&ID, &t.nullifier()));
+    assert_eq!(t.token().balance(&t.recipient()), 0);
+}
+
+#[test]
+fn proof_for_one_campaign_fails_in_another_with_the_same_list() {
+    // O escopo (endereço do aid e campanha) é sinal público e vem do contrato:
+    // a mesma lista e a mesma raiz na campanha 2 não aceitam a prova da campanha 1.
+    let t = setup();
+    t.open_funded();
+    let id2 = ID + 1;
+    t.aid().enroll(&id2, &t.commitments());
+    t.aid().open_campaign(&id2, &t.root(), &AMOUNT);
+    t.token().mint(&t.aid, &(AMOUNT * 4));
+    assert_eq!(try_claim_on(&t.aid(), id2, &t.recipient(), &t.nullifier(), &t.proof()), Err(AidError::InvalidProof));
+    assert!(!t.aid().is_spent(&id2, &t.nullifier()));
+    t.aid().claim(&ID, &t.recipient(), &t.nullifier(), &t.proof());
+    assert_eq!(t.token().balance(&t.recipient()), AMOUNT);
+}
+
+#[test]
+fn proof_for_one_aid_fails_in_another_deployment() {
+    // Outro aid, com o mesmo verifier, o mesmo token, a mesma lista e a mesma raiz,
+    // tem outro endereço, logo outro escopo: a prova feita para o primeiro não vale.
+    let t = setup();
+    let other = t.env.register(Aid, (t.admin.clone(), t.verifier.clone(), t.token.clone()));
+    let aid2 = AidClient::new(&t.env, &other);
+    aid2.enroll(&ID, &t.commitments());
+    aid2.open_campaign(&ID, &t.root(), &AMOUNT);
+    t.token().mint(&other, &(AMOUNT * 4));
+    assert_eq!(try_claim_on(&aid2, ID, &t.recipient(), &t.nullifier(), &t.proof()), Err(AidError::InvalidProof));
+    assert!(!aid2.is_spent(&ID, &t.nullifier()));
+    assert_eq!(t.token().balance(&t.recipient()), 0);
 }
 
 #[test]

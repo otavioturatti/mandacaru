@@ -1,0 +1,31 @@
+$ npm run attack:tampered
+controle: o pacote original seria aceito
+antes:  nullifier gasto: false, saldo de GAKQ5ZWR...: 0,00 BRLt
+✓ prova adulterada: recusado pelo contrato com InvalidProof
+depois: nullifier gasto: false, saldo de GAKQ5ZWR...: 0,00 BRLt
+
+$ npm run attack:swap-recipient
+controle: o pacote para GCVE2UGG... seria aceito
+ladrão troca o destinatário por GAHDHD77...
+antes:  nullifier gasto: false, saldo de GAHDHD77...: 0,00 BRLt
+✓ destinatário trocado: recusado pelo contrato com InvalidProof
+depois: nullifier gasto: false, saldo de GAHDHD77...: 0,00 BRLt
+
+$ npm run attack:replay
+antes:  nullifier gasto: true, saldo de GCN72WLV...: 500,00 BRLt
+✓ saque repetido: recusado pelo contrato com AlreadyClaimed
+depois: nullifier gasto: true, saldo de GCN72WLV...: 500,00 BRLt
+
+$ npm run attack:alias
+nullifier gasto 2f023187941d..., tentando com + R
+antes:  nullifier gasto: true, saldo de GCN72WLV...: 500,00 BRLt
+✓ nullifier com alias (n + R): recusado pelo contrato com NonCanonicalNullifier
+depois: nullifier gasto: true, saldo de GCN72WLV...: 500,00 BRLt
+
+$ npm run attack:failed-tx
+antes:  nullifier gasto: false, saldo de GAFP4U4B...: 0,00 BRLt
+status no ledger: FAILED  https://stellar.expert/explorer/testnet/tx/a6ddc801ae8e6ef7e0b597f67648ebcf7fdffc09a0003581c3df7f26bfe5f4ed
+resultado da operação: invokeHostFunctionTrapped
+erros nos eventos de diagnóstico: sceCrypto/scecInvalidInput, contrato #8
+depois: nullifier gasto: false, saldo de GAFP4U4B...: 0,00 BRLt
+✓ transação FAILED no ledger, nada pago, e a família continua podendo sacar

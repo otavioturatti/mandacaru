@@ -49,3 +49,25 @@ $ npx ctg read aid.is_spent --network testnet --source relayer --no-resolve-alia
 $ npx ctg read token.balance --network testnet --source relayer --no-resolve-aliases --expect '"5000000000"' -- --id GCN72WLV...QYG3
 ✔ Expect passed for token.balance
 ```
+
+## Ataques recusados pelo contrato
+
+Cada ataque mostra o estado antes e depois (nullifier gasto e saldo do destinatário) e espera um erro específico do contrato. Os quatro são recusados na simulação, então nada chega a ser cobrado nem gravado. Saída completa em [`docs/evidencias/ataques-testnet.log`](evidencias/ataques-testnet.log).
+
+| Ataque | O que o atacante faz | Resposta do contrato |
+|---|---|---|
+| `npm run attack:tampered` | Troca um ponto da prova de uma família que ainda não sacou por outro ponto válido da curva | `InvalidProof` (#8) |
+| `npm run attack:swap-recipient` | Relayer desonesto mantém a prova e troca o destinatário pelo próprio endereço | `InvalidProof` (#8), o ladrão não recebe |
+| `npm run attack:replay` | Reenvia o saque da família 7, que já aconteceu | `AlreadyClaimed` (#7) |
+| `npm run attack:alias` | Reenvia o saque da família 7 com `nullifier + R` (o verificador reduz módulo R, issue #339 do Caatinga) | `NonCanonicalNullifier` (#5) |
+
+Nos dois primeiros, o mesmo pacote sem alteração é simulado antes como controle e seria aceito.
+
+## Transações FAILED no ledger
+
+`npm run attack:failed-tx` simula um saque válido de uma família que ainda não sacou, monta a mesma transação com um byte da prova trocado (o ponto deixa de estar na curva) e envia sem simular de novo. A rede aceita a transação, o contrato recusa durante a execução e ela fica registrada como FAILED. Nos eventos de diagnóstico aparece a cadeia completa: o verifier recusa o ponto (`Crypto/InvalidInput`) e o aid devolve o próprio erro (`contrato #8`, `InvalidProof`). O nullifier continua livre e a família pode sacar depois.
+
+| Transação | Status | Erros nos eventos |
+|---|---|---|
+| [`794aede8...`](https://stellar.expert/explorer/testnet/tx/794aede8fe1dd38f18ad8b5671d4be992a429ae04996ce3c21c3e835ec16ac54) | FAILED (`invokeHostFunctionTrapped`) | `sceCrypto/scecInvalidInput`, contrato #8 |
+| [`a6ddc801...`](https://stellar.expert/explorer/testnet/tx/a6ddc801ae8e6ef7e0b597f67648ebcf7fdffc09a0003581c3df7f26bfe5f4ed) | FAILED (`invokeHostFunctionTrapped`) | `sceCrypto/scecInvalidInput`, contrato #8 |

@@ -19,7 +19,13 @@
     "orgao:setup": "tsx scripts/orgao/setup.ts",
     "verify-root": "tsx scripts/verify-root.ts",
     "familia:prove": "tsx scripts/familia/prove.ts",
-    "relayer:submit": "tsx scripts/relayer/submit.ts"
+    "relayer:submit": "tsx scripts/relayer/submit.ts",
+    "attack:tampered": "tsx scripts/attack/tampered.ts",
+    "attack:swap-recipient": "tsx scripts/attack/swap-recipient.ts",
+    "attack:replay": "tsx scripts/attack/replay.ts",
+    "attack:alias": "tsx scripts/attack/alias.ts",
+    "attack:failed-tx": "tsx scripts/attack/failed-tx.ts",
+    "typecheck": "tsc -p ."
   },
   "devDependencies": {
     "@caatinga/cli": "3.14.1",

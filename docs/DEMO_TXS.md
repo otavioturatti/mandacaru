@@ -1,6 +1,6 @@
 # Transações da demo na testnet
 
-Tudo abaixo aconteceu na testnet da Stellar e pode ser conferido no stellar.expert.
+Tudo abaixo aconteceu na testnet da Stellar. As transações podem ser conferidas no stellar.expert; os ataques recusados na simulação não viram transação, e a saída deles está em [`evidencias/`](evidencias/).
 
 ## Contratos
 
@@ -14,7 +14,7 @@ Implantados pelo `npx ctg deploy --network testnet --source orgao` (grafo comple
 
 Identidades: órgão `GDRZLSS7PIF2GYWJOFETXZIG2BFCBATNDP3SNHV3OBFOT63U2FQS6HOG` (admin dos três contratos), relayer `GACXQ3XBYRQGUHQ5F54UC4SUA62FRZHFQ27R5SP7WW3QBCJJJIAMV2TH`.
 
-`npm run check:wasm` confere que o código que a testnet executa para cada um desses IDs é, byte a byte, o WASM compilado deste repositório.
+`npm run check:wasm` confere que o código que a testnet executa para cada um desses IDs é, byte a byte, o WASM compilado deste repositório, e que o aid tem gravados exatamente esse verifier e esse token ([`evidencias/check-wasm-testnet.log`](evidencias/check-wasm-testnet.log)).
 
 ### Validade das entradas (TTL)
 
@@ -22,9 +22,9 @@ Na testnet, toda entrada persistente tem prazo. O verifier nasceu com o mínimo 
 
 | Transação | Entradas | Valem até | Taxa |
 |---|---|---|---|
-| [`3bced58b...`](https://stellar.expert/explorer/testnet/tx/3bced58b3dbb4c9332a0f1309f27f6c8b20cc66bcbcfd68d3aeaa5b72b3f3ff9) | 9 | ledger 9.197.338 (cerca de 180 dias, início de junho de 2027) | 117,36 XLM de teste (quase tudo aluguel do armazenamento) |
+| [`3bced58b...`](https://stellar.expert/explorer/testnet/tx/3bced58b3dbb4c9332a0f1309f27f6c8b20cc66bcbcfd68d3aeaa5b72b3f3ff9) | 9 | ledger 9.197.338 (cerca de 180 dias, início de junho de 2027) | 102,04 XLM de teste cobrados (taxa máxima oferecida: 117,36 XLM; quase tudo aluguel do armazenamento) |
 
-Saída completa, com o prazo de cada entrada antes e depois, em [`evidencias/ttl-extend-testnet.log`](evidencias/ttl-extend-testnet.log).
+Saída completa, com o prazo de cada entrada antes e depois, em [`evidencias/ttl-extend-testnet.log`](evidencias/ttl-extend-testnet.log). Os saldos das carteiras (30 dias) e os nullifiers gastos (120 dias) não entram nessa renovação.
 
 ## Campanha 1: cadastro, abertura e pool (`npm run orgao:setup`)
 
@@ -43,7 +43,7 @@ Saída completa, com o prazo de cada entrada antes e depois, em [`evidencias/ttl
 
 ## Primeiro saque válido
 
-A família 7 gerou uma carteira nova, provou (1,4 s) que é uma das 64 sem dizer qual, e entregou o pacote ao relayer, que enviou o saque. Nem a família nem a carteira assinaram nada.
+A família 7 gerou uma carteira nova, provou que é uma das 64 sem dizer qual, e entregou o pacote ao relayer, que enviou o saque. Nem a família nem a carteira assinaram nada. Só sabemos que foi a família 7 porque a demo gerou os segredos de todas; a transação não revela isso.
 
 | | |
 |---|---|
@@ -51,20 +51,20 @@ A família 7 gerou uma carteira nova, provou (1,4 s) que é uma das 64 sem dizer
 | Enviada por | relayer `GACXQ3XB...V2TH` |
 | Destinatário | `GCN72WLVYZL3MOJXG3JV7DIVHR7MZVVX5KB5V2EESXSQN5UH4NHHQYG3` (carteira criada na hora, sem conta prévia na rede) |
 | Valor | 500 BRLt |
-| Nullifier | `2f023187941db5aa...` |
+| Nullifier | `21262579418305310824243154191103799390503940142861144045484245125879572426946` (hex `2f023187941db5aa30c10d21b858cc7ead2a3dd12e1a9881d3dff2bb445b70c2`) |
 
 Conferência pelo Caatinga, depois do saque:
 
 ```text
-$ npx ctg read aid.is_spent --network testnet --source relayer --no-resolve-aliases --expect true -- --campaign_id 1 --nullifier_hash <nullifier>
+$ npx ctg read aid.is_spent --network testnet --source relayer --no-resolve-aliases --expect true -- --campaign_id 1 --nullifier_hash 21262579418305310824243154191103799390503940142861144045484245125879572426946
 ✔ Expect passed for aid.is_spent
-$ npx ctg read token.balance --network testnet --source relayer --no-resolve-aliases --expect '"5000000000"' -- --id GCN72WLV...QYG3
+$ npx ctg read token.balance --network testnet --source relayer --no-resolve-aliases --expect '"5000000000"' -- --id GCN72WLVYZL3MOJXG3JV7DIVHR7MZVVX5KB5V2EESXSQN5UH4NHHQYG3
 ✔ Expect passed for token.balance
 ```
 
 ## Ataques recusados pelo contrato
 
-Cada ataque mostra o estado antes e depois (nullifier gasto e saldo do destinatário) e espera um erro específico do contrato. Os quatro são recusados na simulação, então nada chega a ser cobrado nem gravado. Saída completa em [`docs/evidencias/ataques-testnet.log`](evidencias/ataques-testnet.log).
+Cada ataque mostra o estado antes e depois (nullifier gasto e saldo do destinatário) e espera um erro específico do contrato. Os quatro são recusados na simulação, então nada chega a ser cobrado nem gravado. Saída completa em [`evidencias/ataques-testnet.log`](evidencias/ataques-testnet.log) (o trecho do `attack:failed-tx` nesse arquivo é da versão anterior, com ponto fora da curva; a atual está na seção das transações FAILED).
 
 | Ataque | O que o atacante faz | Resposta do contrato |
 |---|---|---|
@@ -81,7 +81,7 @@ Nos dois primeiros, o mesmo pacote sem alteração é simulado antes como contro
 
 | Ataque | `ctg invoke aid.claim` |
 |---|---|
-| Replay do saque da família 7 | `Error(Contract, #7)` `AlreadyClaimed` |
+| Replay do saque da família 7 (destinatário `GCN72WLV...QYG3`) | `Error(Contract, #7)` `AlreadyClaimed` |
 | Mesmo saque com `nullifier + R` | `Error(Contract, #5)` `NonCanonicalNullifier` |
 | Relayer troca o destinatário pelo próprio endereço (família que ainda não sacou) | `Error(Contract, #8)` `InvalidProof` |
 
@@ -99,11 +99,11 @@ Nos dois primeiros, o mesmo pacote sem alteração é simulado antes como contro
 
 **Ponto fora da curva** (versão anterior): um byte da prova trocado tira o ponto da curva. O host recusa a codificação (`Crypto/InvalidInput`) antes de qualquer pairing, e o aid devolve o próprio erro (`contrato #8`).
 
-| Transação | Status | Erros nos eventos |
-|---|---|---|
-| [`794aede8...`](https://stellar.expert/explorer/testnet/tx/794aede8fe1dd38f18ad8b5671d4be992a429ae04996ce3c21c3e835ec16ac54) | FAILED (`invokeHostFunctionTrapped`) | `sceCrypto/scecInvalidInput`, contrato #8 |
-| [`a6ddc801...`](https://stellar.expert/explorer/testnet/tx/a6ddc801ae8e6ef7e0b597f67648ebcf7fdffc09a0003581c3df7f26bfe5f4ed) | FAILED (`invokeHostFunctionTrapped`) | `sceCrypto/scecInvalidInput`, contrato #8 |
-| [`3218524f...`](https://stellar.expert/explorer/testnet/tx/3218524f2380c06553b91b8a43a88f7b8b0119980daac8701db1e851db701dd0) | FAILED (`invokeHostFunctionTrapped`) | `sceCrypto/scecInvalidInput`, contrato #8 |
+| Transação | Origem | Status | Erros nos eventos |
+|---|---|---|---|
+| [`794aede8...`](https://stellar.expert/explorer/testnet/tx/794aede8fe1dd38f18ad8b5671d4be992a429ae04996ce3c21c3e835ec16ac54) | `attack:failed-tx` | FAILED (`invokeHostFunctionTrapped`) | `sceCrypto/scecInvalidInput`, contrato #8 |
+| [`a6ddc801...`](https://stellar.expert/explorer/testnet/tx/a6ddc801ae8e6ef7e0b597f67648ebcf7fdffc09a0003581c3df7f26bfe5f4ed) | `attack:failed-tx` | FAILED (`invokeHostFunctionTrapped`) | `sceCrypto/scecInvalidInput`, contrato #8 |
+| [`3218524f...`](https://stellar.expert/explorer/testnet/tx/3218524f2380c06553b91b8a43a88f7b8b0119980daac8701db1e851db701dd0) | `attack:failed-tx` | FAILED (`invokeHostFunctionTrapped`) | `sceCrypto/scecInvalidInput`, contrato #8 |
 
 ## `npm run demo` (o roteiro do vídeo)
 

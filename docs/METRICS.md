@@ -49,7 +49,7 @@ O projeto real começou depois, de um `ctg zk init --minimal` novo (commit `7736
 | `ctg zk build claim --embed-vk` com o powers of tau já em cache | 22 s | medido numa cópia descartável do repositório |
 | `ctg zk build claim --embed-vk` na primeira vez (gera o powers of tau do tamanho do circuito) | cerca de 4 min (254 s) | medido no build que gerou as chaves versionadas |
 | Deploy do grafo `token` + `verifier` + `aid` com wire e leituras pós-deploy | 41 s | [`evidencias/deploy-testnet.log`](evidencias/deploy-testnet.log) |
-| Renovar o TTL de 9 entradas (código e instância dos 3 contratos, lista, campanha, saldo do pool) por cerca de 180 dias | uma transação, 117,36 XLM de teste em taxa (quase tudo aluguel) | [`evidencias/ttl-extend-testnet.log`](evidencias/ttl-extend-testnet.log) |
+| Renovar o TTL de 9 entradas (código e instância dos 3 contratos, lista, campanha, saldo do pool) por cerca de 180 dias | uma transação, 102,04 XLM de teste cobrados (1.020.449.448 stroops; a taxa máxima oferecida foi 117,36 XLM), quase tudo aluguel | [`evidencias/ttl-extend-testnet.log`](evidencias/ttl-extend-testnet.log) |
 | `snarkjs zkey verify` (r1cs + ptau 2^14 contra a zkey), no teste `keys` | 18 s | saída do vitest |
 
 A estimativa do Caatinga para 4 sinais (54,7M) e o limite declarado para o `claim` completo (58,1M, com a margem da simulação) ficam próximos: a diferença cobre o que o aid faz além da verificação (dois sha256, leituras e escritas de armazenamento e a transferência do token) e a margem.
@@ -64,7 +64,7 @@ WASM de release (`wasm32v1-none`), os mesmos arquivos cujo hash está em `caatin
 | `verifier` (com a VK embutida) | 8.175 bytes | `98d624e5...5429` |
 | `aid` | 9.409 bytes | `24ff26fd...2d28` |
 
-Esses bytes são reproduzíveis: num clone limpo, `npx ctg build` (1 min 28 s na VM) gera os três WASM com exatamente esses hashes, e o job `wasm-implantado` do CI faz o mesmo e confere com `npm run check:wasm`, que compara cada arquivo com o hash registrado e com o código que a própria testnet devolve para aquele contractId. Um `cargo build` puro gera bytes diferentes (o `ctg build` passa pelo `stellar contract build`, que pós-processa o WASM), por isso a conferência usa o `ctg build`.
+Esses bytes são reproduzíveis: num clone limpo, `npx ctg build` (1 min 28 s na VM) gera os três WASM com exatamente esses hashes, e o job `wasm-implantado` do CI faz o mesmo e confere com `npm run check:wasm`, que compara cada arquivo com o hash registrado e com o código que a própria testnet devolve para aquele contractId, e confere que o aid implantado chama esse verifier e esse token (saída em [`evidencias/check-wasm-testnet.log`](evidencias/check-wasm-testnet.log)). Um `cargo build` puro gera bytes diferentes (o `ctg build` passa pelo `stellar contract build`, que pós-processa o WASM), por isso a conferência usa o `ctg build`.
 
 `ctg inspect <contrato> --network testnet` confirma, para os três, que o WASM local é o registrado no artefato e que o contrato responde na rede ([`evidencias/inspect-testnet.log`](evidencias/inspect-testnet.log)).
 
@@ -94,8 +94,8 @@ Esses bytes são reproduzíveis: num clone limpo, `npx ctg build` (1 min 28 s na
 | `ctg sync-env` | Só escreve variáveis de ambiente de frontend. |
 | `ctg upgrade` / `ctg rollback` | A VK foi embutida antes do primeiro deploy do grafo, então nenhum contrato precisou ser trocado. |
 | `ctg zk import-ceremony` / `ctg zk verify-ceremony` | Não houve cerimônia multipartes. A cerimônia de dev está declarada no modelo de ameaças. O `verify-ceremony` tem a issue #330 aberta. |
-| `ctg identity` (export/import) | O CI não usa chaves: compila e testa offline. Exportar identidade também tem a issue #360 aberta. |
-| `ctg ci` / `ctg regression` | Os dois precisam de identidade e rede. Nosso CI (GitHub Actions) é offline: recompila o circuito e confere byte a byte os artefatos versionados, roda os testes de TypeScript e os `cargo test` com os WASM reais. |
+| `ctg identity` (export/import) | O CI não usa chaves: compila e testa sem identidade. Exportar identidade também tem a issue #360 aberta. |
+| `ctg ci` / `ctg regression` | Os dois precisam de identidade. Nosso CI (GitHub Actions) não usa nenhuma: recompila o circuito e confere byte a byte os artefatos versionados, roda os testes de TypeScript e os `cargo test` com os WASM reais, e só lê da testnet, sem chave, o código implantado (`check:wasm`). |
 | `ctg wire` | Rodou dentro do `ctg deploy`; não precisamos chamá-lo à parte. |
 | `ctg dev` | Reservado, indisponível antes da v1. |
 | `ctg init` (sem zk) e `ctg migrate` | O projeto nasceu do template ZK, na versão atual. |

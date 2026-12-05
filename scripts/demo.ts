@@ -73,7 +73,7 @@ const first = await claimFor(familyA);
 const pkg = first.pkg;
 console.log(`  carteira nova: ${b(pkg.recipient)}`);
 console.log(dim("  (essa carteira nunca existiu na rede)"));
-console.log(`  prova de conhecimento zero gerada em ${first.seconds.toFixed(1)} s`);
+console.log(`  prova de conhecimento zero gerada em ${first.seconds.toFixed(1).replace(".", ",")} s`);
 console.log(`  a prova diz: "estou na lista e este é o meu nullifier desta campanha; pague esta carteira"`);
 console.log(dim("  o contrato confere se esse nullifier já foi gasto: é o que impede o segundo saque"));
 console.log(dim(`  só para a demo: é a família ${first.family} da lista. A transação não revela isso a ninguém.`));
@@ -107,14 +107,12 @@ console.log(`    nada foi pago; a família dona daquela prova continua podendo s
 await pause();
 
 title("4.", "Fraude: o relayer troca a carteira de destino pela dele");
-const thief = relayer.publicKey();
-const stolen = { ...claimArgs(other.pkg), recipient: thief };
-const thiefBefore = await balance(thief);
+const stolen = { ...claimArgs(other.pkg), recipient: relayer.publicKey() };
 const swapError = await simulateClaim(stolen);
 if (swapError !== "InvalidProof") throw new Error(`esperado InvalidProof, veio ${swapError ?? "ACEITO"}`);
 console.log(red(`  ✗ recusada pelo contrato: InvalidProof (#8)`));
 console.log(`    a carteira está amarrada na prova; trocar a carteira invalida a prova`);
-console.log(`    saldo do relayer: ${brl(thiefBefore)} antes, ${brl(await balance(thief))} depois`);
+console.log(dim("    (testada em simulação no RPC: recusada antes de virar transação, nada foi enviado)"));
 await pause();
 
 title("5.", "Fraude: sacar de novo com o mesmo pacote");
@@ -122,6 +120,7 @@ const replayError = await simulateClaim(args);
 if (replayError !== "AlreadyClaimed") throw new Error(`esperado AlreadyClaimed, veio ${replayError ?? "ACEITO"}`);
 console.log(red(`  ✗ recusada pelo contrato: AlreadyClaimed (#7)`));
 console.log(`    o nullifier desta família nesta campanha já está gasto`);
+console.log(dim("    (testada em simulação no RPC: recusada antes de virar transação, nada foi enviado)"));
 await pause();
 
 // ------------------------------------------------------------------ auditoria

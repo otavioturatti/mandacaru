@@ -55,7 +55,8 @@ const done = await server.pollTransaction(sent.hash, { attempts: 30 });
 if (done.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
   throw new Error(`a transação ${sent.hash} terminou com status ${done.status}`);
 }
-console.log(`\n✓ TTL renovado  ${txLink(sent.hash)}  taxa ${Number(prepared.fee) / 1e7} XLM\n`);
+const charged = Number(done.resultXdr.feeCharged().toString()) / 1e7;
+console.log(`\n✓ TTL renovado  ${txLink(sent.hash)}  taxa cobrada ${charged} XLM (máxima oferecida ${Number(prepared.fee) / 1e7} XLM)\n`);
 
 const after = await ttls(keys);
 let short = 0;

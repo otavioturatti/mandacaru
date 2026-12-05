@@ -21,3 +21,6 @@ Ledger atual 6087336. Renovando 9 entradas até o ledger 9197336 (cerca de 180 d
   ✓ depois aid Campaign(1)              vive até 9197338 (180.0 dias)
   ✓ depois aid Commitments(1)           vive até 9197338 (180.0 dias)
   ✓ depois token Balance(aid)           vive até 9197338 (180.0 dias)
+
+# Nota (segunda revisão): o valor impresso acima como "taxa" era a taxa máxima oferecida (117,36 XLM).
+# A cobrada foi 102,04 XLM (fee_charged 1.020.449.448 stroops no Horizon). O script passou a imprimir as duas.

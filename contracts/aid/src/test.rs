@@ -29,6 +29,7 @@ struct Ctx {
     env: Env,
     aid: Address,
     token: Address,
+    admin: Address,
 }
 
 fn setup() -> Ctx {
@@ -39,8 +40,8 @@ fn setup() -> Ctx {
     let token = env.register(token_wasm::WASM, (admin.clone(),));
     // Endereço fixo: o scope da prova do fixture foi calculado para ele.
     let aid = Address::from_str(&env, fx::AID_ID);
-    env.register_at(&aid, Aid, (admin, verifier, token.clone()));
-    Ctx { env, aid, token }
+    env.register_at(&aid, Aid, (admin.clone(), verifier, token.clone()));
+    Ctx { env, aid, token, admin }
 }
 
 impl Ctx {
@@ -280,6 +281,23 @@ fn only_admin_manages_campaigns() {
     assert!(matches!(t.aid().try_open_campaign(&other, &t.root(), &AMOUNT), Err(Err(_))));
     assert!(matches!(t.aid().try_close_campaign(&ID), Err(Err(_))));
     assert!(t.aid().stats(&ID).open);
+}
+
+/// Endereços cuja assinatura o host exigiu na última chamada (com mock_all_auths, ele registra todas).
+fn signers(t: &Ctx) -> std::vec::Vec<Address> {
+    t.env.auths().into_iter().map(|(who, _)| who).collect()
+}
+
+#[test]
+fn campaign_calls_require_exactly_the_admin_signature() {
+    let t = setup();
+    // Não basta "alguma assinatura": tem de ser a da admin gravada no construtor, e só ela.
+    t.aid().enroll(&ID, &t.commitments());
+    assert_eq!(signers(&t), std::vec![t.admin.clone()]);
+    t.aid().open_campaign(&ID, &t.root(), &AMOUNT);
+    assert_eq!(signers(&t), std::vec![t.admin.clone()]);
+    t.aid().close_campaign(&ID);
+    assert_eq!(signers(&t), std::vec![t.admin.clone()]);
 }
 
 #[test]

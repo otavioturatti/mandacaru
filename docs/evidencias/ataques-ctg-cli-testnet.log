@@ -1,19 +1,22 @@
+# npm run attack:cli -- .secrets/claims/campanha-1-2f023187941d.json .secrets/claims/campanha-1-378ee8631354.json
+# 2026-12-05T09:36:56Z, testnet, identidade relayer (primeiro pacote: o saque da família 7; segundo: uma família que ainda não sacou)
+
 
 ▶ Replay: o mesmo saque enviado de novo
-  ✓ ctg read --expect (antes): campanha com 4 saques, nullifier gasto=true, GBNYYUBD... com "5000000000"
+  ✓ ctg read --expect (antes): campanha com 6 saques, nullifier gasto=true, GCN72WLV... com "5000000000"
   ✓ ctg invoke recusado pelo contrato: Error(Contract, #7) AlreadyClaimed (exit 1)
-  ✓ ctg read --expect (depois): campanha com 4 saques, nullifier gasto=true, GBNYYUBD... com "5000000000"
+  ✓ ctg read --expect (depois): campanha com 6 saques, nullifier gasto=true, GCN72WLV... com "5000000000"
 
 ▶ Nullifier + R: o mesmo número módulo R (issue #339 do Caatinga)
-  ✓ ctg read --expect (antes): campanha com 4 saques, nullifier gasto=true, GBNYYUBD... com "5000000000"
+  ✓ ctg read --expect (antes): campanha com 6 saques, nullifier gasto=true, GCN72WLV... com "5000000000"
   ✓ ctg invoke recusado pelo contrato: Error(Contract, #5) NonCanonicalNullifier (exit 1)
-  ✓ ctg read --expect (depois): campanha com 4 saques, nullifier gasto=true, GBNYYUBD... com "5000000000"
+  ✓ ctg read --expect (depois): campanha com 6 saques, nullifier gasto=true, GCN72WLV... com "5000000000"
 
 controle: ctg read aid.claim com o destinatário original seria aceito
 
 ▶ Relayer desonesto: prova intacta, destinatário trocado pelo endereço do relayer
-  ✓ ctg read --expect (antes): campanha com 4 saques, nullifier gasto=false, GACXQ3XB... com "0"
+  ✓ ctg read --expect (antes): campanha com 6 saques, nullifier gasto=false, GACXQ3XB... com "0"
   ✓ ctg invoke recusado pelo contrato: Error(Contract, #8) InvalidProof (exit 1)
-  ✓ ctg read --expect (depois): campanha com 4 saques, nullifier gasto=false, GACXQ3XB... com "0"
+  ✓ ctg read --expect (depois): campanha com 6 saques, nullifier gasto=false, GACXQ3XB... com "0"
 
 ✓ Todos os ataques foram recusados e o estado não mudou.

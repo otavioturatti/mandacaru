@@ -22,6 +22,8 @@ antes:  nullifier gasto: true, saldo de GCN72WLV...: 500,00 BRLt
 ✓ nullifier com alias (n + R): recusado pelo contrato com NonCanonicalNullifier
 depois: nullifier gasto: true, saldo de GCN72WLV...: 500,00 BRLt
 
+# Nota (segunda revisão): o trecho abaixo é da versão anterior do attack:failed-tx (um byte trocado tira o ponto da curva).
+# A versão atual, com prova forjada bem formada, está em failed-tx-prova-forjada.log.
 $ npm run attack:failed-tx
 antes:  nullifier gasto: false, saldo de GAFP4U4B...: 0,00 BRLt
 status no ledger: FAILED  https://stellar.expert/explorer/testnet/tx/a6ddc801ae8e6ef7e0b597f67648ebcf7fdffc09a0003581c3df7f26bfe5f4ed

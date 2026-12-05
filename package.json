@@ -25,7 +25,8 @@
     "attack:replay": "tsx scripts/attack/replay.ts",
     "attack:alias": "tsx scripts/attack/alias.ts",
     "attack:failed-tx": "tsx scripts/attack/failed-tx.ts",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "attack:cli": "bash scripts/attack/ctg-cli.sh"
   },
   "devDependencies": {
     "@caatinga/cli": "3.14.1",

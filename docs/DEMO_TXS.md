@@ -63,6 +63,16 @@ Cada ataque mostra o estado antes e depois (nullifier gasto e saldo do destinat�
 
 Nos dois primeiros, o mesmo pacote sem alteração é simulado antes como controle e seria aceito.
 
+### Os mesmos ataques pela CLI do Caatinga
+
+`npm run attack:cli -- <pacote já sacado> <pacote ainda não sacado>` repete três ataques só com a CLI: cada um é um `ctg invoke aid.claim` que falha com o erro esperado, entre dois `ctg read --expect` (número de saques da campanha, nullifier gasto ou não, saldo de quem receberia) que provam que nada mudou. Saída completa em [`docs/evidencias/ataques-ctg-cli-testnet.log`](evidencias/ataques-ctg-cli-testnet.log).
+
+| Ataque | `ctg invoke aid.claim` |
+|---|---|
+| Replay do saque da família 7 | `Error(Contract, #7)` `AlreadyClaimed` |
+| Mesmo saque com `nullifier + R` | `Error(Contract, #5)` `NonCanonicalNullifier` |
+| Relayer troca o destinatário pelo próprio endereço (família que ainda não sacou) | `Error(Contract, #8)` `InvalidProof` |
+
 ## Transações FAILED no ledger
 
 `npm run attack:failed-tx` simula um saque válido de uma família que ainda não sacou, monta a mesma transação com um byte da prova trocado (o ponto deixa de estar na curva) e envia sem simular de novo. A rede aceita a transação, o contrato recusa durante a execução e ela fica registrada como FAILED. Nos eventos de diagnóstico aparece a cadeia completa: o verifier recusa o ponto (`Crypto/InvalidInput`) e o aid devolve o próprio erro (`contrato #8`, `InvalidProof`). O nullifier continua livre e a família pode sacar depois.

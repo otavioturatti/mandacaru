@@ -1,27 +1,17 @@
-import { existsSync, readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { R } from "./field.ts";
+import { witnessCalculator, type WitnessCalculator } from "./witness.ts";
 
-// Ordem do campo escalar do BLS12-381.
-const R = 0x73eda753299d7d483339d80809a1d80553bda402fffe5bfeffffffff00000001n;
 const DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "build", "hash2_js");
-
-type WitnessCalculator = {
-  calculateWitness(input: Record<string, string>, sanityCheck: boolean): Promise<bigint[]>;
-};
 let calculator: Promise<WitnessCalculator> | undefined;
 
 function load(): Promise<WitnessCalculator> {
-  if (!calculator) {
-    if (!existsSync(join(DIR, "hash2.wasm"))) {
-      throw new Error("build/hash2_js não existe: rode `npm run circuit:hash2`");
-    }
-    const require = createRequire(import.meta.url);
-    const builder = require(join(DIR, "witness_calculator.js"));
-    calculator = builder(readFileSync(join(DIR, "hash2.wasm")));
-  }
-  return calculator!;
+  calculator ??= witnessCalculator(DIR, "hash2.wasm").catch((e) => {
+    calculator = undefined;
+    throw new Error(`${(e as Error).message} (rode \`npm run circuit:hash2\`)`);
+  });
+  return calculator;
 }
 
 function assertField(x: bigint): void {

@@ -1,7 +1,10 @@
 node_modules/
 target/
 build/
-.artifacts/zk/*/main_js/
+.artifacts/zk/*/main_js/*.cjs
+.artifacts/zk/*/circuit_0000.zkey
+.artifacts/zk/*/proof.json
+.artifacts/zk/*/public.json
 .artifacts/zk/*/*.wtns
 .artifacts/zk/*/prove.json
 .secrets/

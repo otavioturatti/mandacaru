@@ -24,8 +24,8 @@ export default defineConfig({
   },
   zk: {
     circuits: {
-      main: {
-        path: "./circuits",
+      claim: {
+        path: "./circuits/claim",
         protocol: "groth16",
         curve: "bls12381",
         verifierContract: "verifier"

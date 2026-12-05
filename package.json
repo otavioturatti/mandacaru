@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "zk:build": "ctg zk build main",
-    "zk:prove": "ctg zk prove main",
+    "zk:build": "ctg zk build claim --embed-vk",
+    "zk:prove": "ctg zk prove claim",
     "build": "ctg build verifier",
     "deploy": "ctg deploy verifier --source ${CAATINGA_SOURCE:-alice}",
     "doctor": "ctg doctor",

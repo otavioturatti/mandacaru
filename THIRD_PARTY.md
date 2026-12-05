@@ -38,7 +38,7 @@ circuito, os includes que estão na pasta do próprio circuito (issue #332 do Ca
 ## Decomposição em bits
 
 - Arquivo: `circuits/claim/bits.circom`
-- O template `Num2Bits` segue o padrão do `Num2Bits` do [circomlib](https://github.com/iden3/circomlib) (iden3, GPL-3.0): um sinal por bit, a restrição `b * (b - 1) === 0` e a soma ponderada igual à entrada. É a forma canônica dessa restrição; o arquivo foi reescrito por nós, sem copiar o do circomlib, e registramos aqui a origem do padrão.
+- O template `Num2Bits` segue o padrão do `Num2Bits` do [circomlib](https://github.com/iden3/circomlib) (iden3, GPL-3.0): um sinal por bit, a restrição `b * (b - 1) === 0` e a soma ponderada igual à entrada. É a forma canônica dessa restrição, e o nosso arquivo tem a mesma construção, linha por linha, com comentários e nomes de variáveis próprios; registramos aqui a origem do padrão.
 
 ## Textos das licenças MIT
 

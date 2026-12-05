@@ -6,6 +6,16 @@ Escopo: o circuito `circuits/claim/main.circom`, os contratos `contracts/aid`, `
 
 Sobre "na testnet": os ataques por script (`attack:tampered`, `attack:swap-recipient`, `attack:replay`, `attack:alias`) e pela CLI (`attack:cli`) rodam contra os contratos implantados, mas são recusados na simulação do RPC, então não viram transação. As recusas gravadas no ledger são as transações FAILED do `attack:failed-tx` e da demo, enviadas sem simulação (seção 3).
 
+> **English summary.** What the proof and the contract guarantee, each backed by a test or a testnet transaction (sections 2 and 3):
+>
+> - **G1, only enrolled families claim.** The circuit proves knowledge of the two secrets behind one leaf of the depth-16 Poseidon Merkle tree; the contract uses the root it stored, never one sent by the caller.
+> - **G2, one claim per commitment per campaign.** The nullifier `Poseidon255(nullifierKey, scope)` is stored as spent before paying; replays fail with #7, and `nullifier >= r` fails with #5 (Caatinga issue #339).
+> - **G3, nobody redirects the payout.** The contract hashes the recipient address itself and passes it as a public signal; swapping the recipient invalidates the proof (#8).
+> - **G4, the claim does not reveal which family claimed.** The anonymity set is the campaign's enrolled list (64 in the demo), against anyone who only sees the chain.
+> - **G5, auditable totals.** Anyone reads `stats`, `commitments` and `is_spent`, and recomputes the root with `npm run verify-root`.
+>
+> Limits (sections 4 and 5): single-party dev ceremony, so whoever ran it could forge proofs; the agency decides enrollment, publishes the root without on-chain recomputation, and is admin of the upgradable verifier (a swap is detected by `check:wasm`); one pool balance for all campaigns; IP and timing are visible to the relayer and the RPC node; testnet only, unaudited.
+
 ## 1. Atores e o que cada um sabe
 
 | Ator | Confiança | O que sabe |
@@ -33,7 +43,7 @@ O circuito exige que quem prova conheça `nullifierKey` e `secret` cujo compromi
 O nullifier é `Poseidon255(nullifierKey, scope)`, uma saída pública do circuito. O contrato grava `Spent(campaign_id, nullifier)` em armazenamento persistente antes de transferir e recusa um nullifier já gravado com `AlreadyClaimed` (#7).
 
 - Por que não há um segundo nullifier válido: o compromisso amarra `nullifierKey` (o Poseidon é resistente a colisões, então é computacionalmente inviável achar outro par de segredos com o mesmo compromisso), e o nullifier é determinístico a partir dele. A mesma família na mesma campanha sempre chega ao mesmo número.
-- Por que `n + R` não serve como segundo nullifier: o verificador reduz os sinais módulo R, e o contrato recusa `nullifier >= R` antes (seção 3, `NonCanonicalNullifier`).
+- Por que `n + R` não serve como segundo nullifier: ao virar `Fr`, o valor é reduzido módulo R (no soroban-sdk 27.0.6, o `Fr::from_u256` que o aid chama antes do verifier faz essa redução, e o verifier do template aceita `x` e `x + R`, issue #339), e o contrato recusa `nullifier >= R` antes (seção 3, `NonCanonicalNullifier`).
 - A garantia é por compromisso, não por pessoa: uma família cadastrada duas vezes (dois compromissos) saca duas vezes. Evitar cadastro duplicado é tarefa do cadastro do órgão, fora da cadeia.
 - Armazenamento persistente, não temporário: na Stellar, uma entrada persistente que passa do prazo (TTL) é arquivada, não apagada, e precisa ser restaurada para ser tocada de novo, voltando como gasta. Uma entrada temporária seria apagada e reabriria o saque. O contrato grava cada nullifier com prazo de 120 dias; ler o nullifier (`has` no `claim`, `is_spent`) não renova esse prazo, e depois dele a entrada é arquivada.
 - Testes: `claim_rejects_replay`, `claim_rejects_aliased_nullifier`; na testnet, `attack:replay`, `attack:alias` e `attack:cli` recusados com #7 e #5 (ver `DEMO_TXS.md`).
@@ -64,7 +74,7 @@ Qualquer um lê `stats(campaign_id)` (cadastrados, saques, total pago, valor por
 
 | Ameaça | Defesa | Onde |
 |---|---|---|
-| Sinal público fora do campo. O verificador reduz os sinais módulo R (issue #339 do Caatinga, aberta pelo mantenedor; não é descoberta nossa), então `n` e `n + R` passariam com a mesma prova e seriam dois nullifiers diferentes no armazenamento: saque duplo. | O contrato recusa `nullifier_hash >= R` com `NonCanonicalNullifier` (#5) antes de converter para `Fr`. A raiz (#6) e os compromissos (#10) passam pela mesma checagem no cadastro. Escopo e hash do destinatário são truncados a 248 bits, sempre menores que R. | `contracts/aid/src/lib.rs`; teste `claim_rejects_aliased_nullifier`; na testnet, `attack:alias` e `attack:cli` (#5) |
+| Sinal público fora do campo. Na conversão para `Fr` o valor é reduzido módulo R (o `Fr::from_u256` do soroban-sdk 27.0.6, chamado pelo aid antes do verifier), e o verifier do template aceita `x` e `x + R` (issue #339 do Caatinga, aberta pelo mantenedor; não é descoberta nossa), então `n` e `n + R` passariam com a mesma prova e seriam dois nullifiers diferentes no armazenamento: saque duplo. | O contrato recusa `nullifier_hash >= R` com `NonCanonicalNullifier` (#5) antes de converter para `Fr`. A raiz (#6) e os compromissos (#10) passam pela mesma checagem no cadastro. Escopo e hash do destinatário são truncados a 248 bits, sempre menores que R. | `contracts/aid/src/lib.rs`; teste `claim_rejects_aliased_nullifier`; na testnet, `attack:alias` e `attack:cli` (#5) |
 | Ordem dos sinais públicos trocada entre circuito e contrato. | A ordem (`nullifierHash`, `root`, `scope`, `recipientHash`) foi lida do `.sym` do circuito, não suposta, e é conferida dos dois lados. | `tests/circuit/claim.test.ts` (circuito); `claim_valid_pays_recipient_and_marks_spent` (contrato, com prova real) |
 | Codificação diferente entre scripts e contrato (escopo, hash do destinatário, bytes da prova). | Vetores em `tests/vectors/encoding.json`, testados em TypeScript; o Rust usa `test_fixtures.rs`, gerado a partir deles por `scripts/export-fixtures.ts`. A codificação da prova é validada de ponta a ponta: uma prova real exportada pelo TypeScript é verificada pelo WASM real do verifier nos testes do aid. `orgao:setup` confere `scope_of` e `recipient_hash_of` do contrato implantado antes de qualquer escrita. | `tests/lib/field.test.ts`, `scope_and_recipient_hash_match_ts_vectors`, `claim_valid_pays_recipient_and_marks_spent` |
 | Poseidon do circuito diferente do usado fora dele. | Os scripts calculam compromissos e a árvore com o WASM de um circuito de hash (`circuits/hash2`) que inclui o mesmo `poseidon255.circom`. O resultado é conferido contra 6 vetores do `soroban-poseidon` 27.0.0 oficial (3 de uma entrada, 3 de duas). | `tests/lib/poseidon.test.ts` |

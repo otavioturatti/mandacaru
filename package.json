@@ -6,7 +6,7 @@
   "scripts": {
     "zk:rebuild-keys-PERIGO": "ctg zk build claim --embed-vk",
     "build": "ctg build",
-    "deploy": "ctg deploy --network testnet --source ${MANDACARU_ORGAO:-orgao} --force",
+    "deploy": "ctg deploy --network testnet --source ${MANDACARU_ORGAO:-orgao}",
     "doctor": "ctg doctor",
     "test": "npm run test:ts && npm run test:contracts",
     "circuit:hash2": "tsx scripts/build-hash2.ts",

@@ -32,9 +32,9 @@ Do início da instalação (máquina Ubuntu vazia) até o primeiro `ctg deploy` 
 | 06:22:50 | `ctg build verifier` | 35 s |
 | 06:23:16 | **`ctg deploy verifier` na testnet** | 15 s |
 | 06:23:17 | `ctg zk prove main` | 1 s |
-| 06:23:18 | `ctg zk invoke main` (prova aceita on-chain) | 1 s |
+| 06:23:18 | `ctg zk invoke main` (prova aceita pelo verifier implantado, numa simulação no RPC: o `zk invoke` não cria transação) | 1 s |
 
-O projeto real começou depois, de um `ctg zk init --minimal` novo (commit `7736cd7`, 07:05 UTC). O grafo dos três contratos foi implantado às 07:41 UTC e o primeiro saque anônimo confirmado na testnet às 07:46 UTC.
+As transações desse teste estão na conta da identidade [`alice`](https://stellar.expert/explorer/testnet/account/GBYYVBC24UDOZMEGWTGY54NDK4U6FXIDO24PQCYWVGT4A2GWQAWYA6H7): criação da conta às 06:19:33, upload do WASM às 06:23:08 e criação do verifier às 06:23:13 (horário do ledger, segundos antes do fim do comando). O projeto real começou depois, de um `ctg zk init --minimal` novo (commit `7736cd7`, 07:05 UTC). O grafo dos três contratos foi implantado às 07:41 UTC e o primeiro saque anônimo confirmado na testnet às 07:46 UTC.
 
 ## O circuito e a verificação
 
@@ -75,8 +75,8 @@ Esses bytes são reproduzíveis: num clone limpo, `npx ctg build` (1 min 28 s na
 | `ctg zk init --minimal` | Ponto de partida do projeto (commit `7736cd7`). O circuito `main` virou `claim`. |
 | `ctg zk build claim --embed-vk` (`npm run zk:rebuild-keys-PERIGO`) | Compila o circuito, roda a cerimônia de dev e grava a VK em `contracts/verifier/src/vk.rs`. Rodado uma vez; o nome do script avisa que rodar de novo troca as chaves. |
 | `ctg estimate verify claim` | Custo da verificação com 4 sinais, antes de implantar. |
-| `ctg zk prove claim` / API `proveCircuit` e `serializeProof` do `@caatinga/zk` | Prova da família (`scripts/lib/proof.ts`); serialização dos pontos no formato do host Soroban. |
-| `ctg zk invoke claim --embed-vk` | Verificação direta no verifier implantado: prova aceita, e recusada com `public.json` adulterado ([`evidencias/smoke-e-zk-invoke-testnet.log`](evidencias/smoke-e-zk-invoke-testnet.log)). |
+| API `proveCircuit` e `serializeProof` do `@caatinga/zk` (o `ctg zk prove` de linha de comando só no zk-starter, às 06:23) | Prova da família (`scripts/lib/proof.ts`), com o input numa pasta temporária fora do repositório: o `ctg zk prove claim` lê `circuits/claim/input.json`, o que poria os segredos da família dentro do projeto. Serialização dos pontos no formato do host Soroban. |
+| `ctg zk invoke claim --embed-vk` | Verificação direta no verifier implantado, em simulação no RPC (sem transação): prova aceita, e recusada com `public.json` adulterado ([`evidencias/smoke-e-zk-invoke-testnet.log`](evidencias/smoke-e-zk-invoke-testnet.log)). |
 | `caatinga.config.ts` com `dependsOn` e `deployArgs` | Grafo de três contratos: `token` e `verifier` primeiro, `aid` recebe `${contracts.verifier.contractId}`, `${contracts.token.contractId}` e `${source.address}`. |
 | `ctg build` / `ctg deploy --network testnet --source orgao` | Build e deploy do grafo inteiro, com `postDeployRead` conferindo os três contratos. |
 | `ctg smoke --source relayer` | Quatro leituras com o DSL de expect depois do deploy. |

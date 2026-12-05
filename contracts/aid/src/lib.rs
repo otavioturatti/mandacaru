@@ -252,8 +252,8 @@ impl Aid {
         if !campaign.open {
             return Err(AidError::CampaignClosed);
         }
-        // O verifier reduz os sinais módulo R; sem isto, n e n + R seriam a mesma
-        // prova com duas chaves de gasto diferentes (saque duplo).
+        // Fr::from_u256 reduz módulo R e o verifier aceita x e x + R (issue #339): sem isto,
+        // n e n + R seriam a mesma prova com duas chaves de gasto diferentes (saque duplo).
         if nullifier_hash >= r(&env) {
             return Err(AidError::NonCanonicalNullifier);
         }

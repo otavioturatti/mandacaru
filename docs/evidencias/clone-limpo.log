@@ -1,0 +1,214 @@
+[0s] 1. ferramentas
+info: component rust-std for target wasm32v1-none is up to date
+/tmp/stellar.tar.gz: OK
+/tmp/clone-home/.local/bin/circom: OK
+/tmp/clone-home/.local/bin/stellar
+/tmp/clone-home/.local/bin/circom
+/usr/bin/node
+[2s] 2. projeto e testes
+
+added 125 packages in 5s
+ Test Files  9 passed (9)
+      Tests  34 passed | 1 skipped (35)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+
+> mandacaru@0.1.0 check:wasm
+> tsx scripts/check-deployed-wasm.ts
+
+✓ token     00d3a917dce5a45fbffcea32d581c705823faeca1d74af337da10754853e87d9  igual ao implantado  (CAN5WIAWCNRDEWHGIYPDM7TU66NA4XFPE3EL5J3PEYS5TNOFAPRWGLLC)
+✓ verifier  98d624e5e19828b5a734b5786c8072e6179576ce698c46bb47716e3d066a5429  igual ao implantado  (CBGZS5JAICM5FO3F5K3YZYVX5LIRDEKNXSW2XYW3RQTZ5IKGURG5FHPX)
+✓ aid       24ff26fd6804a9e150e32dd1b51933698cbb3465b8c375247ce31ae5f3142d28  igual ao implantado  (CCJXDVSJ3IV2H5JAFEIB3QEPV3NWIDWBP2R5R7FEWXMTOUHKAR7LI4PL)
+✓ Os 3 contratos compilados são os implantados na testnet.
+ℹ Caatinga Doctor
+
+ℹ ✓ Node.js 22.23.5
+ℹ ✓ Stellar CLI 28.0.0
+ℹ ✓ @stellar/stellar-sdk 16.0.1
+ℹ ✓ rustc 1.100.1 (20ddd0171 2026-11-25)
+ℹ ✓ wasm32v1-none target installed
+ℹ ✓ Project dependencies installed
+ℹ ✓ caatinga.config.ts found
+ℹ ✓ caatinga.artifacts.json found
+ℹ ✓ network (skipped — no --network provided)
+ℹ ✓ source identity (skipped — no --source provided)
+
+ℹ Network: testnet (config)
+
+ℹ Deploy coverage (testnet):
+ℹ ✓ token — CAN5WIAWCNRDEWHGIYPDM7TU66NA4XFPE3EL5J3PEYS5TNOFAPRWGLLC
+ℹ ✓ verifier — CBGZS5JAICM5FO3F5K3YZYVX5LIRDEKNXSW2XYW3RQTZ5IKGURG5FHPX
+ℹ ✓ aid — CCJXDVSJ3IV2H5JAFEIB3QEPV3NWIDWBP2R5R7FEWXMTOUHKAR7LI4PL
+
+ℹ Bindings (testnet):
+ℹ ✗ token — bindings unknown (frontend bindings are not configured)
+ℹ   Add a frontend section to caatinga.config.ts:
+
+ℹ     frontend: {
+ℹ       bindingsOutput: "./src/contracts/generated"
+ℹ     }
+
+ℹ   Bindings are written to that directory, one subdirectory per contract.
+ℹ ✗ verifier — bindings unknown (frontend bindings are not configured)
+ℹ   Add a frontend section to caatinga.config.ts:
+
+ℹ     frontend: {
+ℹ       bindingsOutput: "./src/contracts/generated"
+ℹ     }
+
+ℹ   Bindings are written to that directory, one subdirectory per contract.
+ℹ ✗ aid — bindings unknown (frontend bindings are not configured)
+ℹ   Add a frontend section to caatinga.config.ts:
+
+ℹ     frontend: {
+ℹ       bindingsOutput: "./src/contracts/generated"
+ℹ     }
+
+ℹ   Bindings are written to that directory, one subdirectory per contract.
+
+ℹ Version matrix (minimum):
+ℹ   Stellar CLI: >= 23 (28 recommended)
+ℹ   @stellar/stellar-sdk: >= 13
+ℹ   soroban-sdk (from contract Cargo.toml):
+ℹ     token: 27.0.6
+ℹ     verifier: 27.0.6
+ℹ     aid: 27.0.6
+
+ℹ ZK circuits:
+ℹ   claim
+ℹ   Protocol required for verification: >= 27
+ℹ   testnet: protocol 30
+ℹ   mainnet: protocol 30
+
+ℹ Status: ready
+ℹ Production checklist: docs/production-readiness.md
+ℹ Known networks: testnet, mainnet
+[284s] 3. grafo próprio
+✅ Key saved with alias orgao in "/tmp/clone-home/.config/stellar/identity/orgao.toml"
+✅ Account orgao funded on "Test SDF Network ; September 2015"
+✅ Key saved with alias relayer in "/tmp/clone-home/.config/stellar/identity/relayer.toml"
+✅ Account relayer funded on "Test SDF Network ; September 2015"
+ℹ Network: testnet (flag)
+✔ Deploy complete
+
+ℹ [deployed] token
+ℹ   Contract ID: CDKHZ2B7ZCNX3KDVLPXGLBE7FIDMUWVITVQENOF4UUPTOH3Y24GOGNOF
+ℹ [deployed] verifier
+ℹ   Contract ID: CC65HCL7F2K57I7QBU4AQ3WZLVYIUE5DK5NH3FPPZEW3UHLPTYGNFXDW
+ℹ [deployed] aid
+ℹ   Contract ID: CC7VBV2N555QXLRFD7Y4IGSRBXA4A6OVEBTP2RQVDNVCFIGWET4JKDQA
+ℹ Artifacts updated: caatinga.artifacts.json
+
+✔ Wire complete
+ℹ   token.symbol
+ℹ   verifier.admin
+ℹ   aid.admin
+
+ℹ Bindings skipped (no frontend configured).
+ℹ Network: testnet (flag)
+✔ token.symbol
+✔ token.decimals
+✔ verifier.admin
+✔ aid.admin
+✔ Smoke passed (4 reads)
+[311s] 4. campanha, saque e ataques
+
+> mandacaru@0.1.0 orgao:setup
+> tsx scripts/orgao/setup.ts
+
+Órgão GA4QAHHCUL7QHAOOHRCHWXX75BT436NL4KLT6SEL4VADFH5HCCTA7T32
+Contrato aid CC7VBV2N555QXLRFD7Y4IGSRBXA4A6OVEBTP2RQVDNVCFIGWET4JKDQA
+Campanha 1
+
+✓ scope_of e recipient_hash_of on-chain batem com os scripts
+✓ 64 famílias geradas (segredos em .secrets/families-campaign-1.json)
+✓ enroll: 16 famílias cadastradas  https://stellar.expert/explorer/testnet/tx/9323213d1662ad18ceb882458fe7112d1a648d2862f44cbce9337b8c41438338
+✓ enroll: 32 famílias cadastradas  https://stellar.expert/explorer/testnet/tx/5a658dbcfdeab9279ca9582b709451f01e87acd1f67e94e0f9147ddc38f1941f
+✓ enroll: 48 famílias cadastradas  https://stellar.expert/explorer/testnet/tx/3e7e78352704553c3bf5ea3f9cfe78d2a0415b271c105ab19e74edd4e705c04e
+✓ enroll: 64 famílias cadastradas  https://stellar.expert/explorer/testnet/tx/2b2c446aa605373cdd35dcf53d1d255634ef4d3ed2a1c342e2c422c85825314e
+✓ campanha aberta, raiz 32a36eb78a52a009...  https://stellar.expert/explorer/testnet/tx/ebcc958fcbe80af706185c559dbd54bef13a98f7022253a3f9c398728aa1606a
+✓ pool financiado com 32.000,00 BRLt  https://stellar.expert/explorer/testnet/tx/2f215cd12c5b255f8ee158bbd0fedf8da4df1ae39851f43512659886d2afbf90
+
+Campanha 1: 64 famílias, 500,00 BRLt cada, 0 saques, 0,00 BRLt pagos, pool com 32.000,00 BRLt, aberta
+
+> mandacaru@0.1.0 verify-root
+> tsx scripts/verify-root.ts
+
+Contrato aid CC7VBV2N555QXLRFD7Y4IGSRBXA4A6OVEBTP2RQVDNVCFIGWET4JKDQA, campanha 1
+Compromissos publicados: 64 (a campanha registra 64)
+Raiz on-chain:    32a36eb78a52a009acbe83d83e901c62add26178337043815160e6114654acc4
+Raiz recalculada: 32a36eb78a52a009acbe83d83e901c62add26178337043815160e6114654acc4
+Saques: 0 de 64, 0,00 BRLt pagos
+✓ A raiz corresponde exatamente aos compromissos publicados
+
+> mandacaru@0.1.0 familia:prove
+> tsx scripts/familia/prove.ts --family 3
+
+✓ Prova gerada em 3.3 s
+  destinatário: GD3CZKSPXRVRUMGISLEYYPJXPUVWLPJ7GLM6MOKMPZMLKY52D3KFV2VS
+  nullifier desta campanha: 41cf0c50e0e2647a...
+  pacote para o relayer: .secrets/claims/campanha-1-41cf0c50e0e2.json
+
+> mandacaru@0.1.0 relayer:submit
+> tsx scripts/relayer/submit.ts .secrets/claims/campanha-1-41cf0c50e0e2.json
+
+✓ Saque confirmado  https://stellar.expert/explorer/testnet/tx/87f7cc8c679aba3efbe1d1331cd57b0b2b8aee10581ec1ba827239bc5b196d3c
+  enviado pelo relayer GAAMINKCD5L2QN7K3TTSS22MHVFYGCO5SCTLO2BRBERZGK2B4BR7LMUL
+  GD3CZKSPXRVRUMGISLEYYPJXPUVWLPJ7GLM6MOKMPZMLKY52D3KFV2VS recebeu 500,00 BRLt (saldo 500,00 BRLt)
+  nullifier gasto: true
+
+> mandacaru@0.1.0 attack:tampered
+> tsx scripts/attack/tampered.ts
+
+controle: o pacote original seria aceito
+antes:  nullifier gasto: false, saldo de GCJCKHKB...: 0,00 BRLt
+✓ prova adulterada: recusado pelo contrato com InvalidProof
+depois: nullifier gasto: false, saldo de GCJCKHKB...: 0,00 BRLt
+
+> mandacaru@0.1.0 attack:swap-recipient
+> tsx scripts/attack/swap-recipient.ts
+
+controle: o pacote para GCF6G2GX... seria aceito
+ladrão troca o destinatário por GBH34YEQ...
+antes:  nullifier gasto: false, saldo de GBH34YEQ...: 0,00 BRLt
+✓ destinatário trocado: recusado pelo contrato com InvalidProof
+depois: nullifier gasto: false, saldo de GBH34YEQ...: 0,00 BRLt
+
+> mandacaru@0.1.0 attack:replay
+> tsx scripts/attack/replay.ts
+
+antes:  nullifier gasto: true, saldo de GD3CZKSP...: 500,00 BRLt
+✓ saque repetido: recusado pelo contrato com AlreadyClaimed
+depois: nullifier gasto: true, saldo de GD3CZKSP...: 500,00 BRLt
+
+> mandacaru@0.1.0 attack:alias
+> tsx scripts/attack/alias.ts
+
+nullifier gasto 41cf0c50e0e2..., tentando com + R
+antes:  nullifier gasto: true, saldo de GD3CZKSP...: 500,00 BRLt
+✓ nullifier com alias (n + R): recusado pelo contrato com NonCanonicalNullifier
+depois: nullifier gasto: true, saldo de GD3CZKSP...: 500,00 BRLt
+
+> mandacaru@0.1.0 attack:cli
+> bash scripts/attack/ctg-cli.sh .secrets/claims/campanha-1-41cf0c50e0e2.json .secrets/claims/campanha-1-6e9a3d7ea91a.json
+
+
+▶ Replay: o mesmo saque enviado de novo
+  ✓ ctg read --expect (antes): campanha com 1 saques, nullifier gasto=true, GD3CZKSP... com "5000000000"
+  ✓ ctg invoke recusado pelo contrato: Error(Contract, #7) AlreadyClaimed (exit 1)
+  ✓ ctg read --expect (depois): campanha com 1 saques, nullifier gasto=true, GD3CZKSP... com "5000000000"
+
+▶ Nullifier + R: o mesmo número módulo R (issue #339 do Caatinga)
+  ✓ ctg read --expect (antes): campanha com 1 saques, nullifier gasto=true, GD3CZKSP... com "5000000000"
+  ✓ ctg invoke recusado pelo contrato: Error(Contract, #5) NonCanonicalNullifier (exit 1)
+  ✓ ctg read --expect (depois): campanha com 1 saques, nullifier gasto=true, GD3CZKSP... com "5000000000"
+
+▶ Relayer desonesto: prova intacta, destinatário trocado pelo endereço do relayer
+  ✓ ctg read --expect (antes): campanha com 1 saques, nullifier gasto=false, GAAMINKC... com "0"
+  ✓ ctg invoke recusado pelo contrato: Error(Contract, #8) InvalidProof (exit 1)
+  ✓ ctg read --expect (depois): campanha com 1 saques, nullifier gasto=false, GAAMINKC... com "0"
+
+✓ Todos os ataques foram recusados e o estado não mudou.
+[405s] FIM: README seguido do zero com sucesso
+EXIT=0

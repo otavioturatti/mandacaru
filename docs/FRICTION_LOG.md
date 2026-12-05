@@ -26,6 +26,7 @@ Duas partes: o que vivemos usando o Caatinga 3.14.1 (com horário e tempo perdid
 | 2026-12-05 08:01 | `ctg invoke aid.claim` com o struct `Proof` passado como JSON (`--proof '{"a":"<hex>","b":"<hex>","c":"<hex>"}'`) e `--no-resolve-aliases` funcionou de primeira, e o erro do contrato aparece na dica (`Error(Contract, #7)`), o que dá para conferir num script. | 0 | Virou o `npm run attack:cli`. |
 | 2026-12-05 08:02 | `ctg estimate verify claim` estimou 54,74M instruções para 4 sinais públicos; o `claim` completo na testnet (verificação mais o resto do contrato) declarou 58,05M. A estimativa ficou a 6% do custo real e depende só do número de sinais públicos. | 0 | Funcionou como documentado. |
 | 2026-12-05 08:05 | `ctg inspect` exige o nome de um contrato (não inspeciona o grafo inteiro de uma vez) e não aceita `--source`, ao contrário de `read` e `invoke`. | ~1 min | Um `ctg inspect <contrato>` por contrato. |
+| 2026-12-05 08:12 | Teste de reprodução: clone limpo, HOME vazio (sem `~/.caatinga`, sem identidades), seguindo só o README. `npm ci`, `npm test` (inclui `ctg build`), `ctg deploy --force` do grafo com identidades novas, campanha, saque e ataques: tudo passou em 6 min 45 s. O snarkjs foi instalado pelo Caatinga na primeira prova, sem passo manual. O `ctg doctor` sem `--network` e `--source` repete o aviso de bindings 3 vezes (7 linhas cada). | 0 | Funcionou como documentado; log em `docs/evidencias/clone-limpo.log`. |
 
 ## Lido no tracker (não esbarramos, ou contornamos antes)
 

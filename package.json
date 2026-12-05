@@ -9,7 +9,10 @@
     "build": "ctg build verifier",
     "deploy": "ctg deploy verifier --source ${CAATINGA_SOURCE:-alice}",
     "doctor": "ctg doctor",
-    "test": "cargo test --manifest-path contracts/verifier/Cargo.toml"
+    "test": "cargo test --manifest-path contracts/verifier/Cargo.toml",
+    "circuit:hash2": "tsx scripts/build-hash2.ts",
+    "test:ts": "npm run circuit:hash2 && vitest run",
+    "vectors:poseidon": "cargo run -q --release --manifest-path tools/poseidon-vectors/Cargo.toml > tests/vectors/poseidon.json"
   },
   "devDependencies": {
     "@caatinga/cli": "3.14.1",

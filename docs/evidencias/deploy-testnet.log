@@ -1,0 +1,17 @@
+ℹ Network: testnet (flag)
+✔ Deploy complete
+
+ℹ [deployed] token
+ℹ   Contract ID: CAN5WIAWCNRDEWHGIYPDM7TU66NA4XFPE3EL5J3PEYS5TNOFAPRWGLLC
+ℹ [deployed] verifier
+ℹ   Contract ID: CBGZS5JAICM5FO3F5K3YZYVX5LIRDEKNXSW2XYW3RQTZ5IKGURG5FHPX
+ℹ [deployed] aid
+ℹ   Contract ID: CCJXDVSJ3IV2H5JAFEIB3QEPV3NWIDWBP2R5R7FEWXMTOUHKAR7LI4PL
+ℹ Artifacts updated: caatinga.artifacts.json
+
+✔ Wire complete
+ℹ   token.symbol
+ℹ   verifier.admin
+ℹ   aid.admin
+
+ℹ Bindings skipped (no frontend configured).

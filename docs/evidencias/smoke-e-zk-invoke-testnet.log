@@ -1,0 +1,25 @@
+ℹ Network: testnet (flag)
+✔ token.symbol
+✔ token.decimals
+✔ verifier.admin
+✔ aid.admin
+✔ Smoke passed (4 reads)
+
+ℹ Network: testnet (flag)
+✔ Proof verified for circuit "claim"
+
+ℹ Verifier: verifier
+ℹ Contract ID: CBGZS5JAICM5FO3F5K3YZYVX5LIRDEKNXSW2XYW3RQTZ5IKGURG5FHPX
+ℹ Public signals: 35556734854979494743566727826630909133087351618307429406536888028981533626163, 2411930960722463357489966287389288156174928061446492633213864836188552790704, 100205556048801187035876571325090813286890007421839316760380847662642646199, 441935959511202335802262021971652703984648072216574444400101706097310836514
+
+## Mesmo comando com public.json adulterado (recipientHash + 1):
+ℹ Network: testnet (flag)
+
+──────────────────────────────────────────────────
+  ✖ Error
+──────────────────────────────────────────────────
+  Verifier returned false.
+
+  Code: CAATINGA_ZK_VERIFICATION_FAILED
+──────────────────────────────────────────────────
+

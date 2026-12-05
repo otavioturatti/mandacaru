@@ -31,6 +31,7 @@ jobs:
 
       - name: Artefatos versionados correspondem ao circuito
         run: |
+          mkdir -p /tmp/claim
           "$CIRCOM" circuits/claim/main.circom -p bls12381 --r1cs --wasm --sym -o /tmp/claim
           cmp /tmp/claim/main.r1cs .artifacts/zk/claim/main.r1cs
           cmp /tmp/claim/main_js/main.wasm .artifacts/zk/claim/main_js/main.wasm

@@ -2,6 +2,8 @@
 
 Tudo abaixo aconteceu na testnet da Stellar. As transações podem ser conferidas no stellar.expert; os ataques recusados na simulação não viram transação, e a saída deles está em [`evidencias/`](evidencias/).
 
+A testnet é reiniciada de tempos em tempos, e aí esses links deixam de abrir. Por isso guardamos o registro do Horizon de cada transação citada aqui e no README (envelope, resultado, taxa cobrada, ledger e horário) em [`evidencias/horizon/`](evidencias/horizon/), um arquivo `<hash>.json` por transação.
+
 ## Contratos
 
 Implantados pelo `npx ctg deploy --network testnet --source orgao` (grafo completo, ver `caatinga.artifacts.json`).

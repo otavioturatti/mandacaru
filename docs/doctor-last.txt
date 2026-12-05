@@ -1,4 +1,7 @@
-# 2026-12-05T08:21:54Z npx ctg doctor --network testnet --source relayer
+# 2026-12-05T17:14:30Z, commit 2386fdc, ctg 3.14.1
+# npx ctg doctor --network testnet --source relayer
+# Os ✗ são das bindings de frontend: o projeto não tem frontend (ver README, "Comandos que não usamos").
+
 ℹ Caatinga Doctor
 
 ℹ ✓ Node.js 22.23.5

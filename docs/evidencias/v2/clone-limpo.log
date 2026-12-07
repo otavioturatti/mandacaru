@@ -1,0 +1,315 @@
+# Teste de reprodução da v2: README (passos 2 a 4) seguido num HOME vazio, sem ~/.caatinga, sem identidades e sem binários em ~/.local/bin;
+# Rust e Node da máquina reaproveitados (o passo 1, apt e instaladores, não foi refeito; o download e a conferência da Stellar CLI e do circom, sim).
+# Clone do commit 177d503, 2026-12-07T12:48:09Z, testnet. O grafo implantado aqui é outro (contratos novos), com identidades novas.
+
+[0s] 1. ferramentas
+info: component rust-std for target wasm32v1-none is up to date
+/tmp/stellar.tar.gz: OK
+/tmp/clone-home/.local/bin/circom: OK
+/tmp/clone-home/.local/bin/stellar
+/tmp/clone-home/.local/bin/circom
+/usr/bin/node
+[2s] 2. projeto e testes
+177d503 docs da v2: README, modelo de ameaças, transações, métricas, friction log e terceiros
+npm notice
+npm test: exit 0
+ Test Files  21 passed (21)
+      Tests  87 passed (87)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.76s
+✓ token     00d3a917dce5a45fbffcea32d581c705823faeca1d74af337da10754853e87d9  igual ao código on-chain  (CCAWBZVFFRW7GKTHMCDXS7JZQSN3TUC55UNYNOJEPJ2JTQDZW6YUL4XA)
+✓ verifier  a59e79d1aa7ca69a2b1ed4ec3c16d6f053e061dcc33a94bea6f6ad7fc971416a  igual ao código on-chain  (CCO2HGKZ3VANRGX3JA45XFUPDBBSHBR4BURZCBIGMA7OP3SGAKD6M6FB)
+✓ aid       0ea4cb975abcc06a5fe7ae9ad03a87062aad46ed01809fda96d45a169cb7b725  igual ao código on-chain  (CCRAI5HHNRTMWBTL4WZIXAO7LAWXITYBCIBFAPUNJVNCEC47SIANDT6J)
+✓ aid chama Verifier CCO2HGKZ3VANRGX3JA45XFUPDBBSHBR4BURZCBIGMA7OP3SGAKD6M6FB  o registrado
+✓ aid chama Token    CCAWBZVFFRW7GKTHMCDXS7JZQSN3TUC55UNYNOJEPJ2JTQDZW6YUL4XA  o registrado
+✓ Os 3 contratos compilados são, byte a byte, os que a testnet executa, e o aid chama o verifier e o token conferidos.
+ℹ ✓ Node.js 22.23.5
+ℹ ✓ Stellar CLI 28.0.0
+ℹ ✓ @stellar/stellar-sdk 16.0.1
+ℹ ✓ rustc 1.100.1 (20ddd0171 2026-11-25)
+ℹ ✓ wasm32v1-none target installed
+ℹ ✓ Project dependencies installed
+ℹ ✓ caatinga.config.ts found
+ℹ ✓ caatinga.artifacts.json found
+ℹ ✓ network (skipped — no --network provided)
+ℹ ✓ source identity (skipped — no --source provided)
+ℹ Network: testnet (config)
+ℹ ✓ token — CCAWBZVFFRW7GKTHMCDXS7JZQSN3TUC55UNYNOJEPJ2JTQDZW6YUL4XA
+ℹ ✓ verifier — CCO2HGKZ3VANRGX3JA45XFUPDBBSHBR4BURZCBIGMA7OP3SGAKD6M6FB
+ℹ ✓ aid — CCRAI5HHNRTMWBTL4WZIXAO7LAWXITYBCIBFAPUNJVNCEC47SIANDT6J
+ℹ ✗ token — bindings unknown (frontend bindings are not configured)
+ℹ ✗ verifier — bindings unknown (frontend bindings are not configured)
+ℹ ✗ aid — bindings unknown (frontend bindings are not configured)
+ℹ Status: ready
+[275s] 3. grafo próprio
+✅ Key saved with alias orgao in "/tmp/clone-home/.config/stellar/identity/orgao.toml"
+✅ Account orgao funded on "Test SDF Network ; September 2015"
+✅ Key saved with alias relayer in "/tmp/clone-home/.config/stellar/identity/relayer.toml"
+✅ Account relayer funded on "Test SDF Network ; September 2015"
+✅ Key saved with alias doador in "/tmp/clone-home/.config/stellar/identity/doador.toml"
+✅ Account doador funded on "Test SDF Network ; September 2015"
+$ npx ctg deploy --network testnet --source orgao --force
+ℹ Network: testnet (flag)
+✔ Deploy complete
+
+ℹ [deployed] token
+ℹ   Contract ID: CAO2CMEURHB3Y3QO2LKRSI7VYRBLNHME4CAWUEG5JX33CKTUGL4NUDK6
+ℹ [deployed] verifier
+ℹ   Contract ID: CD5GDTTWWSAVDRFLLD6EGMK4YPFDBBOKP4W6WK6GNGDAG22K2Z6XAJIU
+ℹ [deployed] aid
+ℹ   Contract ID: CC5JGM4C5JX6QKXHZA3XBXOIIVG7TP74QAJXQUC66MYY4VM3UNRPDMNQ
+ℹ Artifacts updated: caatinga.artifacts.json
+
+✔ Wire complete
+ℹ   token.symbol
+ℹ   aid.admin
+
+ℹ Bindings skipped (no frontend configured).
+# exit 0
+
+$ npx ctg smoke --network testnet --source relayer
+ℹ Network: testnet (flag)
+✔ token.symbol
+✔ token.decimals
+✔ aid.admin
+✔ verifier.verify_proof_embedded
+✔ verifier.verify_proof_embedded
+✔ Smoke passed (5 reads)
+# exit 0
+
+[309s] 4. campanha, saque e ataques
+$ npm run -s orgao:setup
+Órgão GC3L2BC3G6AR36ONX7WNAZKISIV4RESPVUTCKTIDDJX5RHG7UJDWYJSU
+Contrato aid CC5JGM4C5JX6QKXHZA3XBXOIIVG7TP74QAJXQUC66MYY4VM3UNRPDMNQ
+Campanha 1
+
+✓ scope_of e recipient_hash_of on-chain batem com os scripts
+✓ 64 famílias geradas (segredos em .secrets/families-campaign-1.json)
+✓ enroll: 32 famílias cadastradas  https://stellar.expert/explorer/testnet/tx/b61717d429ad60605cbb58763497ef2781e1b8746d93ea1523ef95a80ff75798
+✓ enroll: 64 famílias cadastradas  https://stellar.expert/explorer/testnet/tx/6ea8a94a93c3ebe4b2495ab193f8508a756ffff663ad8c7398c9784e31d86dd3
+✓ campanha aberta; raiz calculada pelo contrato 2a2e80407a2b52dc..., igual à da árvore das famílias
+  https://stellar.expert/explorer/testnet/tx/b9c5502c8eb6de782fe2dcdb9f70701f7daa63c22e59b5a2e734946a390836d2
+✓ órgão emitiu 32.000,00 BRLt de teste para si  https://stellar.expert/explorer/testnet/tx/d84cf33a26c012d013f7ce3334092e5b960ec9697b4545599cc3fece5c19238b
+✓ órgão doou 32.000,00 BRLt para a campanha 1  https://stellar.expert/explorer/testnet/tx/e1f54eeee1c379fd0f327b629b1561aa7febfb36fb3e33b49ba0b1205eee0f04
+
+Campanha 1: 64 famílias, 500,00 BRLt cada, 0 saques, 0,00 BRLt pagos, saldo 32.000,00 BRLt, aberta, saque até 2027-02-05T12:53:30.000Z
+# exit 0
+
+$ npm run -s verify-root
+Contrato aid CC5JGM4C5JX6QKXHZA3XBXOIIVG7TP74QAJXQUC66MYY4VM3UNRPDMNQ, campanha 1
+Compromissos publicados: 64, distintos: 64 (a campanha registra 64)
+Raiz on-chain:    2a2e80407a2b52dc54ea253f1f770874e241e509ca216e8c8849224827998c20
+Raiz recalculada: 2a2e80407a2b52dc54ea253f1f770874e241e509ca216e8c8849224827998c20
+Saques: 0 de 64, 0,00 BRLt pagos, saldo da campanha 32.000,00 BRLt
+Saque até 2027-02-05T12:53:30.000Z, aberta
+✓ A raiz é a dos compromissos publicados, sem repetidos, e saques e total pago batem com os cadastros
+# exit 0
+
+$ npm run -s doar -- --amount 1000
+  BRLt de teste para o doador GD5QNY6UQC5YEUZY6N64HD33AGBFI7XC5XKKKYUXDVCIP4QOFIFJ4LB7  https://stellar.expert/explorer/testnet/tx/8580fa2832944dd7f148dc8f7bcfba36eecd69816871b5d9fadc68f3e5b7d1d3
+✓ 1.000,00 BRLt doados para a campanha 1; saldo dela agora 33.000,00 BRLt  https://stellar.expert/explorer/testnet/tx/ad0d149eb6c0128bf1253de8fd53db9af4875e3f3e39ae2520f78cb2a7bd1bdb
+# exit 0
+
+✓ Prova gerada em 1.4 s
+  destinatário: GBNVFBBFJOYSJQ6YDAWZHRGVFK2PTNQAHKKILXL3JFKNXU5UBPGEF43T
+  nullifier desta campanha: 6b4814c0888a450b...
+  pacote para o relayer: .secrets/claims/campanha-1-6b4814c0888a.json
+$ npm run -s relayer:submit -- .secrets/claims/campanha-1-6b4814c0888a.json
+✓ Saque confirmado  https://stellar.expert/explorer/testnet/tx/19e3304e61fef0bb1c18bbb403b860b10462c3835299e73a4bbed38411e600c1
+  enviado pelo relayer GAXKKOOROIAWN6NBGN2ORD7NRJ5ETQ6QGQTIF6JQKNJC4MNV24G3Y7LD
+  GBNVFBBFJOYSJQ6YDAWZHRGVFK2PTNQAHKKILXL3JFKNXU5UBPGEF43T recebeu 500,00 BRLt (saldo 500,00 BRLt)
+  nullifier gasto: true
+# exit 0
+
+✓ Prova gerada em 1.4 s
+  destinatário: GBNJSXIQWCMV434OBQZOEK355SOUKICEI2JUKIRRSXD5XFHTIYPGMGYO
+  nullifier desta campanha: 13f50bd17267a640...
+  pacote para o relayer: .secrets/claims/campanha-1-13f50bd17267.json
+$ npm run -s relayer:submit:ctg -- .secrets/claims/campanha-1-13f50bd17267.json
+Antes
+  ✓ ctg read aid.stats --expect {"matcher":"contains","value":"\"claimed\":1,"}: campanha 1 com 1 saques
+  ✓ ctg read aid.is_spent --expect false: nullifier livre
+  ✓ ctg read token.balance --expect "0": carteira GBNJSXIQ... com saldo 0
+
+ctg invoke aid.claim, enviado e pago pelo relayer GAXKKOOR...
+  ✓ Invoke complete
+  ✓ transação 38accf6188f40cf1b0ae768d13e41c35a7df350b436d6c58bb8c80d477929a13 (2026-12-07T12:54:24Z, bem-sucedida)
+    https://stellar.expert/explorer/testnet/tx/38accf6188f40cf1b0ae768d13e41c35a7df350b436d6c58bb8c80d477929a13
+
+Depois
+  ✓ ctg read aid.stats --expect {"matcher":"contains","value":"\"claimed\":2,"}: campanha 1 com 2 saques
+  ✓ ctg read aid.is_spent --expect true: nullifier gasto
+  ✓ ctg read token.balance --expect "5000000000": carteira recebeu 5000000000 (o valor da campanha)
+
+✓ Saque enviado só com o ctg invoke, sem assinatura da família.
+# exit 0
+
+$ npm run -s orgao:extend
+Ledger atual 6124884. Renovando 9 entradas até o ledger 9234884 (cerca de 180 dias).
+
+  antes  instância token              vive até 6245826 (7.0 dias)
+  antes  código token                 vive até 9234563 (180.0 dias)
+  antes  instância verifier           vive até 6245827 (7.0 dias)
+  antes  código verifier              vive até 9234563 (180.0 dias)
+  antes  instância aid                vive até 6643269 (30.0 dias)
+  antes  código aid                   vive até 9234563 (180.0 dias)
+  antes  aid Campaign(1)              vive até 8198473 (120.0 dias)
+  antes  aid Page(1, 0)               vive até 8198471 (120.0 dias)
+  antes  token Balance(aid)           vive até 6643275 (30.0 dias)
+
+✓ TTL renovado  https://stellar.expert/explorer/testnet/tx/864663219da42590bf5a1fe8529d81d5a1e65dd985de8b9c17b4662483c0ce62  taxa cobrada 0.9457803 XLM (máxima oferecida 1.0980172 XLM)
+
+  ✓ depois instância token              vive até 9234885 (180.0 dias)
+  ✓ depois código token                 vive até 9234885 (180.0 dias)
+  ✓ depois instância verifier           vive até 9234885 (180.0 dias)
+  ✓ depois código verifier              vive até 9234885 (180.0 dias)
+  ✓ depois instância aid                vive até 9234885 (180.0 dias)
+  ✓ depois código aid                   vive até 9234885 (180.0 dias)
+  ✓ depois aid Campaign(1)              vive até 9234885 (180.0 dias)
+  ✓ depois aid Page(1, 0)               vive até 9234885 (180.0 dias)
+  ✓ depois token Balance(aid)           vive até 9234885 (180.0 dias)
+# exit 0
+
+$ npm run -s demo -- --pause 1
+Mandacaru · auxílio emergencial com saque anônimo · Stellar testnet
+Contrato aid CC5JGM4C5JX6QKXHZA3XBXOIIVG7TP74QAJXQUC66MYY4VM3UNRPDMNQ
+Campanha 1: 64 famílias cadastradas, 2 saques, 1.000,00 BRLt pagos, 500,00 BRLt por família, saldo 32.000,00 BRLt
+Na rede há só compromissos (hashes) e a raiz que o próprio contrato calculou. Nenhum nome, nenhum CPF.
+
+1.  A família gera uma carteira nova e a prova (no aparelho dela; aqui, no terminal)
+  carteira nova: GB2W7B37VL776SAAFLYBTLPNAGKPYJF6DZ3FUQR4HBEXASMUGDGT4O7C
+  (essa carteira nunca existiu na rede)
+  prova de conhecimento zero gerada em 1,4 s
+  a prova diz: "estou na lista e este é o meu nullifier desta campanha; pague esta carteira"
+  o contrato confere se esse nullifier já foi gasto: é o que impede o segundo saque
+  só para a demo: é a família 20 da lista. A transação não revela isso a ninguém.
+  o pacote entregue ao relayer: campanha, carteira, nullifier e prova. Nenhum segredo.
+
+2.  O relayer envia o saque. A família não assina nada.
+  ✓ saque confirmado na testnet
+    https://stellar.expert/explorer/testnet/tx/e57d06dabbdf633e9ad0549039465b92529e1f02ce4a67d7a6bb8dbc10b18319
+    enviado e pago (taxa) pelo relayer GAXKKOOR...Y7LD
+    a carteira nova GB2W7B37...4O7C recebeu 500,00 BRLt
+
+3.  Fraude: prova forjada, enviada direto para a rede
+  pontos válidos da curva, mas a equação de verificação do Groth16 não fecha
+  ✗ recusada pelo contrato: InvalidProof (#8). Transação registrada como FAILED:
+    https://stellar.expert/explorer/testnet/tx/8126566659ddea8ac2df205b67fdc1a86b30c66491e66ef33878e6168fe7eae7
+    nada foi pago; a família dona daquela prova continua podendo sacar
+
+4.  Fraude: o relayer troca a carteira de destino pela dele
+  ✗ recusada pelo contrato: InvalidProof (#8)
+    a carteira está amarrada na prova; trocar a carteira invalida a prova
+    (testada em simulação no RPC: recusada antes de virar transação, nada foi enviado)
+
+5.  Fraude: sacar de novo com o mesmo pacote
+  ✗ recusada pelo contrato: AlreadyClaimed (#7)
+    o nullifier desta família nesta campanha já está gasto
+    (testada em simulação no RPC: recusada antes de virar transação, nada foi enviado)
+
+6.  Auditoria: qualquer pessoa confere as contas
+  campanha 1: 64 cadastradas, 3 saques, 1.500,00 BRLt pagos, saldo 31.500,00 BRLt
+  um saque a mais, exatamente 500,00 BRLt a mais pagos; as três fraudes não mudaram nada
+  dá para ver quanto saiu e quantas famílias sacaram, mas não quem sacou
+
+✓ Demo completa.
+# exit 0
+
+$ npm run -s attack:tampered
+controle: o pacote original seria aceito
+antes:  nullifier gasto: false, saldo de GDY4XPTG...: 0,00 BRLt
+✓ prova forjada: recusado pelo contrato com InvalidProof
+depois: nullifier gasto: false, saldo de GDY4XPTG...: 0,00 BRLt
+# exit 0
+
+$ npm run -s attack:swap-recipient
+controle: o pacote para GAK2ZKAT... seria aceito
+ladrão troca o destinatário por GBADGKNP...
+antes:  nullifier gasto: false, saldo de GBADGKNP...: 0,00 BRLt
+✓ destinatário trocado: recusado pelo contrato com InvalidProof
+depois: nullifier gasto: false, saldo de GBADGKNP...: 0,00 BRLt
+# exit 0
+
+$ npm run -s attack:replay
+antes:  nullifier gasto: true, saldo de GBNJSXIQ...: 500,00 BRLt
+✓ saque repetido: recusado pelo contrato com AlreadyClaimed
+depois: nullifier gasto: true, saldo de GBNJSXIQ...: 500,00 BRLt
+# exit 0
+
+$ npm run -s attack:alias
+nullifier gasto 13f50bd17267..., tentando com + R
+antes:  nullifier gasto: true, saldo de GBNJSXIQ...: 500,00 BRLt
+✓ nullifier com alias (n + R): recusado pelo contrato com NonCanonicalNullifier
+depois: nullifier gasto: true, saldo de GBNJSXIQ...: 500,00 BRLt
+# exit 0
+
+$ npm run -s attack:failed-tx
+antes:  nullifier gasto: false, saldo de GBHIMD6Q...: 0,00 BRLt
+status no ledger: FAILED  https://stellar.expert/explorer/testnet/tx/a72ba9d5c1f68b4aa13a72ee48142e50154bf4771e4f6fd947f4686b520606bf
+resultado da operação: invokeHostFunctionTrapped
+erros nos eventos de diagnóstico: contrato #8
+depois: nullifier gasto: false, saldo de GBHIMD6Q...: 0,00 BRLt
+✓ transação FAILED no ledger com InvalidProof (#8), nada pago, e a família continua podendo sacar
+# exit 0
+
+✓ Prova gerada em 1.4 s
+  destinatário: GBQH3267WNUNQRP3HI6OLMOUMPPWSV5A23VUKDTYFGYDQXCK42B62N7N
+  nullifier desta campanha: 49b6672933903534...
+  pacote para o relayer: .secrets/claims/campanha-1-49b667293390.json
+$ npm run -s attack:cli -- .secrets/claims/campanha-1-6b4814c0888a.json .secrets/claims/campanha-1-49b667293390.json
+
+▶ Replay: o mesmo saque enviado de novo
+  ✓ ctg read --expect (antes): campanha com 3 saques, nullifier gasto=true, GBNVFBBF... com "5000000000"
+  ✓ ctg invoke recusado pelo contrato: Error(Contract, #7) AlreadyClaimed (exit 1)
+  ✓ ctg read --expect (depois): campanha com 3 saques, nullifier gasto=true, GBNVFBBF... com "5000000000"
+
+▶ Nullifier + R: o mesmo número módulo R (issue #339 do Caatinga)
+  ✓ ctg read --expect (antes): campanha com 3 saques, nullifier gasto=true, GBNVFBBF... com "5000000000"
+  ✓ ctg invoke recusado pelo contrato: Error(Contract, #5) NonCanonicalNullifier (exit 1)
+  ✓ ctg read --expect (depois): campanha com 3 saques, nullifier gasto=true, GBNVFBBF... com "5000000000"
+
+controle: ctg read aid.claim com o destinatário original seria aceito
+
+▶ Relayer desonesto: prova intacta, destinatário trocado pelo endereço do relayer
+  ✓ ctg read --expect (antes): campanha com 3 saques, nullifier gasto=false, GAXKKOOR... com "0"
+  ✓ ctg invoke recusado pelo contrato: Error(Contract, #8) InvalidProof (exit 1)
+  ✓ ctg read --expect (depois): campanha com 3 saques, nullifier gasto=false, GAXKKOOR... com "0"
+
+✓ Todos os ataques foram recusados e o estado não mudou.
+# exit 0
+
+[472s] 4b. prazo e devolução numa campanha curta separada
+$ npm run -s orgao:setup -- --campaign 2 --families 4 --minutes 8
+Órgão GC3L2BC3G6AR36ONX7WNAZKISIV4RESPVUTCKTIDDJX5RHG7UJDWYJSU
+Contrato aid CC5JGM4C5JX6QKXHZA3XBXOIIVG7TP74QAJXQUC66MYY4VM3UNRPDMNQ
+Campanha 2
+
+✓ scope_of e recipient_hash_of on-chain batem com os scripts
+✓ 4 famílias geradas (segredos em .secrets/families-campaign-2.json)
+✓ enroll: 4 famílias cadastradas  https://stellar.expert/explorer/testnet/tx/d3da3203604d5b266211d70a0e19838f5ef1819d9ea73d64c480f1fcfd426617
+✓ campanha aberta; raiz calculada pelo contrato 510db7275ab04352..., igual à da árvore das famílias
+  https://stellar.expert/explorer/testnet/tx/a662ee7141845c5073d8a3bacb33dbcdb6e047635ad638b085d57b37773a4710
+✓ órgão emitiu 2.000,00 BRLt de teste para si  https://stellar.expert/explorer/testnet/tx/81907800f75b394fa1417c1c9cd9f4017d99323f51bccae551fa9c9ceb8f27cc
+✓ órgão doou 2.000,00 BRLt para a campanha 2  https://stellar.expert/explorer/testnet/tx/2722c6c5d28bc684ab1ebd9163f3df5179059f252abdf2ce70c52c4a392325a5
+
+Campanha 2: 4 famílias, 500,00 BRLt cada, 0 saques, 0,00 BRLt pagos, saldo 2.000,00 BRLt, aberta, saque até 2026-12-07T13:04:10.000Z
+# exit 0
+
+$ npm run -s orgao:reclaim -- --campaign 2
+Campanha 2: saldo 2.000,00 BRLt, 0 de 4 sacaram, saque até 2026-12-07T13:04:10.000Z
+✗ Recusado pelo contrato: ClaimWindowOpen (#18). Nada foi transferido.
+# exit 2
+
+# prazo da campanha 2: 2026-12-07T13:04:10.000Z; esperando passar
+$ npm run -s orgao:reclaim -- --campaign 2
+Campanha 2: saldo 2.000,00 BRLt, 0 de 4 sacaram, saque até 2026-12-07T13:04:10.000Z
+✓ 2.000,00 BRLt devolvidos ao órgão  https://stellar.expert/explorer/testnet/tx/5e4aba1c30d9d9b48af59eaf59a887d1e0f59ab3452bab940d934af680229588
+# exit 0
+
+$ npm run -s orgao:reclaim -- --campaign 2
+Campanha 2: saldo 0,00 BRLt, 0 de 4 sacaram, saque até 2026-12-07T13:04:10.000Z
+✓ 0,00 BRLt devolvidos ao órgão  https://stellar.expert/explorer/testnet/tx/c2717a4c2b5a801c4b29f3eed5a664743b0f27b9ec7ea364d0166964540f93f4
+# exit 0
+
+[1016s] FIM

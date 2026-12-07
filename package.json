@@ -15,6 +15,7 @@
     "build:wasm": "ctg build",
     "test:contracts": "npm run build:wasm && cargo test -q --manifest-path contracts/token/Cargo.toml && cargo test -q --manifest-path contracts/verifier/Cargo.toml && cargo test -q --manifest-path contracts/aid/Cargo.toml",
     "fixtures:aid": "tsx scripts/export-fixtures.ts",
+    "fixtures:tree": "tsx scripts/export-tree-vectors.ts",
     "orgao:setup": "tsx scripts/orgao/setup.ts",
     "orgao:extend": "tsx scripts/orgao/extend.ts",
     "verify-root": "tsx scripts/verify-root.ts",

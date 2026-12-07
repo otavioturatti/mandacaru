@@ -325,5 +325,9 @@ impl Aid {
 }
 
 mod test;
+pub mod tree;
 #[cfg(test)]
 mod test_fixtures;
+mod tree_test;
+#[cfg(test)]
+mod tree_vectors;

@@ -10,10 +10,11 @@ description = "Mandacaru: auxílio com saque anônimo, único por família e aud
 crate-type = ["cdylib"]
 
 [dependencies]
-soroban-sdk = "27.0.6"
+soroban-sdk = { version = "27.0.6", features = ["hazmat-crypto"] }
+soroban-poseidon = "27.0.0"
 
 [dev-dependencies]
-soroban-sdk = { version = "27.0.6", features = ["testutils"] }
+soroban-sdk = { version = "27.0.6", features = ["testutils", "hazmat-crypto"] }
 
 [profile.release]
 opt-level = "z"

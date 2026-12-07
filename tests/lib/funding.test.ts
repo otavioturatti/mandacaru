@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { CampaignStats } from "../../scripts/lib/aid-types.ts";
-import { acceptsDonations, campaignState, DONATION_MARGIN_SECONDS, donationPlan, missingFunds } from "../../scripts/lib/funding.ts";
+import {
+  acceptsDonations,
+  campaignState,
+  donateChecked,
+  DONATION_MARGIN_SECONDS,
+  donationPlan,
+  missingFunds,
+} from "../../scripts/lib/funding.ts";
 
 const NOW = 1_000n;
 const c = (enrolled: number, claimed: number, amount: bigint, balance: bigint, open = true, claim_until = NOW + 1n): CampaignStats => ({
@@ -98,5 +105,71 @@ describe("donationPlan (o doar doa só o que falta pagar às famílias)", () => 
     expect(donationPlan(c(4, 0, 500n, 0n, true, NOW - 1n), NOW, 100n)).toEqual({
       refused: expect.stringMatching(/encerrada pelo prazo/),
     });
+  });
+});
+
+describe("donationPlan com valor inválido", () => {
+  it("recusa zero ou negativo, mesmo com a campanha precisando de dinheiro", () => {
+    const open = c(4, 0, 500n, 0n, true, NOW + 3_600n);
+    expect(donationPlan(open, NOW, 0n)).toEqual({ refused: expect.stringMatching(/maior que zero/) });
+    expect(donationPlan(open, NOW, -1n)).toEqual({ refused: expect.stringMatching(/maior que zero/) });
+  });
+});
+
+describe("donateChecked (o doar confere de novo logo antes de doar)", () => {
+  const until = NOW + 3_600n;
+  const fake = (reads: CampaignStats[]) => {
+    const calls: string[] = [];
+    const steps = {
+      stats: async () => {
+        calls.push("stats");
+        const s = reads.shift();
+        if (!s) throw new Error("leitura a mais");
+        return s;
+      },
+      now: async () => NOW,
+      mint: async (amount: bigint) => {
+        calls.push(`mint ${amount}`);
+        return "m";
+      },
+      fund: async (amount: bigint) => {
+        calls.push(`fund ${amount}`);
+        return "f";
+      },
+    };
+    return { calls, steps };
+  };
+
+  it("emite e doa só o que falta, com uma conferência entre as duas transações", async () => {
+    const s = c(4, 0, 500n, 1_500n, true, until);
+    const { calls, steps } = fake([s, s]);
+    const out = await donateChecked(1_000n, steps);
+    expect(out).toMatchObject({ donated: 500n, minted: { amount: 500n, hash: "m" }, hash: "f" });
+    expect("note" in out && out.note).toMatch(/voltaria ao órgão/);
+    expect(calls).toEqual(["stats", "mint 500", "stats", "fund 500"]);
+  });
+
+  it("não emite nada para campanha já coberta nem para valor zero", async () => {
+    const covered = fake([c(4, 0, 500n, 2_000n, true, until)]);
+    expect(await donateChecked(1_000n, covered.steps)).toEqual({ refused: expect.stringMatching(/já tem saldo/) });
+    expect(covered.calls).toEqual(["stats"]);
+    const zero = fake([c(4, 0, 500n, 0n, true, until)]);
+    expect(await donateChecked(0n, zero.steps)).toEqual({ refused: expect.stringMatching(/maior que zero/) });
+    expect(zero.calls).toEqual(["stats"]);
+  });
+
+  it("não doa se outra doação cobriu a campanha depois da emissão", async () => {
+    const { calls, steps } = fake([c(4, 0, 500n, 1_500n, true, until), c(4, 0, 500n, 2_000n, true, until)]);
+    expect(await donateChecked(1_000n, steps)).toEqual({
+      refused: expect.stringMatching(/já tem saldo/),
+      minted: { amount: 500n, hash: "m" },
+    });
+    expect(calls).toEqual(["stats", "mint 500", "stats"]);
+  });
+
+  it("doa menos se outra doação cobriu parte do que faltava", async () => {
+    const { calls, steps } = fake([c(4, 0, 500n, 1_000n, true, until), c(4, 0, 500n, 1_700n, true, until)]);
+    expect(await donateChecked(1_000n, steps)).toMatchObject({ donated: 300n, minted: { amount: 1_000n } });
+    expect(calls).toEqual(["stats", "mint 1000", "stats", "fund 300"]);
   });
 });

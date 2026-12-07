@@ -31,13 +31,14 @@ export const DONATION_MARGIN_SECONDS = 60n;
  * Quanto o `doar` envia. O contrato aceita qualquer valor numa campanha aberta, mas o
  * que passar do que falta pagar às famílias não paga ninguém e volta ao órgão no
  * `reclaim`, depois do prazo. Por isso o script doa só o que falta, recusa campanha
- * já coberta, e recusa também a menos de um minuto do prazo.
+ * já coberta, recusa a menos de um minuto do prazo e recusa valor zero.
  */
 export function donationPlan(
   c: CampaignStats,
   now: bigint,
   requested: bigint,
 ): { amount: bigint; note?: string } | { refused: string } {
+  if (requested <= 0n) return { refused: "o valor da doação precisa ser maior que zero" };
   if (!acceptsDonations(c, now)) return { refused: `a campanha não aceita doação (${campaignState(c, now)})` };
   if (!acceptsDonations(c, now + DONATION_MARGIN_SECONDS)) {
     return { refused: "faltam menos de 1 minuto para o prazo; a doação poderia chegar depois dele" };
@@ -57,6 +58,36 @@ export function donationPlan(
     };
   }
   return { amount: requested };
+}
+
+/** Os passos do `doar`, recebidos de fora para o teste não precisar da rede. */
+export type DonationSteps = {
+  stats: () => Promise<CampaignStats>;
+  now: () => Promise<bigint>;
+  mint: (amount: bigint) => Promise<string>;
+  fund: (amount: bigint) => Promise<string>;
+};
+
+type Minted = { amount: bigint; hash: string };
+
+export type DonationOutcome =
+  | { refused: string; minted?: Minted }
+  | { donated: bigint; note?: string; minted: Minted; hash: string };
+
+/**
+ * O `doar` inteiro: confere a campanha, emite os BRLt de teste, confere de novo pelo
+ * estado e pelo horário de agora e só então doa, no máximo o que ainda falta. A segunda
+ * leitura pega uma doação que tenha chegado entre as duas transações. Ainda assim o
+ * teto é de melhor esforço: duas doações quase simultâneas podem ler o mesmo valor que
+ * falta antes de qualquer uma chegar. O teto garantido precisa de um contrato novo.
+ */
+export async function donateChecked(requested: bigint, steps: DonationSteps): Promise<DonationOutcome> {
+  const plan = donationPlan(await steps.stats(), await steps.now(), requested);
+  if ("refused" in plan) return plan;
+  const minted = { amount: plan.amount, hash: await steps.mint(plan.amount) };
+  const again = donationPlan(await steps.stats(), await steps.now(), plan.amount);
+  if ("refused" in again) return { refused: again.refused, minted };
+  return { donated: again.amount, note: again.note ?? plan.note, minted, hash: await steps.fund(again.amount) };
 }
 
 /**

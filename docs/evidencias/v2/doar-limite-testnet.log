@@ -1,6 +1,10 @@
-# Revisão de 7/12: o doar doa só o que falta pagar às famílias, recusa campanha já coberta e não doa a menos de um minuto do prazo.
-# O contrato aceitaria qualquer valor; o excedente voltaria ao órgão no reclaim. Nenhuma transação foi enviada abaixo.
-# Rodado na VM em 2026-12-07T14:57:20Z, commit base 91821fd com as mudanças desta revisão.
+# Revisão de 7/12 (rodada 4): o doar doa só o que falta pagar às famílias, recusa valor zero, campanha já coberta e o último minuto antes do prazo,
+# e confere a campanha de novo logo antes de doar. O contrato aceitaria qualquer valor; o excedente voltaria ao órgão no reclaim.
+# Nenhuma transação foi enviada abaixo. Rodado na VM em 2026-12-07T15:36:40Z, commit base 3b7594a com as mudanças desta revisão.
+
+$ npm run -s doar -- --campaign 1 --amount 0   # valor zero
+✗ Campanha 1: o valor da doação precisa ser maior que zero. Nada foi emitido nem transferido.
+exit=2
 
 $ npm run -s doar -- --campaign 1 --amount 1000   # campanha 1: o setup já cobriu as 61 famílias que faltam
 ✗ Campanha 1: a campanha já tem saldo para todas as famílias que ainda não sacaram; uma doação a mais não pagaria ninguém e voltaria ao órgão depois do prazo. Nada foi emitido nem transferido.

@@ -160,6 +160,19 @@ fn trap_error(t: &Ctx, func: &str, args: Vec<soroban_sdk::Val>) -> std::string::
     }
 }
 
+/// Os eventos de diagnóstico da última chamada, em texto.
+fn diagnostics(t: &Ctx) -> std::vec::Vec<std::string::String> {
+    t.env.host().get_diagnostic_events().unwrap().0.iter().map(|d| std::format!("{d}")).collect()
+}
+
+/// Endereço em texto (C... ou G...), como os diagnósticos o mostram.
+fn strkey(a: &Address) -> std::string::String {
+    let s = a.to_string();
+    let mut buf = std::vec![0u8; s.len() as usize];
+    s.copy_into_slice(&mut buf);
+    std::string::String::from_utf8(buf).unwrap()
+}
+
 // ------------------------------------------------------------------ saque
 
 #[test]
@@ -602,8 +615,7 @@ fn nobody_can_fund_a_campaign_in_the_name_of_the_aid() {
     };
     t.env.set_auths(&[in_the_name_of_the_aid]);
     assert_eq!(trap_error(&t, "fund", args), "Error(Auth, InvalidAction)");
-    let diagnostics: std::vec::Vec<std::string::String> =
-        t.env.host().get_diagnostic_events().unwrap().0.iter().map(|d| std::format!("{d}")).collect();
+    let diagnostics = diagnostics(&t);
     let said = |text: &str| diagnostics.iter().any(|d| d.contains(text));
     assert!(said("\"trying to invoke non-existent contract function\", __check_auth]"));
     assert!(said("\"failed account authentication with error\""));
@@ -616,7 +628,9 @@ fn a_failed_transfer_undoes_the_whole_claim() {
     // Se a transferência do token falhar, nada do saque fica gravado: o nullifier
     // continua livre e os totais não mudam. Para forçar a falha, o saldo da campanha
     // no armazenamento passa a ser maior do que o aid tem de fato no token (zero), e o
-    // token derruba a chamada com o pânico de saldo insuficiente.
+    // token derruba a chamada no saldo insuficiente. No WASM esse pânico vira um trap
+    // sem mensagem, com o mesmo código de qualquer outro trap; por isso o teste confere
+    // nos diagnósticos que a prova passou e que o trap foi no `transfer` do token.
     use soroban_sdk::IntoVal;
     let t = setup_wasm();
     t.open();
@@ -628,10 +642,33 @@ fn a_failed_transfer_undoes_the_whole_claim() {
     });
     let args = (ID, t.recipient(), t.nullifier(), t.proof()).into_val(&t.env);
     assert_eq!(trap_error(&t, "claim", args), "Error(WasmVm, InvalidAction)");
+    let diagnostics = diagnostics(&t);
+    let said = |text: &str| diagnostics.iter().any(|d| d.contains(text));
+    let (aid, token) = (strkey(&t.aid), strkey(&t.token));
+    assert!(said("topics:[fn_return, verify_proof_embedded], data:true"));
+    assert!(said(&std::format!(
+        "contract:{token}, topics:[error, Error(WasmVm, InvalidAction)], data:[\"VM call trapped: UnreachableCodeReached\", transfer]"
+    )));
+    assert!(said(&std::format!(
+        "contract:{aid}, topics:[error, Error(WasmVm, InvalidAction)], data:[\"contract call failed\", transfer, [{aid}, {}, {AMOUNT}]]",
+        fx::RECIPIENT
+    )));
     assert!(!t.aid().is_spent(&ID, &t.nullifier()));
     let s = t.aid().stats(&ID);
     assert_eq!((s.claimed, s.paid, s.balance), (0, 0, AMOUNT * 4));
     assert_eq!(t.token().balance(&t.recipient()), 0);
+}
+
+#[test]
+fn enroll_of_an_empty_list_changes_nothing() {
+    // Uma lista vazia passa sem erro e sem efeito: não insere nada, e a lista e a raiz
+    // continuam as mesmas. Só a admin chama o enroll; recusar a lista vazia fica para a
+    // próxima versão do contrato.
+    let t = setup();
+    t.aid().enroll(&ID, &t.commitments());
+    assert_eq!(t.aid().enroll(&ID, &Vec::new(&t.env)), 4);
+    assert_eq!(t.aid().commitments(&ID, &0), t.commitments());
+    assert_eq!(t.aid().open_campaign(&ID, &AMOUNT, &UNTIL), t.root());
 }
 
 // ------------------------------------------------------------------ abertura
@@ -798,21 +835,23 @@ fn reclaim_of_one_campaign_does_not_touch_another() {
 
 #[test]
 fn only_admin_manages_campaigns() {
-    let t = setup();
+    // Sem a assinatura da admin, cada chamada é recusada pela autorização do host, e não
+    // por uma regra do contrato: as campanhas existem e estão prontas para a chamada. O
+    // aid roda em WASM para o erro exato aparecer nos diagnósticos.
+    use soroban_sdk::IntoVal;
+    let t = setup_wasm();
     t.open_funded(); // com a assinatura simulada: cadastra, abre e financia a campanha ID
     let ready = ID + 2; // cadastrada e ainda fechada: só falta abrir
     t.aid().enroll(&ready, &t.commitments());
     t.env.set_auths(&[]);
-    // Sem a assinatura da admin, cada chamada cai na autorização do host (Err(Err(_))),
-    // e não numa regra do contrato (Err(Ok(AidError))): as campanhas existem e estão
-    // prontas para a chamada.
+    let auth = "Error(Auth, InvalidAction)";
     let other = ID + 1;
-    assert!(matches!(t.aid().try_enroll(&other, &t.commitments()), Err(Err(_))));
-    assert!(matches!(t.aid().try_open_campaign(&ready, &AMOUNT, &UNTIL), Err(Err(_))));
+    assert_eq!(trap_error(&t, "enroll", (other, t.commitments()).into_val(&t.env)), auth);
+    assert_eq!(trap_error(&t, "open_campaign", (ready, AMOUNT, UNTIL).into_val(&t.env)), auth);
     assert_eq!(t.aid().try_stats(&ready), Err(Ok(AidError::CampaignNotFound)));
-    assert!(matches!(t.aid().try_close_campaign(&ID), Err(Err(_))));
+    assert_eq!(trap_error(&t, "close_campaign", (ID,).into_val(&t.env)), auth);
     t.env.ledger().set_timestamp(UNTIL + 1);
-    assert!(matches!(t.aid().try_reclaim(&ID, &t.admin), Err(Err(_))));
+    assert_eq!(trap_error(&t, "reclaim", (ID, t.admin.clone()).into_val(&t.env)), auth);
     assert!(t.aid().stats(&ID).open);
     assert_eq!(t.aid().stats(&ID).balance, AMOUNT * 4);
 }

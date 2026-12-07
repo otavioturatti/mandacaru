@@ -112,6 +112,11 @@ jobs:
           CARGO_TARGET_DIR: ${{ github.workspace }}/target-tests
         run: cargo test --manifest-path contracts/aid/Cargo.toml
 
+      - name: Teste do verifier contra o WASM byte a byte implantado (exportações e funções de admin)
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target-tests
+        run: cargo test --manifest-path contracts/verifier/Cargo.toml
+
       # As simulações precisam de uma conta que exista na rede. Esta é criada aqui,
       # financiada pelo friendbot da testnet e jogada fora com o runner: nenhum
       # segredo do repositório, nenhuma chave do projeto.

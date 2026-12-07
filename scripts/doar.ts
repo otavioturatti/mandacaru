@@ -6,7 +6,7 @@
 //   npm run doar -- [--campaign 1] [--amount 1000]   (valor em BRLt)
 import type { CampaignStats } from "./lib/aid-types.ts";
 import { intFlag } from "./lib/args.ts";
-import { acceptsDonations, campaignState } from "./lib/funding.ts";
+import { donationPlan } from "./lib/funding.ts";
 import { brl, clientFor, ContractCallError, identity, invoke, keypairOf, ledgerTime, read, txLink } from "./lib/stellar.ts";
 
 const CAMPAIGN = intFlag("campaign", 1);
@@ -19,18 +19,20 @@ const aid = await clientFor("aid", doador);
 
 try {
   // Confere antes de emitir os BRLt de teste, pelo horário do ledger: campanha
-  // inexistente, fechada ou com o prazo vencido para aqui, sem transação nenhuma.
+  // inexistente, fechada, perto do prazo ou já coberta para aqui, sem transação
+  // nenhuma; acima do que falta, doa só o que falta (scripts/lib/funding.ts).
   const before = await read<CampaignStats>(aid, "stats", { campaign_id: CAMPAIGN });
-  const now = await ledgerTime();
-  if (!acceptsDonations(before, now)) {
-    console.error(`✗ A campanha ${CAMPAIGN} não aceita doação agora (${campaignState(before, now)}). Nada foi emitido nem transferido.`);
+  const plan = donationPlan(before, await ledgerTime(), AMOUNT);
+  if ("refused" in plan) {
+    console.error(`✗ Campanha ${CAMPAIGN}: ${plan.refused}. Nada foi emitido nem transferido.`);
     process.exit(2);
   }
-  const { hash: minted } = await invoke(token, "mint", { to: doador.publicKey(), amount: AMOUNT });
+  if (plan.note) console.log(`  ${brl(AMOUNT)} pedidos, ${brl(plan.amount)} doados: ${plan.note}.`);
+  const { hash: minted } = await invoke(token, "mint", { to: doador.publicKey(), amount: plan.amount });
   console.log(`  BRLt de teste para o doador ${doador.publicKey()}  ${txLink(minted)}`);
-  const { hash } = await invoke(aid, "fund", { campaign_id: CAMPAIGN, from: doador.publicKey(), amount: AMOUNT });
+  const { hash } = await invoke(aid, "fund", { campaign_id: CAMPAIGN, from: doador.publicKey(), amount: plan.amount });
   const s = await read<CampaignStats>(aid, "stats", { campaign_id: CAMPAIGN });
-  console.log(`✓ ${brl(AMOUNT)} doados para a campanha ${CAMPAIGN}; saldo dela agora ${brl(s.balance)}  ${txLink(hash)}`);
+  console.log(`✓ ${brl(plan.amount)} doados para a campanha ${CAMPAIGN}; saldo dela agora ${brl(s.balance)}  ${txLink(hash)}`);
 } catch (e) {
   if (e instanceof ContractCallError) {
     console.error(`✗ Recusado pelo contrato: ${e.errorName} (#${e.code}). Nada foi transferido.`);

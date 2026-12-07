@@ -100,6 +100,8 @@ Um ensaio numa campanha separada, com 4 famílias e prazo de 8 minutos (até 7/1
 | | reclaim de novo | [`3a89ddcc...`](https://stellar.expert/explorer/testnet/tx/3a89ddcc9036b73e37b1fcfa2dcba2e168edd3fdab2f6eaacc53193ddd606aba): 0 BRLt; a sobra volta uma vez só |
 | | verify-root da campanha 2 | raiz confere, 2 de 4 saques, 1.000 BRLt pagos, saldo 0 |
 
+Os 400 BRLt do doador chegaram com as 4 famílias já cobertas pelo órgão e voltaram ao órgão no `reclaim`: o contrato não limita a doação ao que falta pagar (modelo de ameaças, G5). Desde a revisão de 7/12, o `npm run doar` doa só o que falta e recusa campanha já coberta ([`evidencias/v2/doar-limite-testnet.log`](evidencias/v2/doar-limite-testnet.log)).
+
 O roteiro do ensaio errou a leitura do prazo e seguiu sem esperar, então o saque da família 2 e a doação de 100 BRLt rodaram antes do prazo (estão anotados assim no log, e os horários mostram); a parte depois do prazo foi rodada em seguida, com a família 3.
 
 ### Campanha 3: abertura conferida antes do envio (revisão de 7/12)

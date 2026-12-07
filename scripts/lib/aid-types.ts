@@ -17,3 +17,6 @@ export const DEMO_AMOUNT = 5_000_000_000n;
 
 /** Compromissos por página de `commitments(campaign_id, page)` (PAGE_SIZE do contrato). */
 export const PAGE_SIZE = 256;
+
+/** Cadastros por campanha: a capacidade da árvore de profundidade 16 (MAX_ENROLLED do contrato). */
+export const MAX_ENROLLED = 65_536;

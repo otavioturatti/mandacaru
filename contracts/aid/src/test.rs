@@ -565,21 +565,48 @@ fn enroll_of_32_families_fits_the_network_limit() {
 #[test]
 fn nobody_can_fund_a_campaign_in_the_name_of_the_aid() {
     // Doar com `from` = o próprio aid criaria saldo de campanha sem dinheiro novo,
-    // tirado das outras campanhas. O `from.require_auth()` do fund impede: o aid não
-    // chamou o fund e não tem `__check_auth`, então ninguém assina por ele. Com
-    // mock_all_auths este teste passaria por engano; aqui a única assinatura simulada
-    // é a de um doador comum, e o host recusa a autorização do endereço do aid.
-    use soroban_sdk::testutils::{MockAuth, MockAuthInvoke};
-    use soroban_sdk::IntoVal;
+    // tirado das outras campanhas. O `from.require_auth()` do fund impede, nos dois
+    // jeitos de tentar: sem autorização nenhuma para o aid, e com uma autorização em
+    // nome do aid (credencial de endereço, como a de uma conta comum). No segundo, o
+    // host só aceitaria a autorização se o `__check_auth` do aid a aprovasse, e o aid
+    // não tem essa função: nenhuma assinatura fala por ele. O aid roda em WASM para o
+    // erro real aparecer nos diagnósticos.
+    use soroban_sdk::xdr::{
+        InvokeContractArgs, ScAddress, ScVal, SorobanAddressCredentials, SorobanAuthorizationEntry,
+        SorobanAuthorizedFunction, SorobanAuthorizedInvocation, SorobanCredentials,
+    };
+    use soroban_sdk::{IntoVal, TryFromVal};
     let t = setup_wasm();
     t.open_funded();
-    let donor = Address::generate(&t.env);
     let args: Vec<soroban_sdk::Val> = (ID, t.aid.clone(), AMOUNT).into_val(&t.env);
-    t.env.mock_auths(&[MockAuth {
-        address: &donor,
-        invoke: &MockAuthInvoke { contract: &t.aid, fn_name: "fund", args: args.clone(), sub_invokes: &[] },
-    }]);
+
+    t.env.set_auths(&[]);
+    assert_eq!(trap_error(&t, "fund", args.clone()), "Error(Auth, InvalidAction)");
+
+    let sc_args: std::vec::Vec<ScVal> = args.iter().map(|v| ScVal::try_from_val(&t.env, &v).unwrap()).collect();
+    let in_the_name_of_the_aid = SorobanAuthorizationEntry {
+        credentials: SorobanCredentials::Address(SorobanAddressCredentials {
+            address: ScAddress::from(&t.aid),
+            nonce: 1,
+            signature_expiration_ledger: t.env.ledger().sequence() + 100,
+            signature: ScVal::Void,
+        }),
+        root_invocation: SorobanAuthorizedInvocation {
+            function: SorobanAuthorizedFunction::ContractFn(InvokeContractArgs {
+                contract_address: ScAddress::from(&t.aid),
+                function_name: "fund".try_into().unwrap(),
+                args: sc_args.try_into().unwrap(),
+            }),
+            sub_invocations: Default::default(),
+        },
+    };
+    t.env.set_auths(&[in_the_name_of_the_aid]);
     assert_eq!(trap_error(&t, "fund", args), "Error(Auth, InvalidAction)");
+    let diagnostics: std::vec::Vec<std::string::String> =
+        t.env.host().get_diagnostic_events().unwrap().0.iter().map(|d| std::format!("{d}")).collect();
+    let said = |text: &str| diagnostics.iter().any(|d| d.contains(text));
+    assert!(said("\"trying to invoke non-existent contract function\", __check_auth]"));
+    assert!(said("\"failed account authentication with error\""));
     assert_eq!(t.aid().stats(&ID).balance, AMOUNT * 4);
     assert_eq!(t.token().balance(&t.aid), AMOUNT * 4);
 }
@@ -675,6 +702,20 @@ fn anyone_can_fund_an_open_campaign_with_their_own_signature() {
 }
 
 #[test]
+fn fund_is_accepted_up_to_the_deadline_instant() {
+    // Mesmo limite do saque: no instante do prazo ainda vale; um segundo depois, não.
+    let t = setup();
+    t.open();
+    t.env.ledger().set_timestamp(UNTIL);
+    t.fund(ID, AMOUNT);
+    assert_eq!(t.aid().stats(&ID).balance, AMOUNT);
+    t.env.ledger().set_timestamp(UNTIL + 1);
+    let donor = Address::generate(&t.env);
+    t.token().mint(&donor, &AMOUNT);
+    assert_eq!(t.aid().try_fund(&ID, &donor, &AMOUNT), Err(Ok(AidError::ClaimWindowOver)));
+}
+
+#[test]
 fn fund_rejects_bad_amounts_and_campaigns_that_take_no_money() {
     let t = setup();
     let donor = Address::generate(&t.env);
@@ -716,6 +757,28 @@ fn reclaim_only_after_the_deadline_and_only_the_leftover() {
 }
 
 #[test]
+fn reclaim_of_a_campaign_that_does_not_exist() {
+    let t = setup();
+    t.env.ledger().set_timestamp(UNTIL + 1);
+    assert_eq!(t.aid().try_reclaim(&(ID + 9), &t.admin), Err(Ok(AidError::CampaignNotFound)));
+}
+
+#[test]
+fn reclaim_to_the_aid_itself_leaves_the_money_stuck() {
+    // O modelo de ameaças avisa: dinheiro mandado para o próprio aid fora do `fund`
+    // não entra em campanha nenhuma e fica preso. Aqui pelo `reclaim`: a campanha zera,
+    // o aid continua com os BRLt no token, e nenhuma chamada os tira de lá.
+    let t = setup();
+    t.open_funded();
+    t.env.ledger().set_timestamp(UNTIL + 1);
+    assert_eq!(t.aid().reclaim(&ID, &t.aid), AMOUNT * 4);
+    assert_eq!(t.aid().stats(&ID).balance, 0);
+    assert_eq!(t.token().balance(&t.aid), AMOUNT * 4);
+    assert_eq!(t.aid().reclaim(&ID, &t.admin), 0);
+    assert_eq!(t.token().balance(&t.admin), 0);
+}
+
+#[test]
 fn reclaim_of_one_campaign_does_not_touch_another() {
     let t = setup();
     t.open_funded();
@@ -737,11 +800,16 @@ fn reclaim_of_one_campaign_does_not_touch_another() {
 fn only_admin_manages_campaigns() {
     let t = setup();
     t.open_funded(); // com a assinatura simulada: cadastra, abre e financia a campanha ID
+    let ready = ID + 2; // cadastrada e ainda fechada: só falta abrir
+    t.aid().enroll(&ready, &t.commitments());
     t.env.set_auths(&[]);
     // Sem a assinatura da admin, cada chamada cai na autorização do host (Err(Err(_))),
-    // e não numa regra do contrato (Err(Ok(AidError))): a campanha existe e está aberta.
+    // e não numa regra do contrato (Err(Ok(AidError))): as campanhas existem e estão
+    // prontas para a chamada.
     let other = ID + 1;
     assert!(matches!(t.aid().try_enroll(&other, &t.commitments()), Err(Err(_))));
+    assert!(matches!(t.aid().try_open_campaign(&ready, &AMOUNT, &UNTIL), Err(Err(_))));
+    assert_eq!(t.aid().try_stats(&ready), Err(Ok(AidError::CampaignNotFound)));
     assert!(matches!(t.aid().try_close_campaign(&ID), Err(Err(_))));
     t.env.ledger().set_timestamp(UNTIL + 1);
     assert!(matches!(t.aid().try_reclaim(&ID, &t.admin), Err(Err(_))));

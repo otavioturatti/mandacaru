@@ -1,6 +1,6 @@
 # Caatinga friction log
 
-Duas partes: o que vivemos usando o Caatinga 3.14.1 (com horário e tempo perdido, anotado na hora na v1; na v2, de 7/12, estimado logo depois do ensaio, ao escrever estes documentos) e o que lemos no tracker do projeto sem ter esbarrado nós mesmos. Também registramos o que funcionou de primeira e os erros que foram nossos, para o retrato ficar honesto. No total, cerca de 90 minutos perdidos, 16 deles por erros nossos.
+Duas partes: o que vivemos usando o Caatinga 3.14.1 (com horário e tempo perdido, anotado na hora na v1; na v2, de 7/12, estimado logo depois do ensaio, ao escrever estes documentos) e o que lemos no tracker do projeto sem ter esbarrado nós mesmos. Também registramos o que funcionou de primeira e os erros que foram nossos, para o retrato ficar honesto. No total, cerca de 95 minutos perdidos, 16 deles por erros nossos.
 
 ## Top 5 for Caatinga maintainers (added 2026-12-05, afternoon)
 

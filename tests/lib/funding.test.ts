@@ -167,6 +167,17 @@ describe("donateChecked (o doar confere de novo logo antes de doar)", () => {
     expect(calls).toEqual(["stats", "mint 500", "stats"]);
   });
 
+  it("se o fund falhar depois da emissão, o erro sobe com a emissão já feita", async () => {
+    const s = c(4, 0, 500n, 1_500n, true, until);
+    const { calls, steps } = fake([s, s]);
+    steps.fund = async (amount: bigint) => {
+      calls.push(`fund ${amount}`);
+      throw new Error("CampaignClosed");
+    };
+    await expect(donateChecked(1_000n, steps)).rejects.toThrow("CampaignClosed");
+    expect(calls).toEqual(["stats", "mint 500", "stats", "fund 500"]);
+  });
+
   it("doa menos se outra doação cobriu parte do que faltava", async () => {
     const { calls, steps } = fake([c(4, 0, 500n, 1_000n, true, until), c(4, 0, 500n, 1_700n, true, until)]);
     expect(await donateChecked(1_000n, steps)).toMatchObject({ donated: 300n, minted: { amount: 1_000n } });

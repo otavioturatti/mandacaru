@@ -80,6 +80,8 @@ export type DonationOutcome =
  * leitura pega uma doação que tenha chegado entre as duas transações. Ainda assim o
  * teto é de melhor esforço: duas doações quase simultâneas podem ler o mesmo valor que
  * falta antes de qualquer uma chegar. O teto garantido precisa de um contrato novo.
+ * Se o `fund` falhar depois da emissão, o erro sobe sem resultado; por isso quem chama
+ * registra a emissão dentro do próprio `mint` (o `doar` a imprime na hora).
  */
 export async function donateChecked(requested: bigint, steps: DonationSteps): Promise<DonationOutcome> {
   const plan = donationPlan(await steps.stats(), await steps.now(), requested);

@@ -463,8 +463,11 @@ fn enroll_rejects_noncanonical_commitment() {
 
 #[test]
 fn enroll_rejects_a_repeated_commitment() {
+    use soroban_sdk::{testutils::Events as _, Event as _};
     let t = setup();
     t.aid().enroll(&ID, &t.small(0, 3));
+    let enrolled = crate::Enrolled { campaign_id: ID, total: 3 }.to_xdr(&t.env, &t.aid);
+    assert!(t.env.events().all().events().contains(&enrolled));
     // Repetido em outro lote...
     assert_eq!(t.aid().try_enroll(&ID, &t.small(2, 2)), Err(Ok(AidError::DuplicateCommitment)));
     // ...e dentro do mesmo lote.
@@ -660,13 +663,17 @@ fn a_failed_transfer_undoes_the_whole_claim() {
 }
 
 #[test]
-fn enroll_of_an_empty_list_changes_nothing() {
-    // Uma lista vazia passa sem erro e sem efeito: não insere nada, e a lista e a raiz
-    // continuam as mesmas. Só a admin chama o enroll; recusar a lista vazia fica para a
+fn enroll_of_an_empty_list_keeps_the_list_and_the_root() {
+    // Uma lista vazia passa sem erro e não insere nada: a lista e a raiz continuam as
+    // mesmas. O contrato ainda regrava a árvore e a página corrente e publica `Enrolled`
+    // com o mesmo total. Só a admin chama o enroll; recusar a lista vazia fica para a
     // próxima versão do contrato.
+    use soroban_sdk::{testutils::Events as _, Event as _};
     let t = setup();
     t.aid().enroll(&ID, &t.commitments());
     assert_eq!(t.aid().enroll(&ID, &Vec::new(&t.env)), 4);
+    let enrolled = crate::Enrolled { campaign_id: ID, total: 4 }.to_xdr(&t.env, &t.aid);
+    assert!(t.env.events().all().events().contains(&enrolled));
     assert_eq!(t.aid().commitments(&ID, &0), t.commitments());
     assert_eq!(t.aid().open_campaign(&ID, &AMOUNT, &UNTIL), t.root());
 }
@@ -712,11 +719,14 @@ fn open_publishes_the_root_and_the_deadline() {
 
 #[test]
 fn close_twice_fails_and_unknown_campaign_has_no_stats() {
+    use soroban_sdk::{testutils::Events as _, Event as _};
     let t = setup();
     assert_eq!(t.aid().try_close_campaign(&ID), Err(Ok(AidError::CampaignNotFound)));
     assert_eq!(t.aid().try_stats(&ID), Err(Ok(AidError::CampaignNotFound)));
     t.open();
     t.aid().close_campaign(&ID);
+    let closed = crate::Closed { campaign_id: ID }.to_xdr(&t.env, &t.aid);
+    assert!(t.env.events().all().events().contains(&closed));
     assert_eq!(t.aid().try_close_campaign(&ID), Err(Ok(AidError::CampaignClosed)));
 }
 

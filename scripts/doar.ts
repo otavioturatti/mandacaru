@@ -17,6 +17,8 @@ const doador = keypairOf(identity("doador"));
 const token = await clientFor("token", orgao);
 const aid = await clientFor("aid", doador);
 const stats = () => read<CampaignStats>(aid, "stats", { campaign_id: CAMPAIGN });
+// Quanto já foi emitido para o doador, para a mensagem de erro dizer, se o fund falhar depois.
+let minted = 0n;
 
 try {
   // Confere a campanha pelo horário do ledger antes de emitir os BRLt de teste e de
@@ -26,10 +28,14 @@ try {
   const out = await donateChecked(AMOUNT, {
     stats,
     now: ledgerTime,
-    mint: async (amount) => (await invoke(token, "mint", { to: doador.publicKey(), amount })).hash,
+    mint: async (amount) => {
+      const { hash } = await invoke(token, "mint", { to: doador.publicKey(), amount });
+      minted = amount;
+      console.log(`  ${brl(amount)} de teste para o doador ${doador.publicKey()}  ${txLink(hash)}`);
+      return hash;
+    },
     fund: async (amount) => (await invoke(aid, "fund", { campaign_id: CAMPAIGN, from: doador.publicKey(), amount })).hash,
   });
-  if (out.minted) console.log(`  ${brl(out.minted.amount)} de teste para o doador ${doador.publicKey()}  ${txLink(out.minted.hash)}`);
   if ("refused" in out) {
     const left = out.minted
       ? `Os ${brl(out.minted.amount)} de teste emitidos ficaram com o doador; nada foi doado.`
@@ -42,7 +48,8 @@ try {
   console.log(`✓ ${brl(out.donated)} doados para a campanha ${CAMPAIGN}; saldo dela agora ${brl(s.balance)}  ${txLink(out.hash)}`);
 } catch (e) {
   if (e instanceof ContractCallError) {
-    console.error(`✗ Recusado pelo contrato: ${e.errorName} (#${e.code}). Nada foi transferido.`);
+    const left = minted > 0n ? ` Os ${brl(minted)} de teste emitidos ficaram com o doador.` : "";
+    console.error(`✗ Recusado pelo contrato: ${e.errorName} (#${e.code}). Nada foi doado.${left}`);
     process.exit(2);
   }
   throw e;

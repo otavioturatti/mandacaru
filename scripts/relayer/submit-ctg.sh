@@ -34,8 +34,9 @@ campaign=$(jq -r .campaign_id "$PKG")
 recipient=$(jq -r .recipient "$PKG")
 nullifier=$(jq -r .nullifier_hash "$PKG")
 proof=$(jq -c .proof "$PKG")
-# O pacote vem de fora (no modelo, a família entrega ao relayer): só números e um endereço G.
-if ! [[ $campaign =~ ^[0-9]+$ && $nullifier =~ ^[0-9]+$ && $recipient =~ ^G[A-Z2-7]{55}$ ]]; then
+# O pacote vem de fora (no modelo, a família entrega ao relayer): só números e um endereço G ou C
+# (uma carteira de contrato também recebe, como no relayer em TypeScript).
+if ! [[ $campaign =~ ^[0-9]+$ && $nullifier =~ ^[0-9]+$ && $recipient =~ ^[GC][A-Z2-7]{55}$ ]]; then
   echo "✗ pacote com campanha, nullifier ou destinatário inválido"
   exit 1
 fi

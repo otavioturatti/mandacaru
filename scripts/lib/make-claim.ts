@@ -21,7 +21,9 @@ import { buildTree } from "./tree.ts";
  * Ela só lê da rede o que é igual para todas as famílias (a lista e os totais da
  * campanha). Não pergunta se o próprio nullifier já foi gasto: quem opera o RPC
  * veria o nullifier e o IP, e depois o mesmo nullifier no saque. Se ela já sacou,
- * o contrato recusa quando o relayer envia (AlreadyClaimed).
+ * o contrato recusa quando o relayer envia, e nada é pago: AlreadyClaimed (#7) com a
+ * campanha aberta, no prazo, com saldo e com vagas; senão, um erro anterior (#2, #15,
+ * #16 ou #17).
  */
 export async function makeClaim(opts: { campaignId: number; family: number; recipient?: string }): Promise<{
   file: string;

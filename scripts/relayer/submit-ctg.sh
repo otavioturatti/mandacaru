@@ -9,7 +9,8 @@
 # A issue #356 do Caatinga trata inteiros grandes como apelidos de identidade,
 # por isso todas as chamadas usam --no-resolve-aliases. O `ctg invoke` imprime
 # só o valor de retorno (o claim não retorna nada), então o hash da transação
-# vem do Horizon: a transação mais recente do relayer, que tem de ser de agora.
+# vem do Horizon: entre as últimas transações bem-sucedidas do relayer, a que chama
+# aid.claim com esta campanha e este nullifier (ver claim_tx, abaixo).
 set -uo pipefail
 
 PKG=${1:?uso: npm run relayer:submit:ctg -- <pacote.json>}
@@ -51,6 +52,31 @@ if ! [[ $claimed =~ ^[0-9]+$ && $amount =~ ^[0-9]+$ && $balance =~ ^[0-9]+$ ]]; 
 fi
 relayer=$(stellar keys address "$SOURCE")
 
+# Os parâmetros do aid.claim como o Horizon os mostra (ScVal em XDR, base64): o nome da
+# função, a campanha (u32) e o nullifier (u256). Sem o `date` do GNU (que o macOS não tem).
+want=$(python3 -c '
+import base64, sys
+b64 = lambda b: base64.b64encode(b).decode()
+print(b64(bytes.fromhex("0000000f00000005") + b"claim\0\0\0"),
+      b64((3).to_bytes(4, "big") + int(sys.argv[1]).to_bytes(4, "big")),
+      b64((11).to_bytes(4, "big") + int(sys.argv[2]).to_bytes(32, "big")))
+' "$campaign" "$nullifier")
+
+# A transação deste saque, entre as 10 últimas do relayer: bem-sucedida, com aid.claim
+# desta campanha e deste nullifier (que só é gasto uma vez). Imprime "hash horário", ou nada.
+claim_tx() {
+  curl -fsS "$HORIZON/accounts/$relayer/transactions?order=desc&limit=10" |
+    jq -r '._embedded.records[] | select(.successful) | "\(.hash) \(.created_at)"' |
+    while read -r tx when; do
+      got=$(curl -fsS "$HORIZON/transactions/$tx/operations" | jq -r '._embedded.records[0]
+        | select(.type == "invoke_host_function") | [.parameters[1].value, .parameters[2].value, .parameters[4].value] | join(" ")')
+      if [[ $got == "$want" ]]; then
+        echo "$tx $when"
+        break
+      fi
+    done
+}
+
 echo "Antes"
 expect_read "campanha $campaign com $claimed saques" "{\"matcher\":\"contains\",\"value\":\"\\\"claimed\\\":$claimed,\"}" \
   aid.stats --campaign_id "$campaign"
@@ -59,7 +85,6 @@ expect_read "carteira ${recipient:0:8}... com saldo $balance" "\"$balance\"" tok
 
 echo
 echo "ctg invoke aid.claim, enviado e pago pelo relayer ${relayer:0:8}..."
-started=$(date -u +%s)
 if ! out=$(npx ctg invoke aid.claim "${NET[@]}" -- --campaign_id "$campaign" --recipient "$recipient" \
   --nullifier_hash "$nullifier" --proof "$proof" 2>&1); then
   echo "  ✗ ctg invoke falhou:"
@@ -68,17 +93,20 @@ if ! out=$(npx ctg invoke aid.claim "${NET[@]}" -- --campaign_id "$campaign" --r
 fi
 grep -q "Invoke complete" <<<"$out" && echo "  ✓ Invoke complete"
 
-last=$(curl -fsS "$HORIZON/accounts/$relayer/transactions?order=desc&limit=1")
-hash=$(jq -r '._embedded.records[0].hash' <<<"$last")
-when=$(jq -r '._embedded.records[0].created_at' <<<"$last")
-ok=$(jq -r '._embedded.records[0].successful' <<<"$last")
-age=$(( $(date -u +%s) - $(date -u -d "$when" +%s) ))
-if [[ $ok == true && $age -le $(( $(date -u +%s) - started + 30 )) ]]; then
-  echo "  ✓ transação $hash ($when, bem-sucedida)"
+# O Horizon pode levar alguns segundos para indexar a transação: tenta por até 30 s.
+found=""
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  found=$(claim_tx)
+  [[ -n $found ]] && break
+  sleep 3
+done
+if [[ -n $found ]]; then
+  read -r hash when <<<"$found"
+  echo "  ✓ transação $hash ($when, bem-sucedida, aid.claim deste nullifier)"
   echo "    https://stellar.expert/explorer/testnet/tx/$hash"
 else
-  echo "  ✗ a última transação do relayer não é deste saque: $hash $when successful=$ok"
-  exit 1
+  echo "  ✗ em 30 s, o Horizon não mostrou transação bem-sucedida do relayer com o aid.claim deste nullifier;"
+  echo "    as leituras abaixo dizem se o saque aconteceu"
 fi
 
 echo
@@ -89,4 +117,8 @@ expect_read "nullifier gasto" true aid.is_spent --campaign_id "$campaign" --null
 expect_read "carteira recebeu $amount (o valor da campanha)" "\"$((balance + amount))\"" token.balance --id "$recipient"
 
 echo
+if [[ -z $found ]]; then
+  echo "✗ O saque aparece nas leituras, mas o hash da transação não foi achado no Horizon."
+  exit 1
+fi
 echo "✓ Saque enviado só com o ctg invoke, sem assinatura da família."

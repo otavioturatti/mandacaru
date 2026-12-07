@@ -23,10 +23,10 @@ circuito, os includes que estão na pasta do próprio circuito (issue #332 do Ca
 
 ## Token SEP-41 (BRLt)
 
-- Arquivos: `contracts/token/src/{admin,allowance,balance,metadata,storage_types}.rs` (cópias sem alteração) e `contracts/token/src/contract.rs` (alterado)
+- Arquivos: `contracts/token/src/{admin,allowance,balance,metadata,storage_types}.rs` (cópias sem alteração), `contracts/token/src/contract.rs` (alterado, com aviso no topo) e `contracts/token/src/lib.rs` (alterado; o aviso de alteração dele fica aqui, e não no arquivo, para não mexer no código-fonte do token implantado, que o `check:wasm` confere byte a byte contra a testnet)
 - Origem: [stellar/soroban-examples](https://github.com/stellar/soroban-examples), pasta `token/`, commit `a9a06d13ae5f3c479b045f64f909e54cb01aaa27` (2026-11-26)
 - Licença: Apache-2.0, cópia em `contracts/token/LICENSE-APACHE-2.0`
-- Alterações em `contract.rs`: construtor só com `admin` (nome "Real de Teste", símbolo "BRLt" e 7 casas decimais fixos no código), sem `set_admin` e sem o leitor de allowance de teste, evento `Approve` no formato do `soroban-token-sdk` 27.0.6 (`expiration_ledger`), dependências fixadas no `soroban-sdk` 27.0.6. Os testes em `contracts/token/src/test.rs` são nossos.
+- Alterações em `contract.rs`: construtor só com `admin` (nome "Real de Teste", símbolo "BRLt" e 7 casas decimais fixos no código), sem `set_admin` e sem o leitor de allowance de teste, evento `Approve` no formato do `soroban-token-sdk` 27.0.6 (`expiration_ledger`), dependências fixadas no `soroban-sdk` 27.0.6. Alteração em `lib.rs`: reexporta `Token`, além de `TokenClient`; os módulos são os do original. Os testes em `contracts/token/src/test.rs` são nossos.
 
 ## Verificador Groth16 (template do Caatinga)
 
@@ -50,7 +50,7 @@ circuito, os includes que estão na pasta do próprio circuito (issue #332 do Ca
 ## Decomposição em bits
 
 - Arquivo: `circuits/claim/bits.circom`
-- O template `Num2Bits` segue o padrão do `Num2Bits` do [circomlib](https://github.com/iden3/circomlib) (iden3, GPL-3.0): um sinal por bit, a restrição `b * (b - 1) === 0` e a soma ponderada igual à entrada. É a forma canônica dessa restrição, e o nosso arquivo tem a mesma construção, linha por linha, com comentários e nomes de variáveis próprios; registramos aqui a origem do padrão.
+- O template `Num2Bits` segue o padrão do `Num2Bits` do [circomlib](https://github.com/iden3/circomlib) (iden3, GPL-3.0): um sinal por bit, a restrição `b * (b - 1) === 0` e a soma ponderada igual à entrada. É a forma canônica dessa restrição, e o nosso arquivo tem a mesma construção, linha por linha, com o mesmo nome de template e os mesmos nomes de sinais (`in`, `out`); só os comentários e os nomes das variáveis locais são próprios. Registramos aqui a origem do padrão.
 
 ## Textos das licenças MIT
 

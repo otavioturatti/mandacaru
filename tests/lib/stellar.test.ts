@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { AID_ERRORS, contractErrorFrom, ledgerTimeFrom } from "../../scripts/lib/stellar.ts";
-import { flag, intFlag } from "../../scripts/lib/args.ts";
+import { flag, intFlag, positiveIntFlag } from "../../scripts/lib/args.ts";
 
 describe("stellar", () => {
   it("AID_ERRORS é o mesmo enum AidError do contrato", () => {
@@ -39,5 +39,21 @@ describe("args", () => {
     expect(intFlag("campaign", 1, argv)).toBe(2);
     expect(intFlag("outra", 1, argv)).toBe(1);
     expect(() => intFlag("family", 1, ["node", "x", "--family", "sete"])).toThrow();
+  });
+
+  it("flag presente sem valor é erro, não o valor padrão", () => {
+    // `npm run orgao:reclaim -- --campaign` (número esquecido) não pode virar a campanha 1.
+    expect(() => flag("campaign", ["node", "x", "--campaign"])).toThrow(/--campaign precisa de um valor/);
+    expect(() => intFlag("campaign", 1, ["node", "x", "--campaign"])).toThrow(/precisa de um valor/);
+    expect(() => intFlag("amount", 1000, ["node", "x", "--amount", "--campaign", "2"])).toThrow(/--amount/);
+    expect(() => flag("recipient", ["node", "x", "--family", "3", "--recipient"])).toThrow(/--recipient/);
+    expect(intFlag("campaign", 1, ["node", "x", "--family", "3"])).toBe(1);
+  });
+
+  it("positiveIntFlag recusa zero (por exemplo, --batch 0 no orgao:setup)", () => {
+    expect(positiveIntFlag("batch", 32, ["node", "x"])).toBe(32);
+    expect(positiveIntFlag("batch", 32, ["node", "x", "--batch", "1"])).toBe(1);
+    expect(() => positiveIntFlag("batch", 32, ["node", "x", "--batch", "0"])).toThrow(/--batch precisa ser um inteiro positivo/);
+    expect(() => positiveIntFlag("families", 64, ["node", "x", "--families", "-1"])).toThrow(/--families/);
   });
 });

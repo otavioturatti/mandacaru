@@ -47,9 +47,12 @@ describe("circuito claim (AidClaim(16))", () => {
     await expect(calc.calculateWitness(input, true)).rejects.toThrow();
   });
 
-  it("falha com leafIndex = 65536 (fora da árvore de profundidade 16)", async () => {
+  // 65.537 = 2^16 + 1 tem os mesmos 16 bits baixos do índice 1, a folha desta família:
+  // o caminho e a raiz continuam certos, e só a faixa do índice está errada. A falha vem
+  // da restrição que reconstrói o índice a partir dos bits (`acc === in`, bits.circom).
+  it("falha com leafIndex = 65537 (fora da árvore de profundidade 16, com os bits do índice certo)", async () => {
     const input = validInput();
-    input.leafIndex = "65536";
+    input.leafIndex = (2n ** 16n + 1n).toString();
     await expect(calc.calculateWitness(input, true)).rejects.toThrow();
   });
 

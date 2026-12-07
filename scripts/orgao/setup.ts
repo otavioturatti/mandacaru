@@ -8,12 +8,12 @@
 // (para ensaiar a devolução da sobra com `npm run orgao:reclaim`).
 import { Keypair } from "@stellar/stellar-sdk";
 import { DEMO_AMOUNT, type CampaignStats } from "../lib/aid-types.ts";
-import { intFlag } from "../lib/args.ts";
+import { intFlag, positiveIntFlag } from "../lib/args.ts";
 import { commitmentsOf } from "../lib/commitments.ts";
 import { hasFamilies, loadFamilies, newFamily, saveFamilies, type Family } from "../lib/family.ts";
 import { recipientHashOf, scopeOf } from "../lib/field.ts";
 import { campaignState, missingFunds } from "../lib/funding.ts";
-import { openCampaignChecked, rootMatchesFamilies } from "../lib/open-campaign.ts";
+import { openCampaignChecked, rootMatchesCommitments, sameCommitments } from "../lib/open-campaign.ts";
 import {
   brl,
   clientFor,
@@ -28,11 +28,14 @@ import {
 } from "../lib/stellar.ts";
 import { buildTree } from "../lib/tree.ts";
 
+// --families e --batch valem pelo menos 1, conferidos antes de qualquer leitura ou envio:
+// com --batch 0 o laço do cadastro não andaria (enroll vazio a cada volta, cobrando
+// taxa), e com --families 0 a lista vazia ficaria salva em .secrets/ para as próximas execuções.
 const CAMPAIGN = intFlag("campaign", 1);
-const COUNT = intFlag("families", 64);
+const COUNT = positiveIntFlag("families", 64);
 const DAYS = intFlag("days", 60);
 const MINUTES = intFlag("minutes", 0);
-const BATCH = intFlag("batch", 32);
+const BATCH = positiveIntFlag("batch", 32);
 
 const orgao = keypairOf(identity("orgao"));
 const aidId = contractId("aid");
@@ -113,12 +116,12 @@ if (!(await stats())) {
   // compromissos publicados e estes contra as famílias salvas em .secrets/, se houver.
   const opened = (await stats())!;
   const onChain = await commitmentsOf(aid, CAMPAIGN);
-  if (!(await rootMatchesFamilies(opened.root, onChain))) {
+  if (!(await rootMatchesCommitments(opened.root, onChain))) {
     throw new Error("a raiz gravada na campanha não é a da árvore dos compromissos publicados");
   }
   if (hasFamilies(CAMPAIGN)) {
     const saved = loadFamilies(CAMPAIGN).map((f) => f.commitment);
-    if (saved.length !== onChain.length || saved.some((c, i) => c !== onChain[i])) {
+    if (!sameCommitments(saved, onChain)) {
       throw new Error("os compromissos on-chain não são os das famílias salvas em .secrets/");
     }
   }

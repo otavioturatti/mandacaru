@@ -116,7 +116,7 @@ export async function sendWithoutSimulation(
   }
   const failed = final as rpc.Api.GetFailedTransactionResponse;
   const operation = failed.resultXdr.result().results()[0].tr().invokeHostFunctionResult().switch().name;
-  // O verifier recusa o ponto fora da curva e o aid devolve o próprio erro.
+  // Com a prova forjada (pontos válidos), o verifier devolve false e o aid responde #8.
   const codes = new Set<string>();
   for (const ev of failed.diagnosticEventsXdr ?? []) {
     const body = ev.event().body().v0();

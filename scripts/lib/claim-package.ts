@@ -15,7 +15,10 @@ export type ClaimPackage = {
 
 const claimsDir = () => join(process.env.MANDACARU_SECRETS_DIR ?? ".secrets", "claims");
 
-/** Grava o pacote em .secrets/claims/<início do nullifier>.json e devolve o caminho. */
+/**
+ * Grava o pacote em .secrets/claims/campanha-<id>-<12 primeiros hex do nullifier>.json
+ * (ou em $MANDACARU_SECRETS_DIR/claims) e devolve o caminho.
+ */
 export function writeClaimPackage(p: {
   campaignId: number;
   recipient: string;

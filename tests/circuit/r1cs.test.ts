@@ -58,6 +58,18 @@ describe("sistema de restrições do claim (main.r1cs)", () => {
     expect(booleanConstraints(r1cs).some((i) => broken.has(i))).toBe(true);
   });
 
+  // Os bits continuam os do índice honesto (2): só o índice passa a valer 2 + 2^16. Sem a
+  // restrição que reconstrói o índice a partir dos bits (`acc === in`, bits.circom), esse
+  // witness satisfaria todas as restrições.
+  it("o índice da folha + 2^16 no witness honesto, com os mesmos bits, viola alguma restrição", () => {
+    const wire = sym.get("main.leafIndex");
+    expect(wire).toBeGreaterThan(0);
+    expect(honest[wire!]).toBe(2n);
+    const forged = [...honest];
+    forged[wire!] = honest[wire!] + 2n ** 16n;
+    expect(unsatisfied(r1cs, forged).length).toBeGreaterThan(0);
+  });
+
   // Condição necessária, não prova de unicidade (o Picus não rodou): mudar só um
   // sinal público no witness honesto, mantendo todo o resto, quebra alguma restrição.
   it.each(["main.nullifierHash", "main.root", "main.scope", "main.recipientHash"])(

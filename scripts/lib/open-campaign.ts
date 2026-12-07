@@ -34,6 +34,14 @@ export async function openCampaignChecked(
 }
 
 /** A raiz gravada é a da árvore destes compromissos, nesta ordem? (retomada do setup) */
-export async function rootMatchesFamilies(root: bigint, commitments: bigint[]): Promise<boolean> {
+export async function rootMatchesCommitments(root: bigint, commitments: bigint[]): Promise<boolean> {
   return BigInt(root) === (await buildTree(commitments)).root;
+}
+
+/**
+ * A lista publicada é a das famílias salvas em .secrets/, completa e na mesma ordem?
+ * (retomada do setup, com a campanha já aberta)
+ */
+export function sameCommitments(saved: bigint[], onChain: bigint[]): boolean {
+  return saved.length === onChain.length && saved.every((c, i) => c === onChain[i]);
 }

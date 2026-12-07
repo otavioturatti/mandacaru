@@ -384,6 +384,24 @@ fn claim_without_funds_is_refused_and_keeps_nullifier_unspent() {
 }
 
 #[test]
+fn replay_without_funds_gets_insufficient_funds_and_then_already_claimed() {
+    // Família que já sacou, numa campanha sem saldo para mais um saque: recebe
+    // InsufficientFunds (#17), porque o saldo é conferido antes do nullifier. Depois de
+    // uma nova doação, recebe AlreadyClaimed (#7). Nos dois casos, nada é pago.
+    let t = setup();
+    t.open();
+    t.fund(ID, AMOUNT); // saldo para um saque só
+    t.claim();
+    assert_eq!(t.aid().stats(&ID).balance, 0);
+    assert_eq!(t.try_claim_with(&t.recipient(), &t.nullifier(), &t.proof()), Err(AidError::InsufficientFunds));
+    t.fund(ID, AMOUNT);
+    assert_eq!(t.try_claim_with(&t.recipient(), &t.nullifier(), &t.proof()), Err(AidError::AlreadyClaimed));
+    assert_eq!(t.token().balance(&t.recipient()), AMOUNT);
+    let s = t.aid().stats(&ID);
+    assert_eq!((s.claimed, s.balance), (1, AMOUNT));
+}
+
+#[test]
 fn campaigns_have_separate_balances() {
     // O contrato guarda o dinheiro da campanha 1, mas a campanha 2 não tem saldo:
     // o saque nela é recusado por falta de saldo, antes até de olhar a prova.
@@ -411,6 +429,22 @@ fn claim_until_the_deadline_and_not_after() {
 }
 
 #[test]
+fn closed_campaign_after_the_deadline_refuses_claim_and_fund_as_closed() {
+    // Fechada e vencida ao mesmo tempo: o saque e a doação recebem CampaignClosed (#2),
+    // e não ClaimWindowOver (#15), porque a campanha fechada é conferida primeiro.
+    let t = setup();
+    t.open_funded();
+    t.aid().close_campaign(&ID);
+    t.env.ledger().set_timestamp(UNTIL + 1);
+    assert_eq!(t.try_claim_with(&t.recipient(), &t.nullifier(), &t.proof()), Err(AidError::CampaignClosed));
+    assert!(!t.aid().is_spent(&ID, &t.nullifier()));
+    let donor = Address::generate(&t.env);
+    t.token().mint(&donor, &AMOUNT);
+    assert_eq!(t.aid().try_fund(&ID, &donor, &AMOUNT), Err(Ok(AidError::CampaignClosed)));
+    assert_eq!(t.token().balance(&donor), AMOUNT);
+}
+
+#[test]
 fn claim_is_refused_once_every_enrolled_family_was_paid() {
     // Só com prova forjada haveria mais saques que cadastros; o contrato não deixa.
     // O estado "todas sacaram" é montado direto no armazenamento, porque o
@@ -424,6 +458,10 @@ fn claim_is_refused_once_every_enrolled_family_was_paid() {
         t.env.storage().persistent().set(&key, &s);
     });
     assert_eq!(t.try_claim_with(&t.recipient(), &t.nullifier(), &t.proof()), Err(AidError::AllClaimed));
+    // A recusa vem antes de olhar a prova: com a prova adulterada, o erro continua #16.
+    let mut forged = t.proof();
+    forged.c = forged.a.clone();
+    assert_eq!(t.try_claim_with(&t.recipient(), &t.nullifier(), &forged), Err(AidError::AllClaimed));
     assert!(!t.aid().is_spent(&ID, &t.nullifier()));
     assert_eq!(t.token().balance(&t.recipient()), 0);
 }
@@ -474,8 +512,10 @@ fn enroll_rejects_a_repeated_commitment() {
     let mut v = t.small(10, 2);
     v.push_back(U256::from_u32(&t.env, 11));
     assert_eq!(t.aid().try_enroll(&ID, &v), Err(Ok(AidError::DuplicateCommitment)));
-    // Lote recusado não grava nada.
+    // Lote recusado não grava nada: nem a lista, nem a marca de cadastrado dos
+    // compromissos que vieram antes do repetido (11 e 12 entram depois, num lote válido).
     assert_eq!(t.aid().commitments(&ID, &0), t.small(0, 3));
+    assert_eq!(t.aid().enroll(&ID, &t.small(10, 2)), 5);
     // Outra campanha pode ter o mesmo compromisso.
     assert_eq!(t.aid().enroll(&(ID + 1), &t.small(0, 3)), 3);
 }
@@ -691,6 +731,7 @@ fn open_rejects_non_positive_amount() {
     let t = setup();
     t.aid().enroll(&ID, &t.commitments());
     assert_eq!(t.aid().try_open_campaign(&ID, &0, &UNTIL), Err(Ok(AidError::InvalidAmount)));
+    assert_eq!(t.aid().try_open_campaign(&ID, &-1, &UNTIL), Err(Ok(AidError::InvalidAmount)));
 }
 
 #[test]

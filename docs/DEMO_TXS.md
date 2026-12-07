@@ -44,7 +44,7 @@ Saída completa, com o prazo de cada entrada antes e depois, em [`evidencias/v2/
 | órgão emite 32.000 BRLt de teste para si | [`5ac03626...`](https://stellar.expert/explorer/testnet/tx/5ac036261c9d4ec7e7ffa132791ef020a094fdf97f1234111139366caa562421) |
 | fund: órgão doa 32.000 BRLt para a campanha 1 | [`ea540a5f...`](https://stellar.expert/explorer/testnet/tx/ea540a5fd711f239c15f45e05d07c9ba9e7ce36490f8c28ddb93259370971719) |
 
-O `orgao:setup` confere que a raiz que o contrato devolveu é a da árvore que as famílias montam, e `npm run verify-root` refaz a conta a partir dos 64 compromissos publicados: `13007c99c10b7e960fd409c89dd721daaf0cb288f69504e6cd49d99db368b1ce` ([`evidencias/v2/verify-root-testnet.log`](evidencias/v2/verify-root-testnet.log), depois dos dois saques abaixo: 2 de 64, 1.000 BRLt pagos, saldo 31.000 BRLt).
+O `orgao:setup` confere que a raiz que o contrato devolveu é a da árvore que as famílias montam, e `npm run verify-root` refaz a conta a partir dos 64 compromissos publicados: `13007c99c10b7e960fd409c89dd721daaf0cb288f69504e6cd49d99db368b1ce` ([`evidencias/v2/verify-root-testnet.log`](evidencias/v2/verify-root-testnet.log), depois dos dois primeiros saques abaixo, o da demo e o do `ctg invoke`: 2 de 64, 1.000 BRLt pagos, saldo 31.000 BRLt; o saque gravado para o vídeo veio depois e levou a campanha a 3 de 64, com 30.500 BRLt de saldo, como mostra a retomada da campanha 1 em [`evidencias/v2/scripts-horario-ledger-testnet.log`](evidencias/v2/scripts-horario-ledger-testnet.log)).
 
 ### Saques válidos
 
@@ -130,9 +130,9 @@ Implantados pelo `npx ctg deploy --network testnet --source orgao` (grafo comple
 
 Identidades: órgão `GDRZLSS7PIF2GYWJOFETXZIG2BFCBATNDP3SNHV3OBFOT63U2FQS6HOG` (admin dos três contratos), relayer `GACXQ3XBYRQGUHQ5F54UC4SUA62FRZHFQ27R5SP7WW3QBCJJJIAMV2TH`.
 
-Em 5/12, na tag `v1-testnet`, o `npm run check:wasm` conferiu que o código que a testnet executa para cada um desses IDs era, byte a byte, o WASM compilado do repositório, e que o aid tinha gravados exatamente esse verifier e esse token ([`evidencias/check-wasm-testnet.log`](evidencias/check-wasm-testnet.log)).
+Em 5/12, no commit `ea0e382` com as correções da segunda revisão (que viraram o commit `6505ec9`), o `npm run check:wasm` conferiu que o código que a testnet executa para cada um desses IDs era, byte a byte, o WASM compilado do repositório, e que o aid tinha gravados exatamente esse verifier e esse token ([`evidencias/check-wasm-testnet.log`](evidencias/check-wasm-testnet.log)). A tag `v1-testnet` (commit `9ad0979`, de 7/12) veio depois: no código dos contratos, ela só difere de `6505ec9` num comentário do `contracts/aid/src/lib.rs` e nos testes. Não rodamos o `check:wasm` num clone da tag.
 
-No stellar.expert os três contratos aparecem como "unverified": o explorador não recompila o código. A conferência equivalente foi o `npm run check:wasm` da tag `v1-testnet`, que comparou o WASM compilado com o que a testnet executa ([`evidencias/check-wasm-testnet.log`](evidencias/check-wasm-testnet.log)).
+No stellar.expert os três contratos aparecem como "unverified": o explorador não recompila o código. A conferência equivalente foi esse `npm run check:wasm` de 5/12, que comparou o WASM compilado com o que a testnet executa ([`evidencias/check-wasm-testnet.log`](evidencias/check-wasm-testnet.log)).
 
 #### Validade das entradas (TTL)
 
@@ -192,7 +192,7 @@ $ npx ctg read token.balance --network testnet --source relayer --no-resolve-ali
 | Antes | campanha 1 com 7 saques, nullifier livre, carteira com saldo 0 |
 | Depois | campanha 1 com 8 saques, nullifier gasto, carteira com 500 BRLt |
 
-Saída completa em [`evidencias/saque-ctg-cli-testnet.log`](evidencias/saque-ctg-cli-testnet.log). O `ctg invoke` não imprime o hash da transação, então o script o busca no Horizon (a transação mais recente do relayer, que tem de ser daquele momento).
+Saída completa em [`evidencias/saque-ctg-cli-testnet.log`](evidencias/saque-ctg-cli-testnet.log). O `ctg invoke` não imprime o hash da transação, então o script o busca no Horizon (naquela versão, a transação mais recente do relayer, que tinha de ser daquele momento; hoje, entre as últimas transações bem-sucedidas do relayer, a que chama `aid.claim` com a campanha e o nullifier do pacote).
 
 ### Ataques recusados pelo contrato
 

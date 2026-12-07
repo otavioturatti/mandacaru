@@ -1,5 +1,9 @@
 # ctg zk invoke contra o verifier v2 implantado na testnet (simulação no RPC, sem transação)
-# 2026-12-07T12:27:32Z, commit 97948be, ctg 3.14.1, prova real do snarkjs gerada pelos testes (npm test)
+# 2026-12-07T12:27:32Z, commit 97948be, ctg 3.14.1, prova real do snarkjs: a do pacote da família 51 da campanha 1 (aid v2),
+# o último gerado antes deste comando (nullifier 0x6e95fd646ebc..., pacote campanha-1-6e95fd646ebc.json, o mesmo usado em
+# ataques-ctg-cli-testnet.log), que o ctg zk invoke leu de .artifacts/zk/claim/proof.json e public.json. (Corrigido depois:
+# o cabeçalho original dizia que a prova vinha dos testes do npm test; os sinais públicos abaixo, com a raiz e o escopo da
+# campanha 1, mostram que não.)
 
 $ npx ctg zk invoke claim --embed-vk --network testnet --source relayer
 ℹ Network: testnet (flag)

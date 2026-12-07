@@ -103,4 +103,6 @@ Saques: 2 de 4, 1.000,00 BRLt pagos, saldo da campanha 0,00 BRLt
 Saque até 2026-12-07T12:36:19.000Z, aberta
 ✓ A raiz é a dos compromissos publicados, sem repetidos, e saques e total pago batem com os cadastros
 # exit 0 (2026-12-07T12:37:27Z)
+# Nota (revisão): até o commit da correção, o verify-root mostrava só o campo `open`, que muda apenas com
+# close_campaign; por isso diz "aberta" com o prazo vencido. Hoje ele mostra "encerrada pelo prazo".
 

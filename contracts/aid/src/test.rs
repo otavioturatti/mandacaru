@@ -444,21 +444,71 @@ fn commitments_are_published_in_pages() {
     assert_eq!(t.aid().commitments(&ID, &2), Vec::new(&t.env));
 }
 
+/// Nós de uma árvore em que todas as folhas valem `leaf`: z(0) = leaf e
+/// z(i + 1) = H(z(i), z(i)). Em qualquer quantidade de folhas, a fronteira dessa
+/// árvore tem z(i) no nível i, e a raiz da árvore cheia é z(16).
+fn uniform_levels(env: &Env, leaf: &U256) -> std::vec::Vec<U256> {
+    let mut h = crate::tree::Hasher::new(env);
+    let mut z = std::vec![leaf.clone()];
+    for i in 0..crate::tree::DEPTH as usize {
+        let up = h.hash(z[i].clone(), z[i].clone());
+        z.push(up);
+    }
+    z
+}
+
+/// Monta direto no armazenamento a árvore de `count` folhas iguais (cadastrar
+/// 65.536 compromissos um a um seria lento demais no teste).
+fn inject_uniform_tree(t: &Ctx, count: u32, z: &[U256]) {
+    t.env.as_contract(&t.aid, || {
+        let mut tree = crate::tree::Tree::empty(&t.env);
+        for i in 0..crate::tree::DEPTH {
+            tree.frontier.set(i, z[i as usize].clone());
+        }
+        tree.count = count;
+        t.env.storage().persistent().set(&crate::DataKey::Tree(ID), &tree);
+    });
+}
+
 #[test]
 fn enroll_caps_at_the_tree_capacity() {
-    // 65.536 folhas cadastradas uma a uma seriam lentas no teste: o estado de
-    // "falta uma vaga" é montado direto no armazenamento.
+    // Árvore coerente com 65.535 folhas iguais a L: só cabe mais uma. Cadastrar L na
+    // última vaga fecha todos os pares, e a raiz da árvore cheia, que o contrato
+    // devolve ao abrir a campanha, tem de ser z(16).
     let t = setup();
-    t.aid().enroll(&ID, &t.small(0, 1));
+    t.env.cost_estimate().budget().reset_unlimited();
+    let leaf = U256::from_u32(&t.env, 7);
+    let z = uniform_levels(&t.env, &leaf);
+    inject_uniform_tree(&t, MAX_ENROLLED - 1, &z);
+    assert_eq!(t.aid().try_enroll(&ID, &t.small(1000, 2)), Err(Ok(AidError::EnrollmentFull)));
+    assert_eq!(t.aid().enroll(&ID, &vec![&t.env, leaf.clone()]), MAX_ENROLLED);
+    assert_eq!(t.aid().try_enroll(&ID, &t.small(1000, 1)), Err(Ok(AidError::EnrollmentFull)));
+    assert_eq!(t.aid().open_campaign(&ID, &AMOUNT, &UNTIL), z[crate::tree::DEPTH as usize]);
+}
+
+#[test]
+fn the_most_expensive_enroll_of_32_fits_the_network_limit() {
+    // O lote de 32 mais caro é o último da árvore (folhas 65.504 a 65.535): 42 hashes,
+    // e a página 255, que já tem 224 compromissos, é regravada com os 32 novos.
+    // Exige menos de 100 milhões de instruções, um quarto do limite da testnet.
+    let t = setup();
+    t.env.cost_estimate().budget().reset_unlimited();
+    let leaf = U256::from_u32(&t.env, 7);
+    let z = uniform_levels(&t.env, &leaf);
+    inject_uniform_tree(&t, MAX_ENROLLED - 32, &z);
     t.env.as_contract(&t.aid, || {
-        let key = crate::DataKey::Tree(ID);
-        let mut tree: crate::tree::Tree = t.env.storage().persistent().get(&key).unwrap();
-        tree.count = MAX_ENROLLED - 1;
-        t.env.storage().persistent().set(&key, &tree);
+        let mut page = Vec::new(&t.env);
+        for _ in 0..PAGE_SIZE - 32 {
+            page.push_back(leaf.clone());
+        }
+        let last_page = MAX_ENROLLED / PAGE_SIZE - 1;
+        t.env.storage().persistent().set(&crate::DataKey::Page(ID, last_page), &page);
     });
-    assert_eq!(t.aid().try_enroll(&ID, &t.small(1, 2)), Err(Ok(AidError::EnrollmentFull)));
-    assert_eq!(t.aid().enroll(&ID, &t.small(1, 1)), MAX_ENROLLED);
-    assert_eq!(t.aid().try_enroll(&ID, &t.small(2, 1)), Err(Ok(AidError::EnrollmentFull)));
+    t.env.cost_estimate().budget().reset_default();
+    assert_eq!(t.aid().enroll(&ID, &t.small(1000, 32)), MAX_ENROLLED);
+    let cpu = t.env.cost_estimate().budget().cpu_instruction_cost();
+    std::println!("enroll do último lote de 32: {cpu} instruções");
+    assert!(cpu < 100_000_000, "{cpu}");
 }
 
 #[test]

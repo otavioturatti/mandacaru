@@ -16,7 +16,7 @@ Medições feitas em 5/12/2026 (v1) e 7/12/2026 (v2), numa VM Ubuntu 24.04 x86_6
 | `soroban-sdk` / `soroban-token-sdk` | 27.0.6 |
 | `soroban-poseidon` (na v1, só para gerar os vetores de teste; na v2, também dentro do contrato aid, com a feature `hazmat-crypto` do `soroban-sdk`) | 27.0.0 |
 
-Saídas do `ctg doctor`: [`doctor-first.txt`](doctor-first.txt) (primeira execução, antes de existir projeto) e [`doctor-last.txt`](doctor-last.txt) (no fim, com o projeto implantado).
+Saídas do `ctg doctor`: [`doctor-first.txt`](doctor-first.txt) (primeira execução, antes de existir projeto) e [`doctor-last.txt`](doctor-last.txt) (a última, com os contratos da v2 implantados; a da v1 fica no histórico do git, na tag `v1-testnet`).
 
 ## Tempo até o primeiro deploy
 
@@ -53,7 +53,7 @@ Lido da própria transação na testnet por `npm run tx:costs` ([`evidencias/v2/
 | `claim` com prova forjada (FAILED) | 58.070.402 (14,5%) | 26.678 stroops (0,0027 XLM) | [`cb090fa7...`](https://stellar.expert/explorer/testnet/tx/cb090fa73b5896e2d7a87b1b223d7cba57b1e41f60e4099d2c8fc8fe6ecfddbe) |
 | `reclaim` (devolve a sobra) | | 8.189 stroops | [`25dc686e...`](https://stellar.expert/explorer/testnet/tx/25dc686e5d0a4b924f367fea8149373175b3e03727c93c35c7190dbbcde20165) |
 
-O `claim` da v2 custa praticamente o mesmo que o da v1 (58.052.908 instruções declaradas): as checagens novas (prazo, vagas e saldo) são leituras do mesmo registro da campanha. O custo novo está no cadastro, que agora calcula a árvore: o `orgao:setup` cadastra em lotes de 32, com folga grande para o limite (o teste `enroll_of_32_families_fits_the_network_limit` exige menos de 60 milhões de instruções). Uma lista cheia, de 65.536 famílias, levaria 2.048 transações de `enroll`; o custo do saque e da abertura não cresce com a lista.
+O `claim` da v2 custa praticamente o mesmo que o da v1 (58.052.908 instruções declaradas): as checagens novas (prazo, vagas e saldo) são leituras do mesmo registro da campanha. O custo novo está no cadastro, que agora calcula a árvore: o `orgao:setup` cadastra em lotes de 32, com folga grande para o limite (o teste `enroll_of_32_families_fits_the_network_limit` exige menos de 60 milhões de instruções no primeiro lote; o último lote da árvore, o mais caro, gasta 45,7 milhões no teste, contra 34,3 milhões do primeiro, e `the_most_expensive_enroll_of_32_fits_the_network_limit` exige menos de 100 milhões). Uma lista cheia, de 65.536 famílias, levaria 2.048 transações de `enroll`; o custo do saque e da abertura não cresce com a lista.
 
 ### Deploy, TTL e tamanho dos contratos
 
@@ -99,7 +99,7 @@ WASM de release (`wasm32v1-none`) da v1, cujos hashes estão no `history` de `ca
 | `verifier` (com a VK embutida) | 8.175 bytes | `98d624e5...5429` |
 | `aid` | 9.409 bytes | `24ff26fd...2d28` |
 
-Esses bytes são reproduzíveis: num clone limpo, `npx ctg build` (1 min 28 s na VM) gera os três WASM com exatamente esses hashes, e o job `wasm-implantado` do CI faz o mesmo e confere com `npm run check:wasm`, que compara cada arquivo com o hash registrado e com o código que a própria testnet devolve para aquele contractId, e confere que o aid implantado chama esse verifier e esse token (saída em [`evidencias/check-wasm-testnet.log`](evidencias/check-wasm-testnet.log)). Um `cargo build` puro gera bytes diferentes (o `ctg build` passa pelo `stellar contract build`, que pós-processa o WASM), por isso a conferência usa o `ctg build`.
+Esses bytes são reproduzíveis a partir da tag `v1-testnet`: num clone limpo dela, `npx ctg build` (1 min 28 s na VM) gerava os três WASM com exatamente esses hashes, conferidos por `npm run check:wasm`, que compara cada arquivo com o hash registrado e com o código que a própria testnet devolve para aquele contractId, e confere que o aid implantado chama esse verifier e esse token (saída em [`evidencias/check-wasm-testnet.log`](evidencias/check-wasm-testnet.log)). Hoje o job `wasm-implantado` do CI faz a mesma conferência com os WASM da v2. Um `cargo build` puro gera bytes diferentes (o `ctg build` passa pelo `stellar contract build`, que pós-processa o WASM), por isso a conferência usa o `ctg build`.
 
 `ctg inspect <contrato> --network testnet` confirma, para os três, que o WASM local é o registrado no artefato e que o contrato responde na rede ([`evidencias/inspect-testnet.log`](evidencias/inspect-testnet.log)).
 

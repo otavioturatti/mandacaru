@@ -48,14 +48,14 @@ O `orgao:setup` confere que a raiz que o contrato devolveu é a da árvore que a
 
 ### Saques válidos
 
-| | `npm run demo` | só com `ctg invoke` |
-|---|---|---|
-| Transação | [`4e5154c7...`](https://stellar.expert/explorer/testnet/tx/4e5154c70a8300c1b78b1bc60bc1d87138492e84575f1ad7561c4f9369e633c5) | [`ed6a1a8e...`](https://stellar.expert/explorer/testnet/tx/ed6a1a8e781c354a32418ae878e5070e3675ff5747f808267abe9a4fe4ff0ff8) |
-| Família (só sabemos porque a demo gerou os segredos de todas; a transação não revela) | 20 | 50 |
-| Enviada por | relayer `GACXQ3XB...V2TH` | relayer `GACXQ3XB...V2TH` |
-| Destinatário (carteira criada na hora, sem conta prévia na rede) | `GCEC6RC6AM4M64VMUG4UBEC4PGJDLESG3XODFARGBY5AK2UWUTIG3RX6` | `GDEKRCIQEBWAUBYWJUWHLJE6ELZVMDYEQAIS7SNQR3SX6YHMLPE3ZAJL` |
-| Valor | 500 BRLt | 500 BRLt |
-| Saída | [`evidencias/v2/demo-testnet.log`](evidencias/v2/demo-testnet.log) | [`evidencias/v2/saque-ctg-cli-testnet.log`](evidencias/v2/saque-ctg-cli-testnet.log) |
+| | `npm run demo` | só com `ctg invoke` | `npm run demo` gravado para o vídeo |
+|---|---|---|---|
+| Transação | [`4e5154c7...`](https://stellar.expert/explorer/testnet/tx/4e5154c70a8300c1b78b1bc60bc1d87138492e84575f1ad7561c4f9369e633c5) | [`ed6a1a8e...`](https://stellar.expert/explorer/testnet/tx/ed6a1a8e781c354a32418ae878e5070e3675ff5747f808267abe9a4fe4ff0ff8) | [`53b762e7...`](https://stellar.expert/explorer/testnet/tx/53b762e72368733e2de9d2c5164ee97b017850f49343787ae3b73158d06c2c9c) |
+| Família (só sabemos porque a demo gerou os segredos de todas; a transação não revela) | 20 | 50 | 21 |
+| Enviada por | relayer `GACXQ3XB...V2TH` | relayer `GACXQ3XB...V2TH` | relayer `GACXQ3XB...V2TH` |
+| Destinatário (carteira criada na hora, sem conta prévia na rede) | `GCEC6RC6AM4M64VMUG4UBEC4PGJDLESG3XODFARGBY5AK2UWUTIG3RX6` | `GDEKRCIQEBWAUBYWJUWHLJE6ELZVMDYEQAIS7SNQR3SX6YHMLPE3ZAJL` | `GAHGAPMRQWHBVBFXHOJUK7TV2FIKWDQKVZOMQW226GASYICQ547YVFJH` |
+| Valor | 500 BRLt | 500 BRLt | 500 BRLt |
+| Saída | [`evidencias/v2/demo-testnet.log`](evidencias/v2/demo-testnet.log) | [`evidencias/v2/saque-ctg-cli-testnet.log`](evidencias/v2/saque-ctg-cli-testnet.log) | [`evidencias/v2/demo-video-testnet.log`](evidencias/v2/demo-video-testnet.log) |
 
 No saque pela CLI, o envio é só `ctg invoke aid.claim`, entre leituras `ctg read --expect` que provam o efeito: antes, campanha com 1 saque, nullifier livre, carteira com saldo 0; depois, 2 saques, nullifier gasto, carteira com 500 BRLt.
 
@@ -77,6 +77,7 @@ Prova forjada bem formada, enviada sem simulação: a rede aceita a transação,
 | Transação | Origem |
 |---|---|
 | [`cb090fa7...`](https://stellar.expert/explorer/testnet/tx/cb090fa73b5896e2d7a87b1b223d7cba57b1e41f60e4099d2c8fc8fe6ecfddbe) | `npm run demo`, passo 3 |
+| [`4ad844a8...`](https://stellar.expert/explorer/testnet/tx/4ad844a8566ae2def250eb1430ee1e7b7c87e049c3adc7b7b94df3b8bceacfd4) | `npm run demo` gravado para o vídeo, passo 3 |
 | [`f5c95bda...`](https://stellar.expert/explorer/testnet/tx/f5c95bdaa22ce315f82a2accba363b42d221d61f1e0ab5970c8959e5370e8c60) | `npm run attack:failed-tx` (nos eventos de diagnóstico: contrato #8) |
 
 ### Campanha 2: prazo, doação e devolução da sobra
@@ -117,9 +118,9 @@ Implantados pelo `npx ctg deploy --network testnet --source orgao` (grafo comple
 
 Identidades: órgão `GDRZLSS7PIF2GYWJOFETXZIG2BFCBATNDP3SNHV3OBFOT63U2FQS6HOG` (admin dos três contratos), relayer `GACXQ3XBYRQGUHQ5F54UC4SUA62FRZHFQ27R5SP7WW3QBCJJJIAMV2TH`.
 
-`npm run check:wasm` confere que o código que a testnet executa para cada um desses IDs é, byte a byte, o WASM compilado deste repositório, e que o aid tem gravados exatamente esse verifier e esse token ([`evidencias/check-wasm-testnet.log`](evidencias/check-wasm-testnet.log)).
+Em 5/12, na tag `v1-testnet`, o `npm run check:wasm` conferiu que o código que a testnet executa para cada um desses IDs era, byte a byte, o WASM compilado do repositório, e que o aid tinha gravados exatamente esse verifier e esse token ([`evidencias/check-wasm-testnet.log`](evidencias/check-wasm-testnet.log)).
 
-No stellar.expert os três contratos aparecem como "unverified": o explorador não recompila o código. A conferência equivalente é o `npm run check:wasm`, que compara o WASM compilado deste repositório com o que a testnet executa ([`evidencias/check-wasm-testnet.log`](evidencias/check-wasm-testnet.log)).
+No stellar.expert os três contratos aparecem como "unverified": o explorador não recompila o código. A conferência equivalente foi o `npm run check:wasm` da tag `v1-testnet`, que comparou o WASM compilado com o que a testnet executa ([`evidencias/check-wasm-testnet.log`](evidencias/check-wasm-testnet.log)).
 
 #### Validade das entradas (TTL)
 

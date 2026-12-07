@@ -1,10 +1,10 @@
 # Caatinga friction log
 
-Duas partes: o que vivemos usando o Caatinga 3.14.1 (com horário e tempo perdido, anotado na hora na v1; na v2, de 7/12, estimado no fim do dia) e o que lemos no tracker do projeto sem ter esbarrado nós mesmos. Também registramos o que funcionou de primeira e os erros que foram nossos, para o retrato ficar honesto. No total, cerca de 90 minutos perdidos, 16 deles por erros nossos.
+Duas partes: o que vivemos usando o Caatinga 3.14.1 (com horário e tempo perdido, anotado na hora na v1; na v2, de 7/12, estimado logo depois do ensaio, ao escrever estes documentos) e o que lemos no tracker do projeto sem ter esbarrado nós mesmos. Também registramos o que funcionou de primeira e os erros que foram nossos, para o retrato ficar honesto. No total, cerca de 90 minutos perdidos, 16 deles por erros nossos.
 
 ## Top 5 for Caatinga maintainers (added 2026-12-05, afternoon)
 
-Written in English for the maintainers; every item below is detailed, with time and evidence, in the Portuguese tables that follow.
+Written in English for the maintainers; every item below is detailed, with time and evidence, in the Portuguese tables that follow (the `--input` point of item 5 is in `docs/METRICS.md`, under "Comandos do Caatinga usados").
 
 | # | Severity | What happens (one-line repro) | Proposal |
 |---|---|---|---|
@@ -14,7 +14,7 @@ Written in English for the maintainers; every item below is detailed, with time 
 | 4 | Medium | The ZK docs do not say which files of `.artifacts/zk/<circuit>/` to commit, while every `ctg zk build` runs a fresh dev setup and changes the keys and `vk.rs` (said only in the "Re-prove" note of `docs/zk.md`). A fresh clone cannot prove against the deployed VK without the exact zkey and wasm. | A "commit these files" list in `docs/zk.md` and in the `ctg zk init` output. |
 | 5 | Medium | `ctg zk prove` has no `--input`: it reads `circuits/<circuit>/input.json`, which puts a user's private witness inputs inside the repository tree; and `ctg zk invoke` only simulates, without saying so in its output. | `ctg zk prove --input <path>`; print "simulated, no transaction sent" in `ctg zk invoke`. |
 
-Added 2026-12-07 (version 2): the ZK verifier scaffold ships with `admin` and `upgrade`, and `ctg deploy` makes the deployer its admin. For a ZK app that means the deployer can swap in a verifier that accepts any proof, a trust assumption the docs do not mention. We removed both to make our verifier immutable (about ten lines of the scaffold, plus its tests and our config). Proposal: an immutable verifier option in `ctg zk init`, or one line in `docs/zk.md` on what `upgrade` lets the admin do. On the positive side, `ctg deploy --force` deployed a fresh graph next to the old one and kept the old addresses in the artifact `history`, which is exactly what a versioned demo needs.
+Added 2026-12-07 (version 2): the ZK verifier scaffold ships with `admin` and `upgrade`, and `ctg deploy` makes the deployer its admin. For a ZK app that means the deployer can swap in a verifier that accepts any proof, a trust assumption the docs do not mention. We removed both to make our verifier immutable (about thirty lines of the scaffold's `lib.rs`, plus its tests and our config). Proposal: an immutable verifier option in `ctg zk init`, or one line in `docs/zk.md` on what `upgrade` lets the admin do. On the positive side, `ctg deploy --force` deployed a fresh graph next to the old one and kept the old addresses in the artifact `history`, which is exactly what a versioned demo needs.
 
 ## Vivido por nós
 

@@ -12,7 +12,7 @@ import { intFlag } from "../lib/args.ts";
 import { commitmentsOf } from "../lib/commitments.ts";
 import { hasFamilies, loadFamilies, newFamily, saveFamilies, type Family } from "../lib/family.ts";
 import { recipientHashOf, scopeOf } from "../lib/field.ts";
-import { missingFunds } from "../lib/funding.ts";
+import { campaignState, missingFunds } from "../lib/funding.ts";
 import {
   brl,
   clientFor,
@@ -126,6 +126,6 @@ if (missing > 0n) {
 
 console.log(
   `\nCampanha ${CAMPAIGN}: ${s.enrolled} famílias, ${brl(s.amount)} cada, ${s.claimed} saques, ` +
-    `${brl(s.paid)} pagos, saldo ${brl(s.balance)}, ${s.open ? "aberta" : "fechada"}, ` +
+    `${brl(s.paid)} pagos, saldo ${brl(s.balance)}, ${campaignState(s, now())}, ` +
     `saque até ${new Date(Number(s.claim_until) * 1000).toISOString()}`,
 );

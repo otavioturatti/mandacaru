@@ -1,0 +1,19 @@
+# 2026-12-07T12:23:28Z, commit 97948be, ctg 3.14.1
+$ npx ctg deploy --network testnet --source orgao --force
+ℹ Network: testnet (flag)
+✔ Deploy complete
+
+ℹ [deployed] token
+ℹ   Contract ID: CCAWBZVFFRW7GKTHMCDXS7JZQSN3TUC55UNYNOJEPJ2JTQDZW6YUL4XA
+ℹ [deployed] verifier
+ℹ   Contract ID: CCO2HGKZ3VANRGX3JA45XFUPDBBSHBR4BURZCBIGMA7OP3SGAKD6M6FB
+ℹ [deployed] aid
+ℹ   Contract ID: CCRAI5HHNRTMWBTL4WZIXAO7LAWXITYBCIBFAPUNJVNCEC47SIANDT6J
+ℹ Artifacts updated: caatinga.artifacts.json
+
+✔ Wire complete
+ℹ   token.symbol
+ℹ   aid.admin
+
+ℹ Bindings skipped (no frontend configured).
+# duração medida no terminal: 28 s

@@ -1,0 +1,9 @@
+# 2026-12-07T12:27:26Z, commit 97948be, ctg 3.14.1
+$ npx ctg build && npm run check:wasm
+✓ token     00d3a917dce5a45fbffcea32d581c705823faeca1d74af337da10754853e87d9  igual ao código on-chain  (CCAWBZVFFRW7GKTHMCDXS7JZQSN3TUC55UNYNOJEPJ2JTQDZW6YUL4XA)
+✓ verifier  a59e79d1aa7ca69a2b1ed4ec3c16d6f053e061dcc33a94bea6f6ad7fc971416a  igual ao código on-chain  (CCO2HGKZ3VANRGX3JA45XFUPDBBSHBR4BURZCBIGMA7OP3SGAKD6M6FB)
+✓ aid       0ea4cb975abcc06a5fe7ae9ad03a87062aad46ed01809fda96d45a169cb7b725  igual ao código on-chain  (CCRAI5HHNRTMWBTL4WZIXAO7LAWXITYBCIBFAPUNJVNCEC47SIANDT6J)
+✓ aid chama Verifier CCO2HGKZ3VANRGX3JA45XFUPDBBSHBR4BURZCBIGMA7OP3SGAKD6M6FB  o registrado
+✓ aid chama Token    CCAWBZVFFRW7GKTHMCDXS7JZQSN3TUC55UNYNOJEPJ2JTQDZW6YUL4XA  o registrado
+✓ Os 3 contratos compilados são, byte a byte, os que a testnet executa, e o aid chama o verifier e o token conferidos.
+# exit 0

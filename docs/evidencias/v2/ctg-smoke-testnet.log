@@ -1,0 +1,11 @@
+# ctg smoke com prova ZK contra o verifier v2 implantado
+# 2026-12-07T12:27:30Z, commit 97948be, ctg 3.14.1
+$ npx ctg smoke --network testnet --source relayer
+ℹ Network: testnet (flag)
+✔ token.symbol
+✔ token.decimals
+✔ aid.admin
+✔ verifier.verify_proof_embedded
+✔ verifier.verify_proof_embedded
+✔ Smoke passed (5 reads)
+# exit 0

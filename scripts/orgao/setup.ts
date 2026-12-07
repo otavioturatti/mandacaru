@@ -117,7 +117,7 @@ if (missing > 0n) {
   const have = await read<bigint>(token, "balance", { id: orgao.publicKey() });
   if (have < missing) {
     const { hash } = await invoke(token, "mint", { to: orgao.publicKey(), amount: missing - have });
-    console.log(`✓ órgão emitiu ${brl(missing - have)} de BRLt de teste para si  ${txLink(hash)}`);
+    console.log(`✓ órgão emitiu ${brl(missing - have)} de teste para si  ${txLink(hash)}`);
   }
   const { hash } = await invoke(aid, "fund", { campaign_id: CAMPAIGN, from: orgao.publicKey(), amount: missing });
   console.log(`✓ órgão doou ${brl(missing)} para a campanha ${CAMPAIGN}  ${txLink(hash)}`);

@@ -1,0 +1,21 @@
+# Saque válido feito só com a CLI do Caatinga (ctg invoke entre ctg read --expect)
+# 2026-12-07T12:25:59Z, commit 97948be, ctg 3.14.1
+# Pacote: família 50 da lista, carteira nova gerada por npm run familia:prove -- --family 50
+$ npm run relayer:submit:ctg -- .secrets/claims/campanha-1-00bd9c6c69ca.json
+Antes
+  ✓ ctg read aid.stats --expect {"matcher":"contains","value":"\"claimed\":1,"}: campanha 1 com 1 saques
+  ✓ ctg read aid.is_spent --expect false: nullifier livre
+  ✓ ctg read token.balance --expect "0": carteira GDEKRCIQ... com saldo 0
+
+ctg invoke aid.claim, enviado e pago pelo relayer GACXQ3XB...
+  ✓ Invoke complete
+  ✓ transação ed6a1a8e781c354a32418ae878e5070e3675ff5747f808267abe9a4fe4ff0ff8 (2026-12-07T12:26:09Z, bem-sucedida)
+    https://stellar.expert/explorer/testnet/tx/ed6a1a8e781c354a32418ae878e5070e3675ff5747f808267abe9a4fe4ff0ff8
+
+Depois
+  ✓ ctg read aid.stats --expect {"matcher":"contains","value":"\"claimed\":2,"}: campanha 1 com 2 saques
+  ✓ ctg read aid.is_spent --expect true: nullifier gasto
+  ✓ ctg read token.balance --expect "5000000000": carteira recebeu 5000000000 (o valor da campanha)
+
+✓ Saque enviado só com o ctg invoke, sem assinatura da família.
+# exit 0

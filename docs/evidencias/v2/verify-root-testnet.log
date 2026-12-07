@@ -1,0 +1,10 @@
+# 2026-12-07T12:27:35Z, commit 97948be
+$ npm run verify-root
+Contrato aid CCRAI5HHNRTMWBTL4WZIXAO7LAWXITYBCIBFAPUNJVNCEC47SIANDT6J, campanha 1
+Compromissos publicados: 64, distintos: 64 (a campanha registra 64)
+Raiz on-chain:    13007c99c10b7e960fd409c89dd721daaf0cb288f69504e6cd49d99db368b1ce
+Raiz recalculada: 13007c99c10b7e960fd409c89dd721daaf0cb288f69504e6cd49d99db368b1ce
+Saques: 2 de 64, 1.000,00 BRLt pagos, saldo da campanha 31.000,00 BRLt
+Saque até 2027-02-05T12:24:16.000Z, aberta
+✓ A raiz é a dos compromissos publicados, sem repetidos, e saques e total pago batem com os cadastros
+# exit 0

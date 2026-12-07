@@ -1,0 +1,106 @@
+# Ensaio de prazo, doação e devolução da sobra: campanha 2, 4 famílias, prazo de 8 minutos
+# 2026-12-07T12:28:13Z, commit 97948be
+
+$ npm run -s orgao:setup -- --campaign 2 --families 4 --minutes 8
+Órgão GDRZLSS7PIF2GYWJOFETXZIG2BFCBATNDP3SNHV3OBFOT63U2FQS6HOG
+Contrato aid CCRAI5HHNRTMWBTL4WZIXAO7LAWXITYBCIBFAPUNJVNCEC47SIANDT6J
+Campanha 2
+
+✓ scope_of e recipient_hash_of on-chain batem com os scripts
+✓ 4 famílias geradas (segredos em .secrets/families-campaign-2.json)
+✓ enroll: 4 famílias cadastradas  https://stellar.expert/explorer/testnet/tx/e51d8b627a12e4b55bab95bfe972a78049a18780210fd0493f8633d62eb57b08
+✓ campanha aberta; raiz calculada pelo contrato 1d2f67e138ab6ea0..., igual à da árvore das famílias
+  https://stellar.expert/explorer/testnet/tx/b9fdf5d8e04754be1ce3b6a4b9f11cdc2aa00be12f80e0859da5bddbb94a9c2b
+✓ órgão emitiu 2.000,00 BRLt de teste para si  https://stellar.expert/explorer/testnet/tx/6fb5e35cf9b0b8d0cd852e3649c4cb98230bbeedc507afa92d725a2603a99abf
+✓ órgão doou 2.000,00 BRLt para a campanha 2  https://stellar.expert/explorer/testnet/tx/9f3a878a83c2e1cbd551de18113586b6b67ff0681163bcb244ed5009857670f1
+
+Campanha 2: 4 famílias, 500,00 BRLt cada, 0 saques, 0,00 BRLt pagos, saldo 2.000,00 BRLt, aberta, saque até 2026-12-07T12:36:19.000Z
+# exit 0 (2026-12-07T12:28:35Z)
+
+$ npm run -s doar -- --campaign 2 --amount 300
+  BRLt de teste para o doador GBPKQNU7VH76263LNJVAD2WB6NMY2G3BJNMRTMD2222FHM7S3QR3OGAT  https://stellar.expert/explorer/testnet/tx/dc71395943718b01ab2241f116022aa6b185a011febb56cb78988a5dab74e2a9
+✓ 300,00 BRLt doados para a campanha 2; saldo dela agora 2.300,00 BRLt  https://stellar.expert/explorer/testnet/tx/f8c675686b3d8968343de71a5f18c748d77c6038b327d2a056c8e53ab4299001
+# exit 0 (2026-12-07T12:28:46Z)
+
+# pacote da família 1 gerado por npm run familia:prove -- --campaign 2 --family 1
+$ npm run -s relayer:submit -- .secrets/claims/campanha-2-6fdb4a7ce0be.json
+✓ Saque confirmado  https://stellar.expert/explorer/testnet/tx/8092d802e861aef59eabc84c0a9bd4aee8127c2e37ecec9ac704eba521b25339
+  enviado pelo relayer GACXQ3XBYRQGUHQ5F54UC4SUA62FRZHFQ27R5SP7WW3QBCJJJIAMV2TH
+  GDKANK7TQGIJTLBTWDXIRE3SNTSZP3RVCTZVWAHTL27QJOQKVZ4MV575 recebeu 500,00 BRLt (saldo 500,00 BRLt)
+  nullifier gasto: true
+# exit 0 (2026-12-07T12:28:56Z)
+
+# Antes do prazo, o órgão não consegue pegar a sobra (fechar a campanha não muda isso; ver o teste reclaim_only_after_the_deadline_and_only_the_leftover):
+$ npm run -s orgao:reclaim -- --campaign 2
+Campanha 2: saldo 1.800,00 BRLt, 1 de 4 sacaram, saque até 2026-12-07T12:36:19.000Z
+✗ Recusado pelo contrato: ClaimWindowOpen (#18). Nada foi transferido.
+# exit 2 (2026-12-07T12:28:57Z)
+
+# Ainda antes do prazo: a família 2 saca e um doador põe mais 100,00 BRLt. (O roteiro deste ensaio não conseguiu
+# ler o prazo e seguiu sem esperar; por isso estes passos rodaram antes do prazo, como mostram os horários.
+# A parte depois do prazo foi rodada em seguida e está no fim deste arquivo.)
+$ npm run -s relayer:submit -- .secrets/claims/campanha-2-5b07e4e025d6.json
+✓ Saque confirmado  https://stellar.expert/explorer/testnet/tx/9d34577017bae712855b060a39312a8b18219a83bd5c5d019ac270fc5efd7e5b
+  enviado pelo relayer GACXQ3XBYRQGUHQ5F54UC4SUA62FRZHFQ27R5SP7WW3QBCJJJIAMV2TH
+  GBLRVCFYJT6KIJETMKNZ2FI37YOELVENVBO4FPHSSCV3ALM76LVNKDSI recebeu 500,00 BRLt (saldo 500,00 BRLt)
+  nullifier gasto: true
+# exit 0 (2026-12-07T12:29:13Z)
+
+$ npm run -s doar -- --campaign 2 --amount 100
+  BRLt de teste para o doador GBPKQNU7VH76263LNJVAD2WB6NMY2G3BJNMRTMD2222FHM7S3QR3OGAT  https://stellar.expert/explorer/testnet/tx/104209fd3bffe9757c8d0e56060664fead2f9e79cde824c24a8e11a29baf2381
+✓ 100,00 BRLt doados para a campanha 2; saldo dela agora 1.400,00 BRLt  https://stellar.expert/explorer/testnet/tx/07ce1cf1f4c367f3357ae89212584aadba2a375ef32b2250fc9fe3d91d4dad12
+# exit 0 (2026-12-07T12:29:26Z)
+
+# A devolução continua recusada enquanto o prazo não vence:
+$ npm run -s orgao:reclaim -- --campaign 2
+Campanha 2: saldo 1.400,00 BRLt, 2 de 4 sacaram, saque até 2026-12-07T12:36:19.000Z
+✗ Recusado pelo contrato: ClaimWindowOpen (#18). Nada foi transferido.
+# exit 2 (2026-12-07T12:29:28Z)
+
+$ npm run -s orgao:reclaim -- --campaign 2
+Campanha 2: saldo 1.400,00 BRLt, 2 de 4 sacaram, saque até 2026-12-07T12:36:19.000Z
+✗ Recusado pelo contrato: ClaimWindowOpen (#18). Nada foi transferido.
+# exit 2 (2026-12-07T12:29:30Z)
+
+$ npm run -s verify-root -- --campaign 2
+Contrato aid CCRAI5HHNRTMWBTL4WZIXAO7LAWXITYBCIBFAPUNJVNCEC47SIANDT6J, campanha 2
+Compromissos publicados: 4, distintos: 4 (a campanha registra 4)
+Raiz on-chain:    1d2f67e138ab6ea05f105bcc3e6388f959a8e898bd170f71b322e72e3e99259c
+Raiz recalculada: 1d2f67e138ab6ea05f105bcc3e6388f959a8e898bd170f71b322e72e3e99259c
+Saques: 2 de 4, 1.000,00 BRLt pagos, saldo da campanha 1.400,00 BRLt
+Saque até 2026-12-07T12:36:19.000Z, aberta
+✓ A raiz é a dos compromissos publicados, sem repetidos, e saques e total pago batem com os cadastros
+# exit 0 (2026-12-07T12:29:32Z)
+
+# Depois do prazo (2026-12-07T12:37:07Z; o prazo era 12:36:19Z). Pacote da família 3 gerado agora por
+# npm run familia:prove -- --campaign 2 --family 3. O saque e uma doação nova são recusados:
+$ npm run -s relayer:submit -- .secrets/claims/campanha-2-3510666fe75f.json
+✗ Recusado pelo contrato: ClaimWindowOver (#15). Nada foi pago.
+# exit 2 (2026-12-07T12:37:09Z)
+
+$ npm run -s doar -- --campaign 2 --amount 100
+  BRLt de teste para o doador GBPKQNU7VH76263LNJVAD2WB6NMY2G3BJNMRTMD2222FHM7S3QR3OGAT  https://stellar.expert/explorer/testnet/tx/60f48e7164546916af571b3d10085ffc3ede3a3e2c00dad1d1b82ec0f2f1e871
+✗ Recusado pelo contrato: ClaimWindowOver (#15). Nada foi transferido.
+# exit 2 (2026-12-07T12:37:16Z)
+
+# A sobra volta ao órgão, uma vez só:
+$ npm run -s orgao:reclaim -- --campaign 2
+Campanha 2: saldo 1.400,00 BRLt, 2 de 4 sacaram, saque até 2026-12-07T12:36:19.000Z
+✓ 1.400,00 BRLt devolvidos ao órgão  https://stellar.expert/explorer/testnet/tx/25dc686e5d0a4b924f367fea8149373175b3e03727c93c35c7190dbbcde20165
+# exit 0 (2026-12-07T12:37:21Z)
+
+$ npm run -s orgao:reclaim -- --campaign 2
+Campanha 2: saldo 0,00 BRLt, 2 de 4 sacaram, saque até 2026-12-07T12:36:19.000Z
+✓ 0,00 BRLt devolvidos ao órgão  https://stellar.expert/explorer/testnet/tx/3a89ddcc9036b73e37b1fcfa2dcba2e168edd3fdab2f6eaacc53193ddd606aba
+# exit 0 (2026-12-07T12:37:25Z)
+
+$ npm run -s verify-root -- --campaign 2
+Contrato aid CCRAI5HHNRTMWBTL4WZIXAO7LAWXITYBCIBFAPUNJVNCEC47SIANDT6J, campanha 2
+Compromissos publicados: 4, distintos: 4 (a campanha registra 4)
+Raiz on-chain:    1d2f67e138ab6ea05f105bcc3e6388f959a8e898bd170f71b322e72e3e99259c
+Raiz recalculada: 1d2f67e138ab6ea05f105bcc3e6388f959a8e898bd170f71b322e72e3e99259c
+Saques: 2 de 4, 1.000,00 BRLt pagos, saldo da campanha 0,00 BRLt
+Saque até 2026-12-07T12:36:19.000Z, aberta
+✓ A raiz é a dos compromissos publicados, sem repetidos, e saques e total pago batem com os cadastros
+# exit 0 (2026-12-07T12:37:27Z)
+

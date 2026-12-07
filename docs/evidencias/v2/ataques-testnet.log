@@ -1,0 +1,38 @@
+# 2026-12-07T12:25:10Z, commit 97948be
+$ npm run attack:tampered
+controle: o pacote original seria aceito
+antes:  nullifier gasto: false, saldo de GCXX4JYE...: 0,00 BRLt
+✓ prova forjada: recusado pelo contrato com InvalidProof
+depois: nullifier gasto: false, saldo de GCXX4JYE...: 0,00 BRLt
+# exit 0
+
+$ npm run attack:swap-recipient
+controle: o pacote para GCW2XGIB... seria aceito
+ladrão troca o destinatário por GDHPFPKT...
+antes:  nullifier gasto: false, saldo de GDHPFPKT...: 0,00 BRLt
+✓ destinatário trocado: recusado pelo contrato com InvalidProof
+depois: nullifier gasto: false, saldo de GDHPFPKT...: 0,00 BRLt
+# exit 0
+
+$ npm run attack:replay
+antes:  nullifier gasto: true, saldo de GCEC6RC6...: 500,00 BRLt
+✓ saque repetido: recusado pelo contrato com AlreadyClaimed
+depois: nullifier gasto: true, saldo de GCEC6RC6...: 500,00 BRLt
+# exit 0
+
+$ npm run attack:alias
+nullifier gasto 4b58a4bcf513..., tentando com + R
+antes:  nullifier gasto: true, saldo de GCEC6RC6...: 500,00 BRLt
+✓ nullifier com alias (n + R): recusado pelo contrato com NonCanonicalNullifier
+depois: nullifier gasto: true, saldo de GCEC6RC6...: 500,00 BRLt
+# exit 0
+
+$ npm run attack:failed-tx
+antes:  nullifier gasto: false, saldo de GCH2LBCS...: 0,00 BRLt
+status no ledger: FAILED  https://stellar.expert/explorer/testnet/tx/f5c95bdaa22ce315f82a2accba363b42d221d61f1e0ab5970c8959e5370e8c60
+resultado da operação: invokeHostFunctionTrapped
+erros nos eventos de diagnóstico: contrato #8
+depois: nullifier gasto: false, saldo de GCH2LBCS...: 0,00 BRLt
+✓ transação FAILED no ledger com InvalidProof (#8), nada pago, e a família continua podendo sacar
+# exit 0
+

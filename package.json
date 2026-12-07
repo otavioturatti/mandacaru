@@ -20,6 +20,7 @@
     "orgao:extend": "tsx scripts/orgao/extend.ts",
     "orgao:reclaim": "tsx scripts/orgao/reclaim.ts",
     "doar": "tsx scripts/doar.ts",
+    "tx:costs": "tsx scripts/tx-costs.ts",
     "verify-root": "tsx scripts/verify-root.ts",
     "familia:prove": "tsx scripts/familia/prove.ts",
     "relayer:submit": "tsx scripts/relayer/submit.ts",

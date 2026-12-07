@@ -1,0 +1,16 @@
+# 2026-12-07T12:24:01Z, commit 97948be
+$ npm run orgao:setup
+Órgão GDRZLSS7PIF2GYWJOFETXZIG2BFCBATNDP3SNHV3OBFOT63U2FQS6HOG
+Contrato aid CCRAI5HHNRTMWBTL4WZIXAO7LAWXITYBCIBFAPUNJVNCEC47SIANDT6J
+Campanha 1
+
+✓ scope_of e recipient_hash_of on-chain batem com os scripts
+✓ 64 famílias geradas (segredos em .secrets/families-campaign-1.json)
+✓ enroll: 32 famílias cadastradas  https://stellar.expert/explorer/testnet/tx/5e4c8765f63d2fc72d3d8dd88a9eec405d57dce72ecdcffded205545c605094e
+✓ enroll: 64 famílias cadastradas  https://stellar.expert/explorer/testnet/tx/fcecd8eb80e35ec0e74626c4bb6a24f9010406d55ae5d99340c7a30de98fa71c
+✓ campanha aberta; raiz calculada pelo contrato 13007c99c10b7e96..., igual à da árvore das famílias
+  https://stellar.expert/explorer/testnet/tx/512736b6c08f96dfb2b82bfe81f6819b2bd8e6fe747e2bcc5979c5425c070cce
+✓ órgão emitiu 32.000,00 BRLt de BRLt de teste para si  https://stellar.expert/explorer/testnet/tx/5ac036261c9d4ec7e7ffa132791ef020a094fdf97f1234111139366caa562421
+✓ órgão doou 32.000,00 BRLt para a campanha 1  https://stellar.expert/explorer/testnet/tx/ea540a5fd711f239c15f45e05d07c9ba9e7ce36490f8c28ddb93259370971719
+
+Campanha 1: 64 famílias, 500,00 BRLt cada, 0 saques, 0,00 BRLt pagos, saldo 32.000,00 BRLt, aberta, saque até 2027-02-05T12:24:16.000Z

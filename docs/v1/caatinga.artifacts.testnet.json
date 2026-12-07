@@ -1,0 +1,80 @@
+{
+  "project": "mandacaru",
+  "networks": {
+    "testnet": {
+      "contracts": {
+        "token": {
+          "contractId": "CAN5WIAWCNRDEWHGIYPDM7TU66NA4XFPE3EL5J3PEYS5TNOFAPRWGLLC",
+          "wasmHash": "00d3a917dce5a45fbffcea32d581c705823faeca1d74af337da10754853e87d9",
+          "deployedAt": "2026-12-05T07:40:34.003Z",
+          "sourcePath": "./contracts/token",
+          "wasmPath": "./contracts/token/target/wasm32v1-none/release/token.wasm",
+          "dependencies": [],
+          "resolvedDeployArgs": {
+            "admin": "GDRZLSS7PIF2GYWJOFETXZIG2BFCBATNDP3SNHV3OBFOT63U2FQS6HOG"
+          },
+          "metadata": {
+            "gitCommit": "7ae54b9257c5469101872d17f064bd4648dabe1e",
+            "rustcVersion": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+            "caatingaVersion": "3.14.1",
+            "network": "testnet",
+            "timestamp": "2026-12-05T07:40:34.000Z",
+            "checksum": "00d3a917dce5a45fbffcea32d581c705823faeca1d74af337da10754853e87d9"
+          }
+        },
+        "verifier": {
+          "contractId": "CBGZS5JAICM5FO3F5K3YZYVX5LIRDEKNXSW2XYW3RQTZ5IKGURG5FHPX",
+          "wasmHash": "98d624e5e19828b5a734b5786c8072e6179576ce698c46bb47716e3d066a5429",
+          "deployedAt": "2026-12-05T07:40:44.764Z",
+          "sourcePath": "./contracts/verifier",
+          "wasmPath": "./contracts/verifier/target/wasm32v1-none/release/verifier.wasm",
+          "dependencies": [],
+          "resolvedDeployArgs": {
+            "admin": "GDRZLSS7PIF2GYWJOFETXZIG2BFCBATNDP3SNHV3OBFOT63U2FQS6HOG"
+          },
+          "metadata": {
+            "gitCommit": "7ae54b9257c5469101872d17f064bd4648dabe1e",
+            "rustcVersion": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+            "caatingaVersion": "3.14.1",
+            "network": "testnet",
+            "timestamp": "2026-12-05T07:40:44.762Z",
+            "checksum": "98d624e5e19828b5a734b5786c8072e6179576ce698c46bb47716e3d066a5429"
+          }
+        },
+        "aid": {
+          "contractId": "CCJXDVSJ3IV2H5JAFEIB3QEPV3NWIDWBP2R5R7FEWXMTOUHKAR7LI4PL",
+          "wasmHash": "24ff26fd6804a9e150e32dd1b51933698cbb3465b8c375247ce31ae5f3142d28",
+          "deployedAt": "2026-12-05T07:40:55.523Z",
+          "sourcePath": "./contracts/aid",
+          "wasmPath": "./contracts/aid/target/wasm32v1-none/release/aid.wasm",
+          "dependencies": [
+            "verifier",
+            "token"
+          ],
+          "resolvedDeployArgs": {
+            "admin": "GDRZLSS7PIF2GYWJOFETXZIG2BFCBATNDP3SNHV3OBFOT63U2FQS6HOG",
+            "verifier": "CBGZS5JAICM5FO3F5K3YZYVX5LIRDEKNXSW2XYW3RQTZ5IKGURG5FHPX",
+            "token": "CAN5WIAWCNRDEWHGIYPDM7TU66NA4XFPE3EL5J3PEYS5TNOFAPRWGLLC"
+          },
+          "metadata": {
+            "gitCommit": "7ae54b9257c5469101872d17f064bd4648dabe1e",
+            "rustcVersion": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+            "caatingaVersion": "3.14.1",
+            "network": "testnet",
+            "timestamp": "2026-12-05T07:40:55.520Z",
+            "checksum": "24ff26fd6804a9e150e32dd1b51933698cbb3465b8c375247ce31ae5f3142d28"
+          }
+        }
+      },
+      "dependencyGraph": {
+        "token": [],
+        "verifier": [],
+        "aid": [
+          "verifier",
+          "token"
+        ]
+      }
+    }
+  },
+  "version": 2
+}

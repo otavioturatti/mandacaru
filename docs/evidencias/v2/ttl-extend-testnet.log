@@ -1,0 +1,26 @@
+# 2026-12-07T12:27:37Z, commit 97948be
+$ npm run orgao:extend
+Ledger atual 6124562. Renovando 9 entradas até o ledger 9234562 (cerca de 180 dias).
+
+  antes  instância token              vive até 6245472 (7.0 dias)
+  antes  código token                 vive até 9198071 (177.9 dias)
+  antes  instância verifier           vive até 6245474 (7.0 dias)
+  antes  código verifier              vive até 6245473 (7.0 dias)
+  antes  instância aid                vive até 6642917 (30.0 dias)
+  antes  código aid                   vive até 6642917 (30.0 dias)
+  antes  aid Campaign(1)              vive até 8198122 (120.0 dias)
+  antes  aid Page(1, 0)               vive até 8198120 (120.0 dias)
+  antes  token Balance(aid)           vive até 6642924 (30.0 dias)
+
+✓ TTL renovado  https://stellar.expert/explorer/testnet/tx/2b70bf54358772404b2433163ebb1f98ea3ffc2363d7282638b89592550df1b8  taxa cobrada 125.4860508 XLM (máxima oferecida 144.3193282 XLM)
+
+  ✓ depois instância token              vive até 9234563 (180.0 dias)
+  ✓ depois código token                 vive até 9234563 (180.0 dias)
+  ✓ depois instância verifier           vive até 9234563 (180.0 dias)
+  ✓ depois código verifier              vive até 9234563 (180.0 dias)
+  ✓ depois instância aid                vive até 9234563 (180.0 dias)
+  ✓ depois código aid                   vive até 9234563 (180.0 dias)
+  ✓ depois aid Campaign(1)              vive até 9234563 (180.0 dias)
+  ✓ depois aid Page(1, 0)               vive até 9234563 (180.0 dias)
+  ✓ depois token Balance(aid)           vive até 9234563 (180.0 dias)
+# exit 0

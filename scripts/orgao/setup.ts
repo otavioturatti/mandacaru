@@ -13,6 +13,7 @@ import { commitmentsOf } from "../lib/commitments.ts";
 import { hasFamilies, loadFamilies, newFamily, saveFamilies, type Family } from "../lib/family.ts";
 import { recipientHashOf, scopeOf } from "../lib/field.ts";
 import { campaignState, missingFunds } from "../lib/funding.ts";
+import { openCampaignChecked, rootMatchesFamilies } from "../lib/open-campaign.ts";
 import {
   brl,
   clientFor,
@@ -21,6 +22,7 @@ import {
   identity,
   invoke,
   keypairOf,
+  ledgerTime,
   read,
   txLink,
 } from "../lib/stellar.ts";
@@ -36,7 +38,6 @@ const orgao = keypairOf(identity("orgao"));
 const aidId = contractId("aid");
 const aid = await clientFor("aid", orgao);
 const token = await clientFor("token", orgao);
-const now = () => BigInt(Math.floor(Date.now() / 1000));
 const hex16 = (x: bigint) => x.toString(16).padStart(64, "0").slice(0, 16);
 console.log(`Órgão ${orgao.publicKey()}\nContrato aid ${aidId}\nCampanha ${CAMPAIGN}\n`);
 
@@ -94,25 +95,39 @@ if (!(await stats())) {
     console.log(`✓ enroll: ${result} famílias cadastradas  ${txLink(hash)}`);
   }
 
-  // 4. Abre a campanha: a raiz é a que o contrato calculou. Confere com a árvore
-  // que as famílias montam (scripts/lib/tree.ts).
-  const claimUntil = now() + BigInt(MINUTES > 0 ? MINUTES * 60 : DAYS * 86_400);
-  const { result, hash } = await invoke<bigint>(aid, "open_campaign", {
-    campaign_id: CAMPAIGN,
-    amount: DEMO_AMOUNT,
-    claim_until: claimUntil,
-  });
+  // 4. Abre a campanha: o contrato calcula a raiz. Antes de enviar, a simulação tem de
+  // dar a raiz da árvore que as famílias montam (scripts/lib/tree.ts); se não der, nada
+  // é enviado. O prazo conta a partir do horário do ledger, o relógio do contrato.
+  const claimUntil = (await ledgerTime()) + BigInt(MINUTES > 0 ? MINUTES * 60 : DAYS * 86_400);
   const expected = (await buildTree(commitments)).root;
-  if (BigInt(result) !== expected) {
-    throw new Error(`a raiz calculada pelo contrato (${hex16(BigInt(result))}...) não é a da árvore das famílias`);
-  }
+  const { hash } = await openCampaignChecked(
+    { campaign_id: CAMPAIGN, amount: DEMO_AMOUNT, claim_until: claimUntil },
+    expected,
+    (args) => read<bigint>(aid, "open_campaign", args),
+    (args) => invoke<bigint>(aid, "open_campaign", args),
+  );
   console.log(`✓ campanha aberta; raiz calculada pelo contrato ${hex16(expected)}..., igual à da árvore das famílias`);
   console.log(`  ${txLink(hash)}`);
+} else {
+  // Retomada com a campanha já aberta: confere a raiz gravada contra a árvore dos
+  // compromissos publicados e estes contra as famílias salvas em .secrets/, se houver.
+  const opened = (await stats())!;
+  const onChain = await commitmentsOf(aid, CAMPAIGN);
+  if (!(await rootMatchesFamilies(opened.root, onChain))) {
+    throw new Error("a raiz gravada na campanha não é a da árvore dos compromissos publicados");
+  }
+  if (hasFamilies(CAMPAIGN)) {
+    const saved = loadFamilies(CAMPAIGN).map((f) => f.commitment);
+    if (saved.length !== onChain.length || saved.some((c, i) => c !== onChain[i])) {
+      throw new Error("os compromissos on-chain não são os das famílias salvas em .secrets/");
+    }
+  }
+  console.log(`✓ campanha já aberta; raiz ${hex16(BigInt(opened.root))}..., a da árvore dos ${onChain.length} compromissos publicados`);
 }
 
 // 5. O órgão doa o que falta para a campanha pagar todas as famílias que ainda não sacaram.
 let s = (await stats())!;
-const missing = missingFunds(s, now());
+const missing = missingFunds(s, await ledgerTime());
 if (missing > 0n) {
   const have = await read<bigint>(token, "balance", { id: orgao.publicKey() });
   if (have < missing) {
@@ -126,6 +141,6 @@ if (missing > 0n) {
 
 console.log(
   `\nCampanha ${CAMPAIGN}: ${s.enrolled} famílias, ${brl(s.amount)} cada, ${s.claimed} saques, ` +
-    `${brl(s.paid)} pagos, saldo ${brl(s.balance)}, ${campaignState(s, now())}, ` +
+    `${brl(s.paid)} pagos, saldo ${brl(s.balance)}, ${campaignState(s, await ledgerTime())}, ` +
     `saque até ${new Date(Number(s.claim_until) * 1000).toISOString()}`,
 );

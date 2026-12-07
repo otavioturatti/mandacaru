@@ -1,0 +1,18 @@
+# Consumo de instruções medido nos testes do contrato aid (código nativo, orçamento do host do soroban-sdk 27.0.6).
+# Rodado na VM em 2026-12-07T14:16:04Z, commit base 9ec3477 com as mudanças da revisão de 7/12.
+# São números medidos no teste, não os da rede: na testnet, o que aparece em custos-testnet.log é o limite que a simulação
+# declarou para cada transação, com margem (40,2 e 41,4 milhões nos dois lotes de 32 da campanha 1). Os dois não se comparam direto.
+# Primeiro lote: árvore vazia, página nova. Último lote: 65.504 cadastros já na árvore (montada no armazenamento) e a página 255
+# com 224 entradas, então o lote completa a página e a árvore inteira: o pior caso. Limite por transação da testnet: 400 milhões.
+
+$ cargo test --manifest-path contracts/aid/Cargo.toml -- --nocapture --test-threads=1 enroll_of_32 the_most_expensive
+
+running 2 tests
+test test::enroll_of_32_families_fits_the_network_limit ... enroll de 32: 34308191 instruções
+open_campaign: 11738056 instruções
+ok
+test test::the_most_expensive_enroll_of_32_fits_the_network_limit ... enroll do último lote de 32: 45676832 instruções
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 47 filtered out; finished in 0.46s
+

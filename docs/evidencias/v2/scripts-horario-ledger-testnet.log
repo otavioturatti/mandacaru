@@ -1,0 +1,59 @@
+# Revisão de 7/12: abertura com a raiz conferida antes do envio, retomada que confere a raiz gravada,
+# e horário do ledger (não o relógio do computador) nos prazos do setup, doar e verify-root.
+# Rodado na VM em 2026-12-07T14:12:39Z, commit base 9ec3477 com as mudanças desta revisão.
+
+$ npm run -s orgao:setup -- --campaign 3 --families 4 --minutes 30
+Órgão GDRZLSS7PIF2GYWJOFETXZIG2BFCBATNDP3SNHV3OBFOT63U2FQS6HOG
+Contrato aid CCRAI5HHNRTMWBTL4WZIXAO7LAWXITYBCIBFAPUNJVNCEC47SIANDT6J
+Campanha 3
+
+✓ scope_of e recipient_hash_of on-chain batem com os scripts
+✓ 4 famílias geradas (segredos em .secrets/families-campaign-3.json)
+✓ enroll: 4 famílias cadastradas  https://stellar.expert/explorer/testnet/tx/a31ccd9ff5c3e89c6c092be6797d5624f61b57a58c6c40e3fd96d26981306f82
+✓ campanha aberta; raiz calculada pelo contrato 16fee7cc9bd4c648..., igual à da árvore das famílias
+  https://stellar.expert/explorer/testnet/tx/6857e756ed068aeb1d407f2b430ff4529d0f8679487b36ee63b6d363c128e40d
+✓ órgão emitiu 600,00 BRLt de teste para si  https://stellar.expert/explorer/testnet/tx/018956e2a99d9913f7cafbf77c9a913d34c337ad8d8279ee9739415a1ae77c37
+✓ órgão doou 2.000,00 BRLt para a campanha 3  https://stellar.expert/explorer/testnet/tx/cc6f932825020f1493d5b5619d0272788005f7fecb8983ff9948ae766ead8e15
+
+Campanha 3: 4 famílias, 500,00 BRLt cada, 0 saques, 0,00 BRLt pagos, saldo 2.000,00 BRLt, aberta, saque até 2026-12-07T14:42:44.000Z
+exit=0
+
+$ npm run -s orgao:setup -- --campaign 3   # de novo: retoma, confere a raiz gravada e não envia nada
+Órgão GDRZLSS7PIF2GYWJOFETXZIG2BFCBATNDP3SNHV3OBFOT63U2FQS6HOG
+Contrato aid CCRAI5HHNRTMWBTL4WZIXAO7LAWXITYBCIBFAPUNJVNCEC47SIANDT6J
+Campanha 3
+
+✓ scope_of e recipient_hash_of on-chain batem com os scripts
+✓ campanha já aberta; raiz 16fee7cc9bd4c648..., a da árvore dos 4 compromissos publicados
+
+Campanha 3: 4 famílias, 500,00 BRLt cada, 0 saques, 0,00 BRLt pagos, saldo 2.000,00 BRLt, aberta, saque até 2026-12-07T14:42:44.000Z
+exit=0
+
+$ npm run -s orgao:setup -- --campaign 1   # campanha da demo: só confere
+Órgão GDRZLSS7PIF2GYWJOFETXZIG2BFCBATNDP3SNHV3OBFOT63U2FQS6HOG
+Contrato aid CCRAI5HHNRTMWBTL4WZIXAO7LAWXITYBCIBFAPUNJVNCEC47SIANDT6J
+Campanha 1
+
+✓ scope_of e recipient_hash_of on-chain batem com os scripts
+✓ campanha já aberta; raiz 13007c99c10b7e96..., a da árvore dos 64 compromissos publicados
+
+Campanha 1: 64 famílias, 500,00 BRLt cada, 3 saques, 1.500,00 BRLt pagos, saldo 30.500,00 BRLt, aberta, saque até 2027-02-05T12:24:16.000Z
+exit=0
+
+$ npm run -s verify-root -- --campaign 2
+Contrato aid CCRAI5HHNRTMWBTL4WZIXAO7LAWXITYBCIBFAPUNJVNCEC47SIANDT6J, campanha 2
+Compromissos publicados: 4, distintos: 4 (a campanha registra 4)
+Raiz on-chain:    1d2f67e138ab6ea05f105bcc3e6388f959a8e898bd170f71b322e72e3e99259c
+Raiz recalculada: 1d2f67e138ab6ea05f105bcc3e6388f959a8e898bd170f71b322e72e3e99259c
+Saques: 2 de 4, 1.000,00 BRLt pagos, saldo da campanha 0,00 BRLt
+Saque até 2026-12-07T12:36:19.000Z, encerrada pelo prazo
+✓ A raiz é a dos compromissos publicados, sem repetidos, e saques e total pago batem com os cadastros
+exit=0
+
+$ npm run -s doar -- --campaign 2 --amount 10   # prazo vencido: recusa antes de emitir os BRLt
+✗ A campanha 2 não aceita doação agora (encerrada pelo prazo). Nada foi emitido nem transferido.
+exit=2
+
+$ npm run -s doar -- --campaign 99 --amount 10   # campanha inexistente
+✗ Recusado pelo contrato: CampaignNotFound (#1). Nada foi transferido.
+exit=2

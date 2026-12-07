@@ -9,7 +9,7 @@ import { intFlag } from "./lib/args.ts";
 import { auditProblems } from "./lib/audit.ts";
 import { campaignState } from "./lib/funding.ts";
 import { commitmentsOf } from "./lib/commitments.ts";
-import { brl, clientFor, contractId, read } from "./lib/stellar.ts";
+import { brl, clientFor, contractId, ledgerTime, read } from "./lib/stellar.ts";
 import { buildTree } from "./lib/tree.ts";
 
 const CAMPAIGN = intFlag("campaign", 1);
@@ -26,7 +26,7 @@ console.log(
 console.log(`Raiz on-chain:    ${hex(s.root)}`);
 console.log(`Raiz recalculada: ${hex(root)}`);
 console.log(`Saques: ${s.claimed} de ${s.enrolled}, ${brl(s.paid)} pagos, saldo da campanha ${brl(s.balance)}`);
-console.log(`Saque até ${new Date(Number(s.claim_until) * 1000).toISOString()}, ${campaignState(s, BigInt(Math.floor(Date.now() / 1000)))}`);
+console.log(`Saque até ${new Date(Number(s.claim_until) * 1000).toISOString()}, ${campaignState(s, await ledgerTime())}`);
 const problems = auditProblems(s, root, commitments);
 if (problems.length > 0) {
   for (const p of problems) console.error(`✗ ${p}`);

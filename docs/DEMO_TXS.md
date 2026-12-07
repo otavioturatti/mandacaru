@@ -102,6 +102,16 @@ Um ensaio numa campanha separada, com 4 famílias e prazo de 8 minutos (até 7/1
 
 O roteiro do ensaio errou a leitura do prazo e seguiu sem esperar, então o saque da família 2 e a doação de 100 BRLt rodaram antes do prazo (estão anotados assim no log, e os horários mostram); a parte depois do prazo foi rodada em seguida, com a família 3.
 
+### Campanha 3: abertura conferida antes do envio (revisão de 7/12)
+
+Depois da segunda revisão técnica, o `orgao:setup` passou a simular o `open_campaign` e só enviá-lo se a raiz que o contrato calcularia for a da árvore das famílias, e os scripts passaram a usar o horário do ledger nos prazos. A campanha 3 (4 famílias, prazo de 30 minutos) foi aberta assim. Saída em [`evidencias/v2/scripts-horario-ledger-testnet.log`](evidencias/v2/scripts-horario-ledger-testnet.log), que também mostra a retomada conferindo a raiz gravada das campanhas 1 e 3 sem enviar nada, e o `doar` recusando a campanha 2, já vencida, antes de emitir os BRLt de teste (na tabela acima, a tentativa depois do prazo ainda emitiu os BRLt antes de o contrato recusar).
+
+| Passo | Transação |
+|---|---|
+| enroll de 4 famílias | [`a31ccd9f...`](https://stellar.expert/explorer/testnet/tx/a31ccd9ff5c3e89c6c092be6797d5624f61b57a58c6c40e3fd96d26981306f82) |
+| open_campaign, enviado depois de a simulação dar a raiz da árvore das famílias (`16fee7cc9bd4c648...`) | [`6857e756...`](https://stellar.expert/explorer/testnet/tx/6857e756ed068aeb1d407f2b430ff4529d0f8679487b36ee63b6d363c128e40d) |
+| órgão emite 600 BRLt de teste e doa 2.000 BRLt | [`018956e2...`](https://stellar.expert/explorer/testnet/tx/018956e2a99d9913f7cafbf77c9a913d34c337ad8d8279ee9739415a1ae77c37), [`cc6f9328...`](https://stellar.expert/explorer/testnet/tx/cc6f932825020f1493d5b5619d0272788005f7fecb8983ff9948ae766ead8e15) |
+
 ## Versão 1 (histórico, 5/12)
 
 O grafo abaixo continua na testnet. O `check:wasm` atual confere os contratos da v2; a conferência da v1 está em [`evidencias/check-wasm-testnet.log`](evidencias/check-wasm-testnet.log), de 5/12, e o código está na tag `v1-testnet`. Na v1, o órgão informava a raiz em `open_campaign`, havia um saldo único (pool) para todas as campanhas, sem prazo, e o verifier tinha `admin` e `upgrade`, com o órgão como admin.

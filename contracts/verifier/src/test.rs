@@ -46,27 +46,82 @@ const MINIMAL_CONTRACT_WASM: [u8; 40] = [
     0x00, 0x00, 0x00, 0x00, // pre-release 0
 ];
 
+/// O WASM compilado do verifier, o mesmo implantado na testnet (conferido pelo check:wasm).
+const VERIFIER_WASM: &[u8] = include_bytes!("../target/wasm32v1-none/release/verifier.wasm");
+
+/// Nomes das funções exportadas por um módulo WASM (seção de exportação, id 7).
+fn exported_functions(wasm: &[u8]) -> std::vec::Vec<std::string::String> {
+    fn leb(b: &[u8], i: &mut usize) -> usize {
+        let (mut value, mut shift) = (0usize, 0);
+        loop {
+            let byte = b[*i];
+            *i += 1;
+            value |= ((byte & 0x7f) as usize) << shift;
+            if byte & 0x80 == 0 {
+                return value;
+            }
+            shift += 7;
+        }
+    }
+    assert_eq!(&wasm[..8], [0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00], "não é um módulo WASM");
+    let mut names = std::vec::Vec::new();
+    let mut i = 8;
+    while i < wasm.len() {
+        let id = wasm[i];
+        i += 1;
+        let size = leb(wasm, &mut i);
+        let end = i + size;
+        if id == 7 {
+            let mut j = i;
+            for _ in 0..leb(wasm, &mut j) {
+                let len = leb(wasm, &mut j);
+                let name = std::str::from_utf8(&wasm[j..j + len]).unwrap();
+                j += len;
+                let kind = wasm[j];
+                j += 1;
+                leb(wasm, &mut j);
+                if kind == 0 {
+                    names.push(name.into());
+                }
+            }
+        }
+        i = end;
+    }
+    names.sort();
+    names
+}
+
 #[test]
 fn verifier_has_no_admin_and_cannot_be_upgraded() {
     // Mandacaru v2: o verifier não tem admin nem `upgrade`, então o código implantado
-    // é o definitivo. No verifier do template (v1), com a assinatura simulada e um WASM
-    // já carregado, as duas chamadas abaixo teriam sucesso.
+    // é o definitivo. O teste usa o WASM compilado, o mesmo da testnet: as únicas
+    // funções exportadas são as duas de verificação, e as funções de administração do
+    // verifier do template (v1) não existem, mesmo com a assinatura simulada e um WASM
+    // novo já carregado para o upgrade.
+    assert_eq!(exported_functions(VERIFIER_WASM), ["verify_proof", "verify_proof_embedded"]);
     let env = Env::default();
     env.mock_all_auths();
-    let id = env.register(Groth16Verifier {}, ());
+    let id = env.register(VERIFIER_WASM, ());
     let hash = env.deployer().upload_contract_wasm(MINIMAL_CONTRACT_WASM.as_slice());
-    let upgrade = env.try_invoke_contract::<Val, soroban_sdk::Error>(
-        &id,
-        &Symbol::new(&env, "upgrade"),
-        soroban_sdk::vec![&env, hash.into_val(&env)],
-    );
-    assert!(upgrade.is_err(), "upgrade existe");
-    let admin = env.try_invoke_contract::<Val, soroban_sdk::Error>(
-        &id,
-        &Symbol::new(&env, "admin"),
-        soroban_sdk::vec![&env],
-    );
-    assert!(admin.is_err(), "admin existe");
+    let calls: [(&str, Vec<Val>); 3] = [
+        ("upgrade", soroban_sdk::vec![&env, hash.into_val(&env)]),
+        ("admin", soroban_sdk::vec![&env]),
+        ("set_admin", soroban_sdk::vec![&env, id.to_val()]),
+    ];
+    for (func, args) in calls {
+        let r = env.try_invoke_contract::<Val, soroban_sdk::Error>(&id, &Symbol::new(&env, func), args);
+        // O try_call do host reduz todo erro que não é de contrato a
+        // Error(Context, InvalidAction); o erro de verdade fica nos eventos de diagnóstico.
+        assert!(matches!(r, Err(Ok(_))), "{func}: {r:?}");
+        let missing = std::format!(
+            "topics:[error, Error(WasmVm, MissingValue)], data:[\"trying to invoke non-existent contract function\", {func}]"
+        );
+        let events = env.host().get_diagnostic_events().unwrap().0;
+        assert!(
+            events.iter().any(|e| std::format!("{e}").ends_with(&missing)),
+            "{func} não falhou por função inexistente"
+        );
+    }
 }
 
 #[test]

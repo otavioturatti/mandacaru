@@ -11,8 +11,8 @@ import { poseidon1 } from "./lib/poseidon.ts";
 import { buildTree } from "./lib/tree.ts";
 
 export const TREE_VECTORS_PATH = "contracts/aid/src/tree_vectors.rs";
-const LEAF_COUNT = 64;
-const ROOT_COUNTS = [1, 2, 3, 4, 5, 8, 33, 64];
+const LEAF_COUNT = 300;
+const ROOT_COUNTS = [1, 2, 3, 4, 5, 8, 33, 64, 65, 128, 255, 256, 257, 300];
 
 const be32 = (x: bigint) => x.toString(16).padStart(64, "0").match(/../g)!.map((b) => `0x${b}`);
 const rsBytes = (x: bigint, indent: string) => {

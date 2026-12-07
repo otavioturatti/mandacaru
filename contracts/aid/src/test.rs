@@ -18,6 +18,12 @@ mod verifier_wasm {
 mod token_wasm {
     soroban_sdk::contractimport!(file = "../token/target/wasm32v1-none/release/token.wasm");
 }
+// O próprio aid compilado (o mesmo WASM da testnet, conferido pelo check:wasm), para os
+// testes que precisam do erro exato do host: no aid nativo, qualquer erro que não seja
+// do AidError chega como Error(Context, InvalidAction).
+mod aid_wasm {
+    soroban_sdk::contractimport!(file = "target/wasm32v1-none/release/aid.wasm");
+}
 
 const AMOUNT: i128 = 5_000_000_000; // 500 BRLt com 7 casas
 const ID: u32 = fx::CAMPAIGN_ID;
@@ -38,6 +44,15 @@ struct Ctx {
 }
 
 fn setup() -> Ctx {
+    setup_on(Aid)
+}
+
+/// Igual ao setup(), com o aid em WASM.
+fn setup_wasm() -> Ctx {
+    setup_on(aid_wasm::WASM)
+}
+
+fn setup_on<C: soroban_sdk::testutils::Register>(contract: C) -> Ctx {
     let env = Env::default();
     env.mock_all_auths();
     env.ledger().set_timestamp(T0);
@@ -46,7 +61,7 @@ fn setup() -> Ctx {
     let token = env.register(token_wasm::WASM, (admin.clone(),));
     // Endereço fixo: o scope da prova do fixture foi calculado para ele.
     let aid = Address::from_str(&env, fx::AID_ID);
-    env.register_at(&aid, Aid, (admin.clone(), verifier.clone(), token.clone()));
+    env.register_at(&aid, contract, (admin.clone(), verifier.clone(), token.clone()));
     Ctx { env, aid, token, verifier, admin }
 }
 
@@ -126,6 +141,23 @@ fn try_claim_on(aid: &AidClient, id: u32, recipient: &Address, nullifier: &U256,
 /// Endereços cuja assinatura o host exigiu na última chamada (com mock_all_auths, ele registra todas).
 fn signers(t: &Ctx) -> std::vec::Vec<Address> {
     t.env.auths().into_iter().map(|(who, _)| who).collect()
+}
+
+/// Chama `func` no aid em WASM esperando que o host derrube a chamada, e devolve o erro
+/// que a derrubou. Para erros de fora do AidError, a chamada só devolve
+/// Error(Context, InvalidAction); o erro de verdade fica no evento de diagnóstico do trap.
+fn trap_error(t: &Ctx, func: &str, args: Vec<soroban_sdk::Val>) -> std::string::String {
+    use soroban_sdk::testutils::Logs as _;
+    let symbol = soroban_sdk::Symbol::new(&t.env, func);
+    let r = t.env.try_invoke_contract::<soroban_sdk::Val, soroban_sdk::Error>(&t.aid, &symbol, args);
+    assert!(matches!(r, Err(Ok(_))), "esperava um erro do host, veio {r:?}");
+    let marker = std::format!("\"VM call trapped with HostError\", {func}, ");
+    let logs = t.env.logs().all();
+    let found = logs.iter().rev().find_map(|l| l.split_once(marker.as_str()));
+    match found {
+        Some((_, rest)) => rest.trim_end_matches(']').into(),
+        None => panic!("nenhum trap de {func} nos diagnósticos: {logs:?}"),
+    }
 }
 
 // ------------------------------------------------------------------ saque
@@ -514,8 +546,9 @@ fn the_most_expensive_enroll_of_32_fits_the_network_limit() {
 #[test]
 fn enroll_of_32_families_fits_the_network_limit() {
     // Exige menos de 60 milhões de instruções, bem abaixo do limite por transação
-    // da testnet (400 milhões). No teste o código do contrato roda nativo; na rede,
-    // o WASM soma um pouco mais (41,4 milhões no lote de 32 da campanha 1).
+    // da testnet (400 milhões). O número é o consumo medido aqui, com o código nativo.
+    // As transações da rede declaram o que a simulação do WASM estimou (40,2 e 41,4
+    // milhões nos dois lotes de 32 da campanha 1): os dois não se comparam direto.
     let t = setup();
     t.env.cost_estimate().budget().reset_default();
     t.aid().enroll(&ID, &t.small(0, 32));
@@ -527,6 +560,51 @@ fn enroll_of_32_families_fits_the_network_limit() {
     let cpu = t.env.cost_estimate().budget().cpu_instruction_cost();
     std::println!("open_campaign: {cpu} instruções");
     assert!(cpu < 30_000_000, "{cpu}");
+}
+
+#[test]
+fn nobody_can_fund_a_campaign_in_the_name_of_the_aid() {
+    // Doar com `from` = o próprio aid criaria saldo de campanha sem dinheiro novo,
+    // tirado das outras campanhas. O `from.require_auth()` do fund impede: o aid não
+    // chamou o fund e não tem `__check_auth`, então ninguém assina por ele. Com
+    // mock_all_auths este teste passaria por engano; aqui a única assinatura simulada
+    // é a de um doador comum, e o host recusa a autorização do endereço do aid.
+    use soroban_sdk::testutils::{MockAuth, MockAuthInvoke};
+    use soroban_sdk::IntoVal;
+    let t = setup_wasm();
+    t.open_funded();
+    let donor = Address::generate(&t.env);
+    let args: Vec<soroban_sdk::Val> = (ID, t.aid.clone(), AMOUNT).into_val(&t.env);
+    t.env.mock_auths(&[MockAuth {
+        address: &donor,
+        invoke: &MockAuthInvoke { contract: &t.aid, fn_name: "fund", args: args.clone(), sub_invokes: &[] },
+    }]);
+    assert_eq!(trap_error(&t, "fund", args), "Error(Auth, InvalidAction)");
+    assert_eq!(t.aid().stats(&ID).balance, AMOUNT * 4);
+    assert_eq!(t.token().balance(&t.aid), AMOUNT * 4);
+}
+
+#[test]
+fn a_failed_transfer_undoes_the_whole_claim() {
+    // Se a transferência do token falhar, nada do saque fica gravado: o nullifier
+    // continua livre e os totais não mudam. Para forçar a falha, o saldo da campanha
+    // no armazenamento passa a ser maior do que o aid tem de fato no token (zero), e o
+    // token derruba a chamada com o pânico de saldo insuficiente.
+    use soroban_sdk::IntoVal;
+    let t = setup_wasm();
+    t.open();
+    t.env.as_contract(&t.aid, || {
+        let key = crate::DataKey::Campaign(ID);
+        let mut c: CampaignStats = t.env.storage().persistent().get(&key).unwrap();
+        c.balance = AMOUNT * 4;
+        t.env.storage().persistent().set(&key, &c);
+    });
+    let args = (ID, t.recipient(), t.nullifier(), t.proof()).into_val(&t.env);
+    assert_eq!(trap_error(&t, "claim", args), "Error(WasmVm, InvalidAction)");
+    assert!(!t.aid().is_spent(&ID, &t.nullifier()));
+    let s = t.aid().stats(&ID);
+    assert_eq!((s.claimed, s.paid, s.balance), (0, 0, AMOUNT * 4));
+    assert_eq!(t.token().balance(&t.recipient()), 0);
 }
 
 // ------------------------------------------------------------------ abertura
@@ -742,7 +820,7 @@ fn archived_spent_nullifier_still_blocks_the_claim() {
     });
     t.env.ledger().with_mut(|l| l.sequence_number += 120 * 17_280 + 1);
 
-    assert!(t.aid().try_claim(&ID, &t.recipient(), &t.nullifier(), &t.proof()).is_err());
+    assert_eq!(t.try_claim_with(&t.recipient(), &t.nullifier(), &t.proof()), Err(AidError::AlreadyClaimed));
     assert_eq!(t.token().balance(&t.recipient()), AMOUNT);
     // Controle: o resto do que o saque usa continua acessível.
     assert_eq!(t.aid().stats(&ID).claimed, 1);

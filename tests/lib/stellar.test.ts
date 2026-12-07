@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { AID_ERRORS, contractErrorFrom } from "../../scripts/lib/stellar.ts";
+import { AID_ERRORS, contractErrorFrom, ledgerTimeFrom } from "../../scripts/lib/stellar.ts";
 import { flag, intFlag } from "../../scripts/lib/args.ts";
 
 describe("stellar", () => {
@@ -15,6 +15,19 @@ describe("stellar", () => {
     expect(contractErrorFrom("HostError: Error(Contract, #8)\n...")).toEqual({ code: 8, name: "InvalidProof" });
     expect(contractErrorFrom("Error(Contract, #42)")).toEqual({ code: 42, name: "erro #42" });
     expect(contractErrorFrom("Error(Budget, ExceededLimit)")).toBeUndefined();
+  });
+});
+
+describe("ledgerTimeFrom (horário do ledger, o relógio que o contrato usa no prazo)", () => {
+  it("lê o closeTime do getLatestLedger cru, em segundos", () => {
+    const body = { jsonrpc: "2.0", id: 1, result: { sequence: 6125790, closeTime: "1796652599", protocolVersion: 30 } };
+    expect(ledgerTimeFrom(body)).toBe(1_796_652_599n);
+  });
+
+  it("recusa resposta sem closeTime ou com erro da RPC", () => {
+    expect(() => ledgerTimeFrom({ jsonrpc: "2.0", id: 1, result: { sequence: 1 } })).toThrow(/closeTime/);
+    expect(() => ledgerTimeFrom({ jsonrpc: "2.0", id: 1, error: { code: -32601, message: "x" } })).toThrow(/closeTime/);
+    expect(() => ledgerTimeFrom({ result: { closeTime: "12a" } })).toThrow(/closeTime/);
   });
 });
 

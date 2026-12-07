@@ -11,6 +11,32 @@ export const NETWORK = {
 export const EXPLORER = "https://stellar.expert/explorer/testnet";
 export const txLink = (hash: string) => `${EXPLORER}/tx/${hash}`;
 
+/**
+ * Horário (segundos) do último ledger fechado: o relógio que o contrato usa nos prazos,
+ * e não o do computador. Lido do JSON-RPC cru porque o getLatestLedger() do
+ * stellar-sdk 16.0.1 não decodifica o cabeçalho dos ledgers do protocolo 30
+ * (XdrReaderError: unknown StellarValueType member for value 3; item 3 do
+ * docs/FRICTION_LOG.md, issue #384 do Caatinga).
+ */
+export async function ledgerTime(): Promise<bigint> {
+  const res = await fetch(NETWORK.rpcUrl, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getLatestLedger" }),
+  });
+  if (!res.ok) throw new Error(`getLatestLedger: HTTP ${res.status}`);
+  return ledgerTimeFrom(await res.json());
+}
+
+/** closeTime da resposta crua do getLatestLedger. */
+export function ledgerTimeFrom(body: unknown): bigint {
+  const t = (body as { result?: { closeTime?: unknown } } | undefined)?.result?.closeTime;
+  if (typeof t !== "string" || !/^\d+$/.test(t)) {
+    throw new Error(`getLatestLedger sem closeTime válido: ${JSON.stringify(body).slice(0, 200)}`);
+  }
+  return BigInt(t);
+}
+
 /** Erros do contrato aid (mesmos códigos do enum AidError em contracts/aid/src/lib.rs). */
 export const AID_ERRORS: Record<number, string> = {
   1: "CampaignNotFound",

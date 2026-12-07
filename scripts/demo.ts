@@ -68,7 +68,7 @@ const [familyA, familyB] = await twoFreeFamilies(intFlag("family", 20));
 await pause();
 
 // ------------------------------------------------------------------ saque
-title("1.", "A família gera uma carteira nova e a prova, no próprio aparelho");
+title("1.", "A família gera uma carteira nova e a prova (no aparelho dela; aqui, no terminal)");
 const first = await claimFor(familyA);
 const pkg = first.pkg;
 console.log(`  carteira nova: ${b(pkg.recipient)}`);

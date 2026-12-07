@@ -1,4 +1,4 @@
-// Ataque: relayer desonesto troca o destinatário pelo próprio endereço,
+// Ataque: relayer desonesto troca o destinatário por outro endereço (uma carteira aleatória),
 // mantendo a prova da família. Esperado: InvalidProof (#8), o ladrão não recebe.
 //
 //   npm run attack:swap-recipient -- [--family 12] [--campaign 1]

@@ -18,6 +18,8 @@ Identidades: órgão `GDRZLSS7PIF2GYWJOFETXZIG2BFCBATNDP3SNHV3OBFOT63U2FQS6HOG` 
 
 `npm run check:wasm` confere que o código que a testnet executa para cada um desses IDs é, byte a byte, o WASM compilado deste repositório, e que o aid tem gravados exatamente esse verifier e esse token ([`evidencias/check-wasm-testnet.log`](evidencias/check-wasm-testnet.log)).
 
+No stellar.expert os três contratos aparecem como "unverified": o explorador não recompila o código. A conferência equivalente é o `npm run check:wasm`, que compara o WASM compilado deste repositório com o que a testnet executa ([`evidencias/check-wasm-testnet.log`](evidencias/check-wasm-testnet.log)).
+
 ### Validade das entradas (TTL)
 
 Na testnet, toda entrada persistente tem prazo. O verifier nasceu com o mínimo da rede (cerca de 7 dias, até o ledger 6.207.518) e nenhuma chamada o renova. Em 5/12, `npm run orgao:extend` renovou numa transação só o código e a instância dos três contratos, a lista e a campanha 1 e o saldo do pool:
@@ -80,14 +82,14 @@ Saída completa em [`evidencias/saque-ctg-cli-testnet.log`](evidencias/saque-ctg
 
 ## Ataques recusados pelo contrato
 
-Cada ataque mostra o estado antes e depois (nullifier gasto e saldo do destinatário) e espera um erro específico do contrato. Os quatro são recusados na simulação, então nada chega a ser cobrado nem gravado. Saída completa em [`evidencias/ataques-testnet.log`](evidencias/ataques-testnet.log) (o trecho do `attack:failed-tx` nesse arquivo é da versão anterior, com ponto fora da curva; a atual está na seção das transações FAILED).
+Cada ataque mostra o estado antes e depois (nullifier gasto e saldo do destinatário) e espera um erro específico do contrato. Os quatro são recusados na simulação, então nada chega a ser cobrado nem gravado. Saída completa em [`evidencias/ataques-testnet.log`](evidencias/ataques-testnet.log) (o trecho do `attack:failed-tx` nesse arquivo é da versão anterior, com ponto fora da curva, e a atual está na seção das transações FAILED; o rótulo do `attack:tampered` ali era "prova adulterada", com o mesmo ataque: C vira A).
 
 | Ataque | O que o atacante faz | Resposta do contrato |
 |---|---|---|
 | `npm run attack:tampered` | Forja a prova de uma família que ainda não sacou: o ponto C vira o ponto A (pontos válidos da curva, mas a equação do Groth16 não fecha) | `InvalidProof` (#8) |
-| `npm run attack:swap-recipient` | Relayer desonesto mantém a prova e troca o destinatário pelo próprio endereço | `InvalidProof` (#8), o ladrão não recebe |
+| `npm run attack:swap-recipient` | Relayer desonesto mantém a prova e troca o destinatário por outro endereço (uma carteira aleatória do atacante) | `InvalidProof` (#8), o ladrão não recebe |
 | `npm run attack:replay` | Reenvia o saque da família 7, que já aconteceu | `AlreadyClaimed` (#7) |
-| `npm run attack:alias` | Reenvia o saque da família 7 com `nullifier + R` (o verificador reduz módulo R, issue #339 do Caatinga) | `NonCanonicalNullifier` (#5) |
+| `npm run attack:alias` | Reenvia o saque da família 7 com `nullifier + R` (na conversão para `Fr` feita pelo aid, `n + R` vira `n` e o verifier aceita a prova; issue #339 do Caatinga) | `NonCanonicalNullifier` (#5) |
 
 Nos dois primeiros, o mesmo pacote sem alteração é simulado antes como controle e seria aceito.
 

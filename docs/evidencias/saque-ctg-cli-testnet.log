@@ -1,5 +1,6 @@
 # Saque válido feito só com a CLI do Caatinga (ctg invoke entre ctg read --expect)
 # 2026-12-05T17:02:36Z, commit 5d98d08 + scripts/relayer/submit-ctg.sh, ctg 3.14.1
+# A mensagem final do script foi reescrita depois (commit da4f092); a execução é a mesma.
 # Pacote: família 50 da lista, carteira nova gerada por npm run familia:prove -- --family 50
 
 $ npm run relayer:submit:ctg -- <pacote da família 50>

@@ -404,3 +404,29 @@ fn scope_and_recipient_hash_match_ts_vectors() {
     assert_eq!(t.aid().recipient_hash_of(&t.recipient()), u256(&t.env, &fx::RECIPIENT_HASH));
     assert_ne!(t.aid().scope_of(&(ID + 1)), u256(&t.env, &fx::SCOPE));
 }
+
+#[test]
+fn spent_nullifier_is_persistent_with_a_120_day_ttl() {
+    // A defesa contra replay depende disto: uma entrada temporária seria apagada no
+    // fim do prazo e reabriria o saque; a persistente arquivada volta como gasta.
+    use soroban_sdk::testutils::storage::Persistent as _;
+    let t = setup();
+    t.open_funded();
+    t.aid().claim(&ID, &t.recipient(), &t.nullifier(), &t.proof());
+    let key = crate::DataKey::Spent(ID, t.nullifier());
+    t.env.as_contract(&t.aid, || {
+        assert!(t.env.storage().persistent().has(&key));
+        assert!(!t.env.storage().temporary().has(&key));
+        assert_eq!(t.env.storage().persistent().get_ttl(&key), 120 * 17_280);
+    });
+}
+
+#[test]
+fn valid_claim_publishes_the_claimed_event() {
+    use soroban_sdk::{testutils::Events as _, Event as _};
+    let t = setup();
+    t.open_funded();
+    t.aid().claim(&ID, &t.recipient(), &t.nullifier(), &t.proof());
+    let expected = crate::Claimed { campaign_id: ID, nullifier_hash: t.nullifier() }.to_xdr(&t.env, &t.aid);
+    assert!(t.env.events().all().events().contains(&expected));
+}

@@ -36,6 +36,8 @@ Do início da instalação (máquina Ubuntu vazia) até o primeiro `ctg deploy` 
 
 As transações desse teste estão na conta da identidade [`alice`](https://stellar.expert/explorer/testnet/account/GBYYVBC24UDOZMEGWTGY54NDK4U6FXIDO24PQCYWVGT4A2GWQAWYA6H7): criação da conta às 06:19:33, upload do WASM às 06:23:08 e criação do verifier às 06:23:13 (horário do ledger, segundos antes do fim do comando). O projeto real começou depois, de um `ctg zk init --minimal` novo (commit `7736cd7`, 07:05 UTC). O grafo dos três contratos foi implantado às 07:41 UTC e o primeiro saque anônimo confirmado na testnet às 07:46 UTC.
 
+**Template de partida:** no ensaio, o zk-starter; no projeto, `ctg zk init --minimal`, que usa o scaffold do verifier ZK (commit `7736cd7`). **Do primeiro comando do Caatinga no projeto ao deploy do grafo:** cerca de 36 minutos (07:05 a 07:41 UTC), com o circuito escrito nesse intervalo.
+
 ## O circuito e a verificação
 
 | Medida | Valor | Fonte |
@@ -48,7 +50,7 @@ As transações desse teste estão na conta da identidade [`alice`](https://stel
 | Tempo para gerar a prova (witness + Groth16, `familia:prove`) | 1,4 a 3,3 s | saída do script; 1,4 s no primeiro saque (família 7); 1,5 s no clone limpo ([`evidencias/clone-limpo.log`](evidencias/clone-limpo.log)); 3,3 s no primeiro clone limpo ([`evidencias/clone-limpo-antes-das-revisoes.log`](evidencias/clone-limpo-antes-das-revisoes.log)) |
 | `ctg zk build claim --embed-vk` com o powers of tau já em cache | 22 s | medido numa cópia descartável do repositório |
 | `ctg zk build claim --embed-vk` na primeira vez (gera o powers of tau do tamanho do circuito) | cerca de 4 min (254 s) | medido no build que gerou as chaves versionadas |
-| Deploy do grafo `token` + `verifier` + `aid` com wire e leituras pós-deploy | 41 s | [`evidencias/deploy-testnet.log`](evidencias/deploy-testnet.log) |
+| Deploy do grafo `token` + `verifier` + `aid` com wire e leituras pós-deploy | 41 s (medido no terminal; no ledger, as transações vão de 07:40:23 a 07:40:53) | [`evidencias/deploy-testnet.log`](evidencias/deploy-testnet.log) |
 | Renovar o TTL de 9 entradas (código e instância dos 3 contratos, lista, campanha, saldo do pool) por cerca de 180 dias | uma transação, 102,04 XLM de teste cobrados (1.020.449.448 stroops; a taxa máxima oferecida foi 117,36 XLM), quase tudo aluguel do código dos três contratos. Num grafo novo com o mesmo WASM (clone limpo), 1,0 XLM: as entradas de código são compartilhadas por hash e já estavam renovadas | [`evidencias/ttl-extend-testnet.log`](evidencias/ttl-extend-testnet.log) |
 | `snarkjs zkey verify` (r1cs + ptau 2^14 contra a zkey), no teste `keys` | 18 s | saída do vitest |
 
@@ -76,7 +78,7 @@ Esses bytes são reproduzíveis: num clone limpo, `npx ctg build` (1 min 28 s na
 | `ctg zk build claim --embed-vk` (`npm run zk:rebuild-keys-PERIGO`) | Compila o circuito, roda a cerimônia de dev e grava a VK em `contracts/verifier/src/vk.rs`. Rodado uma vez; o nome do script avisa que rodar de novo troca as chaves. |
 | `ctg estimate verify claim` | Custo estimado da verificação com 4 sinais (54,74M instruções), conferido depois contra o `claim` real na testnet. |
 | API `proveCircuit` e `serializeProof` do `@caatinga/zk` (o `ctg zk prove` de linha de comando só no zk-starter, às 06:23) | Prova da família (`scripts/lib/proof.ts`), com o input numa pasta temporária fora do repositório: o `ctg zk prove claim` lê `circuits/claim/input.json`, o que poria os segredos da família dentro do projeto. Serialização dos pontos no formato do host Soroban. |
-| `ctg zk invoke claim --embed-vk` | Verificação direta no verifier implantado, em simulação no RPC (sem transação): prova aceita, e recusada com `public.json` adulterado ([`evidencias/smoke-e-zk-invoke-testnet.log`](evidencias/smoke-e-zk-invoke-testnet.log)). |
+| `ctg zk invoke claim --embed-vk` | Verificação direta no verifier implantado, em simulação no RPC (sem transação): prova aceita, e recusada com `public.json` adulterado ([`evidencias/smoke-e-zk-invoke-testnet.log`](evidencias/smoke-e-zk-invoke-testnet.log); com o comando e a data em [`evidencias/zk-invoke-testnet.log`](evidencias/zk-invoke-testnet.log)). |
 | `caatinga.config.ts` com `dependsOn` e `deployArgs` | Grafo de três contratos: `token` e `verifier` primeiro, `aid` recebe `${contracts.verifier.contractId}`, `${contracts.token.contractId}` e `${source.address}`. |
 | `ctg build` / `ctg deploy --network testnet --source orgao` | Build e deploy do grafo inteiro, com `postDeployRead` conferindo os três contratos. |
 | `ctg smoke` | Seis leituras com o DSL de expect: os três contratos respondem, e o verifier implantado verifica uma prova real do circuito (`verify_proof_embedded` dá `true`) e recusa a mesma prova com o hash do destinatário + 1 (`false`). A prova é a dos testes do aid, e `tests/smoke-config.test.ts` confere que é a mesma ([`evidencias/ctg-smoke-zk-testnet.log`](evidencias/ctg-smoke-zk-testnet.log)). |

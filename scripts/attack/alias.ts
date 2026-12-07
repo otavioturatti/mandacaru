@@ -1,5 +1,5 @@
-// Ataque: sacar de novo usando nullifier + R. Para o verificador é o mesmo
-// número (ele reduz módulo R, issue #339 do Caatinga), mas seria outra chave de
+// Ataque: sacar de novo usando nullifier + R. Na conversão para Fr feita
+// pelo aid vira o mesmo número (redução módulo R, issue #339 do Caatinga), mas seria outra chave de
 // gasto. Esperado: NonCanonicalNullifier (#5).
 //
 //   npm run attack:alias

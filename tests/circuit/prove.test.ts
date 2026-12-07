@@ -10,7 +10,7 @@ import { withSecretDir } from "../../scripts/lib/secret-dir.ts";
 import { buildTree } from "../../scripts/lib/tree.ts";
 
 describe("proveClaim (o que sobra no disco depois de uma prova)", () => {
-  it("o witness fica só na memória: nenhum .wtns e nenhum arquivo do repositório com os segredos da família", async () => {
+  it("o witness fica só na memória: nenhum .wtns e nenhum arquivo em .artifacts/zk/claim/ com os segredos da família", async () => {
     const fams = [await newFamily(), await newFamily()];
     const tree = await buildTree(fams.map((f) => f.commitment));
     const scope = scopeOf(vectors.aidContractId, vectors.campaignId);

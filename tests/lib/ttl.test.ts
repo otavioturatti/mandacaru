@@ -32,7 +32,10 @@ const enumKey = (v: xdr.ScVal) =>
     : [];
 
 describe("chaves cujo TTL o órgão estende (ledgerKeysToExtend)", () => {
-  const keys = ledgerKeysToExtend(deployed, [1, 2]);
+  const keys = ledgerKeysToExtend(deployed, [
+    { id: 1, enrolled: 300 },
+    { id: 2, enrolled: 4 },
+  ]);
 
   it("inclui o código WASM dos três contratos, pelo hash implantado", () => {
     const codes = keys
@@ -50,17 +53,17 @@ describe("chaves cujo TTL o órgão estende (ledgerKeysToExtend)", () => {
     expect(instances).toEqual(Object.values(deployed).map((c) => c.contractId).sort());
   });
 
-  it("inclui Campaign(n) e Commitments(n) do aid para cada campanha pedida", () => {
+  it("inclui Campaign(n) e cada página Page(n, p) da lista do aid", () => {
     const aidKeys = dataKeys(keys)
       .filter((k) => k.contract === deployed.aid.contractId && k.persistent)
       .map((k) => enumKey(k.key))
-      .filter((k) => k.length === 2)
-      .map(([tag, n]) => `${tag}(${(n as xdr.ScVal).u32()})`)
+      .filter((k) => k.length >= 2)
+      .map(([tag, ...args]) => `${tag}(${args.map((a) => (a as xdr.ScVal).u32()).join(", ")})`)
       .sort();
-    expect(aidKeys).toEqual(["Campaign(1)", "Campaign(2)", "Commitments(1)", "Commitments(2)"]);
+    expect(aidKeys).toEqual(["Campaign(1)", "Campaign(2)", "Page(1, 0)", "Page(1, 1)", "Page(2, 0)"]);
   });
 
-  it("inclui o saldo do pool (Balance do aid no token)", () => {
+  it("inclui o saldo do aid no token (as doações de todas as campanhas)", () => {
     const balances = dataKeys(keys)
       .filter((k) => k.contract === deployed.token.contractId && k.persistent)
       .map((k) => enumKey(k.key))

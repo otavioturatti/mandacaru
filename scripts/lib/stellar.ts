@@ -24,6 +24,13 @@ export const AID_ERRORS: Record<number, string> = {
   9: "InvalidAmount",
   10: "NonCanonicalCommitment",
   11: "EnrollmentFull",
+  12: "DuplicateCommitment",
+  13: "NothingEnrolled",
+  14: "InvalidDeadline",
+  15: "ClaimWindowOver",
+  16: "AllClaimed",
+  17: "InsufficientFunds",
+  18: "ClaimWindowOpen",
 };
 
 /** Lê `Error(Contract, #N)` de uma mensagem de erro da simulação. */
@@ -55,9 +62,11 @@ export function contractId(name: ContractName): string {
   return id;
 }
 
-/** Nome da identidade do Stellar CLI para um papel (orgao ou relayer), trocável por variável de ambiente. */
-export function identity(role: "orgao" | "relayer"): string {
-  return role === "orgao" ? (process.env.MANDACARU_ORGAO ?? "orgao") : (process.env.MANDACARU_RELAYER ?? "relayer");
+/** Nome da identidade do Stellar CLI para um papel (orgao, relayer ou doador), trocável por variável de ambiente. */
+export function identity(role: "orgao" | "relayer" | "doador"): string {
+  if (role === "orgao") return process.env.MANDACARU_ORGAO ?? "orgao";
+  if (role === "relayer") return process.env.MANDACARU_RELAYER ?? "relayer";
+  return process.env.MANDACARU_DOADOR ?? "doador";
 }
 
 /** Chave da identidade, lida na hora com `stellar keys show`. Nunca é impressa nem gravada. */

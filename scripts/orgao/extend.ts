@@ -5,12 +5,13 @@
 //   npm run orgao:extend -- [--ledgers 3110000] [--campaigns 10]
 //
 // --ledgers: até quantos ledgers à frente do atual (o máximo da rede é 3.110.400, cerca de 180 dias).
-// --campaigns: procura as campanhas 1..N e renova só as que existem.
+// --campaigns: procura as campanhas 1..N e renova a campanha e as páginas da lista das que existem.
 import { readFileSync } from "node:fs";
 import { Operation, rpc, SorobanDataBuilder, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { intFlag } from "../lib/args.ts";
-import { identity, keypairOf, NETWORK, txLink } from "../lib/stellar.ts";
-import { labelOf, ledgerKeysToExtend, type Deployed } from "../lib/ttl.ts";
+import type { CampaignStats } from "../lib/aid-types.ts";
+import { clientFor, ContractCallError, identity, keypairOf, NETWORK, read, txLink } from "../lib/stellar.ts";
+import { labelOf, ledgerKeysToExtend, type CampaignPages, type Deployed } from "../lib/ttl.ts";
 
 const LEDGERS = intFlag("ledgers", 3_110_000);
 const CAMPAIGNS = intFlag("campaigns", 10);
@@ -21,10 +22,17 @@ const deployed = JSON.parse(readFileSync("caatinga.artifacts.json", "utf8")).net
 const server = new rpc.Server(NETWORK.rpcUrl);
 const orgao = keypairOf(identity("orgao"));
 
-const candidates = ledgerKeysToExtend(
-  deployed,
-  Array.from({ length: CAMPAIGNS }, (_, i) => i + 1),
-);
+const aid = await clientFor("aid");
+const campaigns: CampaignPages[] = [];
+for (let id = 1; id <= CAMPAIGNS; id++) {
+  try {
+    const s = await read<CampaignStats>(aid, "stats", { campaign_id: id });
+    campaigns.push({ id, enrolled: s.enrolled });
+  } catch (e) {
+    if (!(e instanceof ContractCallError && e.errorName === "CampaignNotFound")) throw e;
+  }
+}
+const candidates = ledgerKeysToExtend(deployed, campaigns);
 const b64 = (k: xdr.LedgerKey) => k.toXDR("base64");
 
 let latest = 0;

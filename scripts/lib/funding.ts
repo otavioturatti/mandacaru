@@ -1,16 +1,12 @@
 import type { CampaignStats } from "./aid-types.ts";
 
 /**
- * Quanto o pool ainda deve. O contrato aid guarda um saldo só para todas as
- * campanhas, então a conta soma as campanhas abertas: valor por família vezes
- * as famílias que ainda não sacaram. Campanha fechada não paga mais ninguém.
- * Mais saques que cadastros (só com prova forjada) não abate a dívida das outras.
+ * Quanto ainda falta doar para a campanha pagar todas as famílias que não sacaram:
+ * valor por família vezes as que faltam, menos o saldo que ela já tem. Campanha
+ * fechada ou com o prazo vencido não recebe doação.
  */
-export function outstanding(campaigns: CampaignStats[]): bigint {
-  return campaigns
-    .filter((c) => c.open)
-    .reduce(
-      (sum, c) => sum + c.amount * BigInt(Math.max(0, c.enrolled - c.claimed)),
-      0n,
-    );
+export function missingFunds(c: CampaignStats, now: bigint): bigint {
+  if (!c.open || now > c.claim_until) return 0n;
+  const owed = c.amount * BigInt(Math.max(0, c.enrolled - c.claimed));
+  return owed > c.balance ? owed - c.balance : 0n;
 }

@@ -36,7 +36,11 @@ const token = await clientFor("token");
 const balance = (id: string) => read<bigint>(token, "balance", { id });
 const stats = () => read<CampaignStats>(aid, "stats", { campaign_id: CAMPAIGN });
 
-/** As duas primeiras famílias, a partir de `from`, que ainda não sacaram (só leituras, nada é enviado). */
+/**
+ * As duas primeiras famílias, a partir de `from`, que ainda não sacaram (só leituras, nada é enviado).
+ * Só a demo faz isso, porque conhece os segredos de todas as famílias sintéticas; o script
+ * de uma família de verdade não consulta o próprio nullifier (ver lib/make-claim.ts).
+ */
 async function twoFreeFamilies(from: number): Promise<[number, number]> {
   const families = loadFamilies(CAMPAIGN);
   const scope = scopeOf(contractId("aid"), CAMPAIGN);
@@ -60,9 +64,9 @@ const before = await stats();
 console.log(`Contrato aid ${contractId("aid")}`);
 console.log(
   `Campanha ${CAMPAIGN}: ${before.enrolled} famílias cadastradas, ${before.claimed} saques, ` +
-    `${brl(before.paid)} pagos, ${brl(before.amount)} por família`,
+    `${brl(before.paid)} pagos, ${brl(before.amount)} por família, saldo ${brl(before.balance)}`,
 );
-console.log(dim("Na rede há só compromissos (hashes) e a raiz da lista. Nenhum nome, nenhum CPF."));
+console.log(dim("Na rede há só compromissos (hashes) e a raiz que o próprio contrato calculou. Nenhum nome, nenhum CPF."));
 // Antes de qualquer envio: garante duas famílias livres (o saque e a base das fraudes).
 const [familyA, familyB] = await twoFreeFamilies(intFlag("family", 20));
 await pause();
@@ -126,11 +130,16 @@ await pause();
 // ------------------------------------------------------------------ auditoria
 title("6.", "Auditoria: qualquer pessoa confere as contas");
 const after = await stats();
-if (after.claimed !== before.claimed + 1 || after.paid !== before.paid + before.amount) {
+if (
+  after.claimed !== before.claimed + 1 ||
+  after.paid !== before.paid + before.amount ||
+  after.balance !== before.balance - before.amount
+) {
   throw new Error(`totais inesperados: ${before.claimed} -> ${after.claimed} saques, ${brl(before.paid)} -> ${brl(after.paid)}`);
 }
 console.log(
-  `  campanha ${CAMPAIGN}: ${after.enrolled} cadastradas, ${b(String(after.claimed))} saques, ${b(brl(after.paid))} pagos`,
+  `  campanha ${CAMPAIGN}: ${after.enrolled} cadastradas, ${b(String(after.claimed))} saques, ${b(brl(after.paid))} pagos, ` +
+    `saldo ${brl(after.balance)}`,
 );
 console.log(`  um saque a mais, exatamente ${brl(after.paid - before.paid)} a mais pagos; as três fraudes não mudaram nada`);
 console.log(dim("  dá para ver quanto saiu e quantas famílias sacaram, mas não quem sacou"));

@@ -1,16 +1,18 @@
-// Órgão: cadastra as famílias da campanha, publica a raiz, abre a campanha e
-// garante saldo no pool. Pode rodar de novo: retoma de onde parou.
+// Órgão: cadastra as famílias da campanha (o contrato monta a árvore Merkle),
+// abre a campanha (o contrato calcula a raiz) e doa o que falta para pagar todas.
+// Pode rodar de novo: retoma de onde parou.
 //
-//   npm run orgao:setup -- [--campaign 1] [--families 64] [--scan 16]
+//   npm run orgao:setup -- [--campaign 1] [--families 64] [--days 60] [--minutes N] [--batch 32]
 //
-// --scan: o pool é um saldo só para todas as campanhas, então o financiamento
-// soma o que as campanhas abertas 1..N ainda devem.
+// --days: prazo de saque a partir de agora. --minutes: prazo curto, em minutos
+// (para ensaiar a devolução da sobra com `npm run orgao:reclaim`).
 import { Keypair } from "@stellar/stellar-sdk";
 import { DEMO_AMOUNT, type CampaignStats } from "../lib/aid-types.ts";
 import { intFlag } from "../lib/args.ts";
+import { commitmentsOf } from "../lib/commitments.ts";
 import { hasFamilies, loadFamilies, newFamily, saveFamilies, type Family } from "../lib/family.ts";
-import { outstanding } from "../lib/funding.ts";
 import { recipientHashOf, scopeOf } from "../lib/field.ts";
+import { missingFunds } from "../lib/funding.ts";
 import {
   brl,
   clientFor,
@@ -26,13 +28,16 @@ import { buildTree } from "../lib/tree.ts";
 
 const CAMPAIGN = intFlag("campaign", 1);
 const COUNT = intFlag("families", 64);
-const SCAN = Math.max(intFlag("scan", 16), CAMPAIGN);
-const BATCH = 16;
+const DAYS = intFlag("days", 60);
+const MINUTES = intFlag("minutes", 0);
+const BATCH = intFlag("batch", 32);
 
 const orgao = keypairOf(identity("orgao"));
 const aidId = contractId("aid");
 const aid = await clientFor("aid", orgao);
 const token = await clientFor("token", orgao);
+const now = () => BigInt(Math.floor(Date.now() / 1000));
+const hex16 = (x: bigint) => x.toString(16).padStart(64, "0").slice(0, 16);
 console.log(`Órgão ${orgao.publicKey()}\nContrato aid ${aidId}\nCampanha ${CAMPAIGN}\n`);
 
 // 0. A identidade precisa ser a admin do aid implantado. Num clone, o
@@ -54,15 +59,14 @@ if (scopeOnChain !== scopeOf(aidId, CAMPAIGN) || recipientOnChain !== recipientH
 }
 console.log("✓ scope_of e recipient_hash_of on-chain batem com os scripts");
 
-async function statsOf(id: number): Promise<CampaignStats | undefined> {
+async function stats(): Promise<CampaignStats | undefined> {
   try {
-    return await read<CampaignStats>(aid, "stats", { campaign_id: id });
+    return await read<CampaignStats>(aid, "stats", { campaign_id: CAMPAIGN });
   } catch (e) {
     if (e instanceof ContractCallError && e.errorName === "CampaignNotFound") return undefined;
     throw e;
   }
 }
-const stats = () => statsOf(CAMPAIGN);
 
 if (!(await stats())) {
   // 2. Famílias: segredos ficam em .secrets/, só os compromissos vão para a rede.
@@ -78,8 +82,9 @@ if (!(await stats())) {
   }
   const commitments = families.map((f) => f.commitment);
 
-  // 3. Cadastro em lotes, retomando o que já estiver on-chain.
-  const onChain = (await read<bigint[]>(aid, "commitments", { campaign_id: CAMPAIGN })).map(BigInt);
+  // 3. Cadastro em lotes; o contrato põe cada compromisso na árvore e recusa repetidos.
+  // Retoma o que já estiver on-chain.
+  const onChain = await commitmentsOf(aid, CAMPAIGN);
   if (onChain.some((c, i) => c !== commitments[i])) {
     throw new Error("os compromissos on-chain não são os das famílias salvas em .secrets/");
   }
@@ -89,29 +94,38 @@ if (!(await stats())) {
     console.log(`✓ enroll: ${result} famílias cadastradas  ${txLink(hash)}`);
   }
 
-  // 4. Abre a campanha com a raiz da árvore e o valor por família.
-  const { root } = await buildTree(commitments);
-  const { hash } = await invoke(aid, "open_campaign", { campaign_id: CAMPAIGN, root, amount: DEMO_AMOUNT });
-  console.log(`✓ campanha aberta, raiz ${root.toString(16).padStart(64, "0").slice(0, 16)}...  ${txLink(hash)}`);
+  // 4. Abre a campanha: a raiz é a que o contrato calculou. Confere com a árvore
+  // que as famílias montam (scripts/lib/tree.ts).
+  const claimUntil = now() + BigInt(MINUTES > 0 ? MINUTES * 60 : DAYS * 86_400);
+  const { result, hash } = await invoke<bigint>(aid, "open_campaign", {
+    campaign_id: CAMPAIGN,
+    amount: DEMO_AMOUNT,
+    claim_until: claimUntil,
+  });
+  const expected = (await buildTree(commitments)).root;
+  if (BigInt(result) !== expected) {
+    throw new Error(`a raiz calculada pelo contrato (${hex16(BigInt(result))}...) não é a da árvore das famílias`);
+  }
+  console.log(`✓ campanha aberta; raiz calculada pelo contrato ${hex16(expected)}..., igual à da árvore das famílias`);
+  console.log(`  ${txLink(hash)}`);
 }
 
-// 5. Pool com saldo para todas as famílias que ainda não sacaram, em todas as
-// campanhas abertas: o contrato guarda um saldo só para todas elas.
-const campaigns: CampaignStats[] = [];
-for (let id = 1; id <= SCAN; id++) {
-  const c = await statsOf(id);
-  if (c) campaigns.push(c);
-}
-const needed = outstanding(campaigns);
-const balance = await read<bigint>(token, "balance", { id: aidId });
-if (balance < needed) {
-  const { hash } = await invoke(token, "mint", { to: aidId, amount: needed - balance });
-  console.log(`✓ pool financiado com ${brl(needed - balance)}  ${txLink(hash)}`);
+// 5. O órgão doa o que falta para a campanha pagar todas as famílias que ainda não sacaram.
+let s = (await stats())!;
+const missing = missingFunds(s, now());
+if (missing > 0n) {
+  const have = await read<bigint>(token, "balance", { id: orgao.publicKey() });
+  if (have < missing) {
+    const { hash } = await invoke(token, "mint", { to: orgao.publicKey(), amount: missing - have });
+    console.log(`✓ órgão emitiu ${brl(missing - have)} de BRLt de teste para si  ${txLink(hash)}`);
+  }
+  const { hash } = await invoke(aid, "fund", { campaign_id: CAMPAIGN, from: orgao.publicKey(), amount: missing });
+  console.log(`✓ órgão doou ${brl(missing)} para a campanha ${CAMPAIGN}  ${txLink(hash)}`);
+  s = (await stats())!;
 }
 
-const s = (await stats())!;
 console.log(
   `\nCampanha ${CAMPAIGN}: ${s.enrolled} famílias, ${brl(s.amount)} cada, ${s.claimed} saques, ` +
-    `${brl(s.paid)} pagos, pool com ${brl(await read<bigint>(token, "balance", { id: aidId }))}, ` +
-    `${s.open ? "aberta" : "fechada"}`,
+    `${brl(s.paid)} pagos, saldo ${brl(s.balance)}, ${s.open ? "aberta" : "fechada"}, ` +
+    `saque até ${new Date(Number(s.claim_until) * 1000).toISOString()}`,
 );

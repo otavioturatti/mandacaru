@@ -1,39 +1,33 @@
 import { describe, expect, it } from "vitest";
 import type { CampaignStats } from "../../scripts/lib/aid-types.ts";
-import { outstanding } from "../../scripts/lib/funding.ts";
+import { missingFunds } from "../../scripts/lib/funding.ts";
 
-const c = (
-  enrolled: number,
-  claimed: number,
-  amount: bigint,
-  open = true,
-): CampaignStats => ({
+const NOW = 1_000n;
+const c = (enrolled: number, claimed: number, amount: bigint, balance: bigint, open = true, claim_until = NOW + 1n): CampaignStats => ({
   enrolled,
   claimed,
   amount,
+  balance,
   open,
+  claim_until,
   paid: amount * BigInt(claimed),
   root: 1n,
 });
 
-describe("outstanding (quanto o pool único ainda deve)", () => {
-  it("numa campanha aberta: valor x famílias que ainda não sacaram", () => {
-    expect(outstanding([c(64, 3, 500n)])).toBe(61n * 500n);
+describe("missingFunds (quanto falta no saldo da campanha)", () => {
+  it("valor x famílias que ainda não sacaram, menos o saldo", () => {
+    expect(missingFunds(c(64, 3, 500n, 1_000n), NOW)).toBe(61n * 500n - 1_000n);
   });
 
-  it("soma todas as campanhas abertas, porque o pool é um só", () => {
-    expect(outstanding([c(64, 3, 500n), c(10, 0, 200n)])).toBe(
-      61n * 500n + 10n * 200n,
-    );
+  it("nada falta quando o saldo já cobre", () => {
+    expect(missingFunds(c(64, 3, 500n, 61n * 500n + 1n), NOW)).toBe(0n);
   });
 
-  it("campanha fechada não entra na conta", () => {
-    expect(outstanding([c(64, 3, 500n), c(10, 0, 200n, false)])).toBe(
-      61n * 500n,
-    );
+  it("campanha fechada não recebe mais", () => {
+    expect(missingFunds(c(64, 3, 500n, 0n, false), NOW)).toBe(0n);
   });
 
-  it("campanha com mais saques que cadastros (só com prova forjada) não abate a dívida das outras", () => {
-    expect(outstanding([c(64, 3, 500n), c(10, 12, 200n)])).toBe(61n * 500n);
+  it("campanha com o prazo vencido não recebe mais", () => {
+    expect(missingFunds(c(64, 3, 500n, 0n, true, NOW), NOW + 1n)).toBe(0n);
   });
 });

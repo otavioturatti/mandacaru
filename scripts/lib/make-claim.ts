@@ -9,15 +9,19 @@ import { recipientHashOf, scopeOf } from "./field.ts";
 import { poseidon2 } from "./poseidon.ts";
 import { proofBytes, proveClaim } from "./proof.ts";
 import { withSecretDir } from "./secret-dir.ts";
+import { commitmentsOf } from "./commitments.ts";
 import { clientFor, contractId, read } from "./stellar.ts";
 import { buildTree } from "./tree.ts";
-
-export class AlreadySpentError extends Error {}
 
 /**
  * O que a família faz no celular dela: confere a árvore publicada on-chain,
  * cria uma carteira nova (se não vier um destinatário), gera a prova pelo
  * Caatinga e grava o pacote para o relayer.
+ *
+ * Ela só lê da rede o que é igual para todas as famílias (a lista e os totais da
+ * campanha). Não pergunta se o próprio nullifier já foi gasto: quem opera o RPC
+ * veria o nullifier e o IP, e depois o mesmo nullifier no saque. Se ela já sacou,
+ * o contrato recusa quando o relayer envia (AlreadyClaimed).
  */
 export async function makeClaim(opts: { campaignId: number; family: number; recipient?: string }): Promise<{
   file: string;
@@ -33,7 +37,7 @@ export async function makeClaim(opts: { campaignId: number; family: number; reci
   // A árvore vem da rede (compromissos publicados), não de arquivo local.
   const aidId = contractId("aid");
   const aid = await clientFor("aid");
-  const commitments = (await read<bigint[]>(aid, "commitments", { campaign_id: opts.campaignId })).map(BigInt);
+  const commitments = await commitmentsOf(aid, opts.campaignId);
   const stats = await read<CampaignStats>(aid, "stats", { campaign_id: opts.campaignId });
   const index = commitments.indexOf(family.commitment);
   if (index < 0) throw new Error(`a família ${opts.family} não está cadastrada na campanha ${opts.campaignId}`);
@@ -42,9 +46,6 @@ export async function makeClaim(opts: { campaignId: number; family: number; reci
 
   const scope = scopeOf(aidId, opts.campaignId);
   const nullifierHash = await poseidon2(family.nullifierKey, scope);
-  if (await read<boolean>(aid, "is_spent", { campaign_id: opts.campaignId, nullifier_hash: nullifierHash })) {
-    throw new AlreadySpentError(`a família ${opts.family} já sacou na campanha ${opts.campaignId}`);
-  }
 
   // Carteira nova: nunca apareceu na rede, não tem ligação com a família.
   let recipient = opts.recipient;

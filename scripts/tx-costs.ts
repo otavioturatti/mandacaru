@@ -21,7 +21,7 @@ for (const hash of process.argv.slice(2)) {
   const fee = Number(tx.resultXdr.feeCharged().toString()) / 1e7;
   console.log(
     `${hash.slice(0, 16)}  ${tx.status.padEnd(7)}  ${cpu.toLocaleString("pt-BR").padStart(12)} (${((cpu / LIMIT) * 100).toFixed(1)}%)` +
-      `   ${String(res.diskReadBytes?.() ?? res.readBytes?.() ?? "?").padStart(7)} / ${String(res.writeBytes()).padStart(7)}` +
+      `   ${String(res.diskReadBytes()).padStart(7)} / ${String(res.writeBytes()).padStart(7)}` +
       `   ${fee.toFixed(4)}`,
   );
 }

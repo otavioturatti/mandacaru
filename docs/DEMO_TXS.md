@@ -1,10 +1,111 @@
 # Transações da demo na testnet
 
-Tudo abaixo aconteceu na testnet da Stellar. As transações podem ser conferidas no stellar.expert; os ataques recusados na simulação não viram transação, e a saída deles está em [`evidencias/`](evidencias/).
+Tudo abaixo aconteceu na testnet da Stellar. As transações podem ser conferidas no stellar.expert; os ataques recusados na simulação não viram transação, e a saída deles está em [`evidencias/v2/`](evidencias/v2/) (v2) e em [`evidencias/`](evidencias/) (v1).
 
 A testnet é reiniciada de tempos em tempos, e aí esses links deixam de abrir. Por isso guardamos o registro do Horizon de cada transação citada aqui e no README (envelope, resultado, taxa cobrada, ledger e horário) em [`evidencias/horizon/`](evidencias/horizon/), um arquivo `<hash>.json` por transação.
 
-## Contratos
+Há duas versões implantadas. A **v2** (7/12), descrita primeiro, é a atual: o contrato calcula a raiz, cada campanha tem saldo e prazo, e o verifier não tem `upgrade`. A **v1** (5/12) continua na testnet e está documentada no fim, como histórico; o código dela está na tag `v1-testnet`.
+
+## Versão 2 (atual)
+
+### Contratos
+
+Implantados em 7/12 pelo `npx ctg deploy --network testnet --source orgao --force` (grafo completo, ver `caatinga.artifacts.json`, que guarda os endereços da v1 no `history` de cada contrato; saída em [`evidencias/v2/deploy-testnet.log`](evidencias/v2/deploy-testnet.log)).
+
+| Contrato | ID |
+|---|---|
+| token (BRLt) | [`CCAWBZVFFRW7GKTHMCDXS7JZQSN3TUC55UNYNOJEPJ2JTQDZW6YUL4XA`](https://stellar.expert/explorer/testnet/contract/CCAWBZVFFRW7GKTHMCDXS7JZQSN3TUC55UNYNOJEPJ2JTQDZW6YUL4XA) |
+| verifier (VK do circuito claim embutida, sem admin e sem upgrade) | [`CCO2HGKZ3VANRGX3JA45XFUPDBBSHBR4BURZCBIGMA7OP3SGAKD6M6FB`](https://stellar.expert/explorer/testnet/contract/CCO2HGKZ3VANRGX3JA45XFUPDBBSHBR4BURZCBIGMA7OP3SGAKD6M6FB) |
+| aid | [`CCRAI5HHNRTMWBTL4WZIXAO7LAWXITYBCIBFAPUNJVNCEC47SIANDT6J`](https://stellar.expert/explorer/testnet/contract/CCRAI5HHNRTMWBTL4WZIXAO7LAWXITYBCIBFAPUNJVNCEC47SIANDT6J) |
+
+Identidades: órgão `GDRZLSS7PIF2GYWJOFETXZIG2BFCBATNDP3SNHV3OBFOT63U2FQS6HOG` (admin do aid e do token de teste; o verifier não tem admin), relayer `GACXQ3XBYRQGUHQ5F54UC4SUA62FRZHFQ27R5SP7WW3QBCJJJIAMV2TH`, doador `GBPKQNU7VH76263LNJVAD2WB6NMY2G3BJNMRTMD2222FHM7S3QR3OGAT`.
+
+`npm run check:wasm` confere que o código que a testnet executa para cada um desses IDs é, byte a byte, o WASM compilado deste repositório, e que o aid tem gravados exatamente esse verifier e esse token ([`evidencias/v2/check-wasm-testnet.log`](evidencias/v2/check-wasm-testnet.log)). No stellar.expert os três contratos aparecem como "unverified": o explorador não recompila o código, e essa é a conferência equivalente. Como nenhum dos três tem `upgrade`, o resultado não muda depois.
+
+### Validade das entradas (TTL)
+
+Em 7/12, `npm run orgao:extend` renovou numa transação só o código e a instância dos três contratos, a campanha 1, a página da lista dela e o saldo do aid no token:
+
+| Transação | Entradas | Valem até | Taxa |
+|---|---|---|---|
+| [`2b70bf54...`](https://stellar.expert/explorer/testnet/tx/2b70bf54358772404b2433163ebb1f98ea3ffc2363d7282638b89592550df1b8) | 9 | ledger 9.234.563 (cerca de 180 dias, início de junho de 2027) | 125,49 XLM de teste cobrados (taxa máxima oferecida: 144,32 XLM; quase tudo aluguel do código) |
+
+Saída completa, com o prazo de cada entrada antes e depois, em [`evidencias/v2/ttl-extend-testnet.log`](evidencias/v2/ttl-extend-testnet.log). Os saldos das carteiras (30 dias) e os nullifiers gastos (120 dias) não entram nessa renovação; um nullifier arquivado continua bloqueando o saque.
+
+### Campanha 1: cadastro, abertura e doação (`npm run orgao:setup`)
+
+64 famílias sintéticas, 500 BRLt cada, saque até 5/2/2027 12:24 UTC. Antes de qualquer escrita, o script confere que `scope_of` e `recipient_hash_of` do contrato implantado dão o mesmo valor que os scripts. Saída em [`evidencias/v2/setup-testnet.log`](evidencias/v2/setup-testnet.log).
+
+| Passo | Transação |
+|---|---|
+| enroll 1 a 32 (o contrato põe cada compromisso na árvore) | [`5e4c8765...`](https://stellar.expert/explorer/testnet/tx/5e4c8765f63d2fc72d3d8dd88a9eec405d57dce72ecdcffded205545c605094e) |
+| enroll 33 a 64 | [`fcecd8eb...`](https://stellar.expert/explorer/testnet/tx/fcecd8eb80e35ec0e74626c4bb6a24f9010406d55ae5d99340c7a30de98fa71c) |
+| open_campaign (500 BRLt, prazo; a raiz `13007c99...b1ce` é calculada pelo contrato e devolvida) | [`512736b6...`](https://stellar.expert/explorer/testnet/tx/512736b6c08f96dfb2b82bfe81f6819b2bd8e6fe747e2bcc5979c5425c070cce) |
+| órgão emite 32.000 BRLt de teste para si | [`5ac03626...`](https://stellar.expert/explorer/testnet/tx/5ac036261c9d4ec7e7ffa132791ef020a094fdf97f1234111139366caa562421) |
+| fund: órgão doa 32.000 BRLt para a campanha 1 | [`ea540a5f...`](https://stellar.expert/explorer/testnet/tx/ea540a5fd711f239c15f45e05d07c9ba9e7ce36490f8c28ddb93259370971719) |
+
+O `orgao:setup` confere que a raiz que o contrato devolveu é a da árvore que as famílias montam, e `npm run verify-root` refaz a conta a partir dos 64 compromissos publicados: `13007c99c10b7e960fd409c89dd721daaf0cb288f69504e6cd49d99db368b1ce` ([`evidencias/v2/verify-root-testnet.log`](evidencias/v2/verify-root-testnet.log), depois dos dois saques abaixo: 2 de 64, 1.000 BRLt pagos, saldo 31.000 BRLt).
+
+### Saques válidos
+
+| | `npm run demo` | só com `ctg invoke` |
+|---|---|---|
+| Transação | [`4e5154c7...`](https://stellar.expert/explorer/testnet/tx/4e5154c70a8300c1b78b1bc60bc1d87138492e84575f1ad7561c4f9369e633c5) | [`ed6a1a8e...`](https://stellar.expert/explorer/testnet/tx/ed6a1a8e781c354a32418ae878e5070e3675ff5747f808267abe9a4fe4ff0ff8) |
+| Família (só sabemos porque a demo gerou os segredos de todas; a transação não revela) | 20 | 50 |
+| Enviada por | relayer `GACXQ3XB...V2TH` | relayer `GACXQ3XB...V2TH` |
+| Destinatário (carteira criada na hora, sem conta prévia na rede) | `GCEC6RC6AM4M64VMUG4UBEC4PGJDLESG3XODFARGBY5AK2UWUTIG3RX6` | `GDEKRCIQEBWAUBYWJUWHLJE6ELZVMDYEQAIS7SNQR3SX6YHMLPE3ZAJL` |
+| Valor | 500 BRLt | 500 BRLt |
+| Saída | [`evidencias/v2/demo-testnet.log`](evidencias/v2/demo-testnet.log) | [`evidencias/v2/saque-ctg-cli-testnet.log`](evidencias/v2/saque-ctg-cli-testnet.log) |
+
+No saque pela CLI, o envio é só `ctg invoke aid.claim`, entre leituras `ctg read --expect` que provam o efeito: antes, campanha com 1 saque, nullifier livre, carteira com saldo 0; depois, 2 saques, nullifier gasto, carteira com 500 BRLt.
+
+### Ataques recusados pelo contrato
+
+Cada ataque mostra o estado antes e depois (nullifier gasto e saldo do destinatário) e espera um erro específico do contrato. São recusados na simulação, então nada chega a ser cobrado nem gravado. Saída em [`evidencias/v2/ataques-testnet.log`](evidencias/v2/ataques-testnet.log) e, pela CLI, em [`evidencias/v2/ataques-ctg-cli-testnet.log`](evidencias/v2/ataques-ctg-cli-testnet.log).
+
+| Ataque | Pelos scripts | Pela CLI (`ctg invoke` entre `ctg read --expect`) |
+|---|---|---|
+| Prova forjada (o ponto C vira o ponto A) | `InvalidProof` (#8) | |
+| Relayer troca o destinatário | `InvalidProof` (#8), com controle: o pacote original seria aceito | `Error(Contract, #8)`, com o mesmo controle |
+| Replay do saque da família 20 (scripts) ou 50 (CLI) | `AlreadyClaimed` (#7) | `Error(Contract, #7)` |
+| O mesmo saque com `nullifier + R` (issue #339) | `NonCanonicalNullifier` (#5) | `Error(Contract, #5)` |
+
+### Transações FAILED no ledger
+
+Prova forjada bem formada, enviada sem simulação: a rede aceita a transação, o verifier devolve `false`, o aid responde `InvalidProof` (#8) e ela fica registrada como FAILED, com taxa de 26.678 stroops. O nullifier continua livre e a família pode sacar depois.
+
+| Transação | Origem |
+|---|---|
+| [`cb090fa7...`](https://stellar.expert/explorer/testnet/tx/cb090fa73b5896e2d7a87b1b223d7cba57b1e41f60e4099d2c8fc8fe6ecfddbe) | `npm run demo`, passo 3 |
+| [`f5c95bda...`](https://stellar.expert/explorer/testnet/tx/f5c95bdaa22ce315f82a2accba363b42d221d61f1e0ab5970c8959e5370e8c60) | `npm run attack:failed-tx` (nos eventos de diagnóstico: contrato #8) |
+
+### Campanha 2: prazo, doação e devolução da sobra
+
+Um ensaio numa campanha separada, com 4 famílias e prazo de 8 minutos (até 7/12 12:36:19 UTC), para mostrar na rede o que só os testes mostravam. Saída completa, com o horário de cada passo, em [`evidencias/v2/prazo-e-devolucao-testnet.log`](evidencias/v2/prazo-e-devolucao-testnet.log).
+
+| Quando | Passo | Resultado |
+|---|---|---|
+| antes do prazo | enroll de 4 famílias e open_campaign | [`e51d8b62...`](https://stellar.expert/explorer/testnet/tx/e51d8b627a12e4b55bab95bfe972a78049a18780210fd0493f8633d62eb57b08), [`b9fdf5d8...`](https://stellar.expert/explorer/testnet/tx/b9fdf5d8e04754be1ce3b6a4b9f11cdc2aa00be12f80e0859da5bddbb94a9c2b); raiz `1d2f67e1...259c`, calculada pelo contrato |
+| | órgão emite e doa 2.000 BRLt | [`6fb5e35c...`](https://stellar.expert/explorer/testnet/tx/6fb5e35cf9b0b8d0cd852e3649c4cb98230bbeedc507afa92d725a2603a99abf), [`9f3a878a...`](https://stellar.expert/explorer/testnet/tx/9f3a878a83c2e1cbd551de18113586b6b67ff0681163bcb244ed5009857670f1) |
+| | o doador (outra conta) doa 300 BRLt, assinando só a própria transferência | [`f8c67568...`](https://stellar.expert/explorer/testnet/tx/f8c675686b3d8968343de71a5f18c748d77c6038b327d2a056c8e53ab4299001) (os BRLt de teste foram emitidos para ele em [`dc713959...`](https://stellar.expert/explorer/testnet/tx/dc71395943718b01ab2241f116022aa6b185a011febb56cb78988a5dab74e2a9)); saldo 2.300 BRLt |
+| | saque da família 1 | [`8092d802...`](https://stellar.expert/explorer/testnet/tx/8092d802e861aef59eabc84c0a9bd4aee8127c2e37ecec9ac704eba521b25339); saldo 1.800 BRLt |
+| | órgão tenta pegar a sobra | recusado na simulação: `ClaimWindowOpen` (#18) |
+| | saque da família 2 | [`9d345770...`](https://stellar.expert/explorer/testnet/tx/9d34577017bae712855b060a39312a8b18219a83bd5c5d019ac270fc5efd7e5b); saldo 1.300 BRLt |
+| | o doador põe mais 100 BRLt | [`07ce1cf1...`](https://stellar.expert/explorer/testnet/tx/07ce1cf1f4c367f3357ae89212584aadba2a375ef32b2250fc9fe3d91d4dad12) (emissão em [`104209fd...`](https://stellar.expert/explorer/testnet/tx/104209fd3bffe9757c8d0e56060664fead2f9e79cde824c24a8e11a29baf2381)); saldo 1.400 BRLt |
+| | órgão tenta de novo pegar a sobra | recusado: `ClaimWindowOpen` (#18) |
+| depois do prazo | saque da família 3 | recusado na simulação: `ClaimWindowOver` (#15) |
+| | o doador tenta doar mais 100 BRLt | recusado: `ClaimWindowOver` (#15); só a emissão dos BRLt de teste para ele aconteceu ([`60f48e71...`](https://stellar.expert/explorer/testnet/tx/60f48e7164546916af571b3d10085ffc3ede3a3e2c00dad1d1b82ec0f2f1e871)) |
+| | reclaim | [`25dc686e...`](https://stellar.expert/explorer/testnet/tx/25dc686e5d0a4b924f367fea8149373175b3e03727c93c35c7190dbbcde20165): 1.400 BRLt devolvidos ao órgão; saldo 0 |
+| | reclaim de novo | [`3a89ddcc...`](https://stellar.expert/explorer/testnet/tx/3a89ddcc9036b73e37b1fcfa2dcba2e168edd3fdab2f6eaacc53193ddd606aba): 0 BRLt; a sobra volta uma vez só |
+| | verify-root da campanha 2 | raiz confere, 2 de 4 saques, 1.000 BRLt pagos, saldo 0 |
+
+O roteiro do ensaio errou a leitura do prazo e seguiu sem esperar, então o saque da família 2 e a doação de 100 BRLt rodaram antes do prazo (estão anotados assim no log, e os horários mostram); a parte depois do prazo foi rodada em seguida, com a família 3.
+
+## Versão 1 (histórico, 5/12)
+
+O grafo abaixo continua na testnet. O `check:wasm` atual confere os contratos da v2; a conferência da v1 está em [`evidencias/check-wasm-testnet.log`](evidencias/check-wasm-testnet.log), de 5/12, e o código está na tag `v1-testnet`. Na v1, o órgão informava a raiz em `open_campaign`, havia um saldo único (pool) para todas as campanhas, sem prazo, e o verifier tinha `admin` e `upgrade`, com o órgão como admin.
+
+### Contratos
 
 Implantados pelo `npx ctg deploy --network testnet --source orgao` (grafo completo, ver `caatinga.artifacts.json`).
 
@@ -20,7 +121,7 @@ Identidades: órgão `GDRZLSS7PIF2GYWJOFETXZIG2BFCBATNDP3SNHV3OBFOT63U2FQS6HOG` 
 
 No stellar.expert os três contratos aparecem como "unverified": o explorador não recompila o código. A conferência equivalente é o `npm run check:wasm`, que compara o WASM compilado deste repositório com o que a testnet executa ([`evidencias/check-wasm-testnet.log`](evidencias/check-wasm-testnet.log)).
 
-### Validade das entradas (TTL)
+#### Validade das entradas (TTL)
 
 Na testnet, toda entrada persistente tem prazo. O verifier nasceu com o mínimo da rede (cerca de 7 dias, até o ledger 6.207.518) e nenhuma chamada o renova. Em 5/12, `npm run orgao:extend` renovou numa transação só o código e a instância dos três contratos, a lista e a campanha 1 e o saldo do pool:
 
@@ -30,7 +131,7 @@ Na testnet, toda entrada persistente tem prazo. O verifier nasceu com o mínimo 
 
 Saída completa, com o prazo de cada entrada antes e depois, em [`evidencias/ttl-extend-testnet.log`](evidencias/ttl-extend-testnet.log). Os saldos das carteiras (30 dias) e os nullifiers gastos (120 dias) não entram nessa renovação.
 
-## Campanha 1: cadastro, abertura e pool (`npm run orgao:setup`)
+### Campanha 1: cadastro, abertura e pool (`npm run orgao:setup`)
 
 64 famílias sintéticas, 500 BRLt cada. Antes de qualquer escrita, o script confere que `scope_of` e `recipient_hash_of` do contrato implantado dão o mesmo valor que os scripts.
 
@@ -45,7 +146,7 @@ Saída completa, com o prazo de cada entrada antes e depois, em [`evidencias/ttl
 
 `npm run verify-root` recalcula a raiz a partir dos 64 compromissos publicados e confere: `1f3a0834b6e2739239637f3ae256ab7b1e3a421b741e2abf404bc14c778cf078`.
 
-## Primeiro saque válido
+### Primeiro saque válido
 
 A família 7 gerou uma carteira nova, provou que é uma das 64 sem dizer qual, e entregou o pacote ao relayer, que enviou o saque. Nem a família nem a carteira assinaram nada. Só sabemos que foi a família 7 porque a demo gerou os segredos de todas; a transação não revela isso.
 
@@ -66,7 +167,7 @@ $ npx ctg read token.balance --network testnet --source relayer --no-resolve-ali
 ✔ Expect passed for token.balance
 ```
 
-### Um saque válido enviado só com `ctg invoke`
+#### Um saque válido enviado só com `ctg invoke`
 
 `npm run relayer:submit:ctg` faz o mesmo saque do relayer, e o envio é só `ctg invoke aid.claim`, entre leituras `ctg read --expect` que provam o efeito (o script usa ainda `stellar keys address` e o Horizon, para achar o hash da transação). A família 50 gerou uma carteira nova e a prova; o relayer enviou; ninguém da família assinou.
 
@@ -80,7 +181,7 @@ $ npx ctg read token.balance --network testnet --source relayer --no-resolve-ali
 
 Saída completa em [`evidencias/saque-ctg-cli-testnet.log`](evidencias/saque-ctg-cli-testnet.log). O `ctg invoke` não imprime o hash da transação, então o script o busca no Horizon (a transação mais recente do relayer, que tem de ser daquele momento).
 
-## Ataques recusados pelo contrato
+### Ataques recusados pelo contrato
 
 Cada ataque mostra o estado antes e depois (nullifier gasto e saldo do destinatário) e espera um erro específico do contrato. Os quatro são recusados na simulação, então nada chega a ser cobrado nem gravado. Saída completa em [`evidencias/ataques-testnet.log`](evidencias/ataques-testnet.log) (o trecho do `attack:failed-tx` nesse arquivo é da versão anterior, com ponto fora da curva, e a atual está na seção das transações FAILED; o rótulo do `attack:tampered` ali era "prova adulterada", com o mesmo ataque: C vira A).
 
@@ -93,7 +194,7 @@ Cada ataque mostra o estado antes e depois (nullifier gasto e saldo do destinat�
 
 Nos dois primeiros, o mesmo pacote sem alteração é simulado antes como controle e seria aceito.
 
-### Os mesmos ataques pela CLI do Caatinga
+#### Os mesmos ataques pela CLI do Caatinga
 
 `npm run attack:cli -- <pacote já sacado> <pacote ainda não sacado>` repete três ataques só com a CLI: cada um é um `ctg invoke aid.claim` que falha com o erro esperado, entre dois `ctg read --expect` (número de saques da campanha, nullifier gasto ou não, saldo de quem receberia) que provam que nada mudou. Antes, o script exige que o primeiro pacote esteja gasto e o segundo livre, e confere com `ctg read aid.claim` (só simulação) que o segundo, com o destinatário original, seria aceito: assim a recusa do terceiro ataque vem da troca do destinatário, não de um pacote inválido. Leitura vazia conta como falha. Saída completa em [`docs/evidencias/ataques-ctg-cli-testnet.log`](evidencias/ataques-ctg-cli-testnet.log).
 
@@ -103,7 +204,7 @@ Nos dois primeiros, o mesmo pacote sem alteração é simulado antes como contro
 | Mesmo saque com `nullifier + R` | `Error(Contract, #5)` `NonCanonicalNullifier` |
 | Relayer troca o destinatário pelo próprio endereço (família que ainda não sacou) | `Error(Contract, #8)` `InvalidProof` |
 
-## Transações FAILED no ledger
+### Transações FAILED no ledger
 
 `npm run attack:failed-tx` simula um saque válido de uma família que ainda não sacou, monta a mesma transação com a prova adulterada e envia sem simular de novo. A rede aceita a transação, o contrato recusa durante a execução e ela fica registrada como FAILED, com taxa de 26.643 stroops. O nullifier continua livre e a família pode sacar depois. Há dois tipos no ledger.
 
@@ -124,7 +225,7 @@ Nos dois primeiros, o mesmo pacote sem alteração é simulado antes como contro
 | [`a6ddc801...`](https://stellar.expert/explorer/testnet/tx/a6ddc801ae8e6ef7e0b597f67648ebcf7fdffc09a0003581c3df7f26bfe5f4ed) | `attack:failed-tx` | FAILED (`invokeHostFunctionTrapped`) | `sceCrypto/scecInvalidInput`, contrato #8 |
 | [`3218524f...`](https://stellar.expert/explorer/testnet/tx/3218524f2380c06553b91b8a43a88f7b8b0119980daac8701db1e851db701dd0) | `attack:failed-tx` | FAILED (`invokeHostFunctionTrapped`) | `sceCrypto/scecInvalidInput`, contrato #8 |
 
-## `npm run demo` (o roteiro do vídeo)
+### `npm run demo` (o roteiro do vídeo)
 
 `npm run demo` faz, em sequência e com pausas: um saque real de uma família que ainda não sacou, uma prova forjada enviada direto para a rede (vira transação FAILED), o relayer trocando o destinatário (recusado na simulação), o replay do saque (recusado) e a auditoria dos totais, que o script confere (exatamente um saque e um valor a mais). Antes de enviar qualquer coisa, ele acha duas famílias que ainda não sacaram. As três primeiras execuções usaram a versão anterior do passo 3 (ponto fora da curva).
 

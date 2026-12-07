@@ -1,6 +1,6 @@
 # Caatinga friction log
 
-Duas partes: o que vivemos usando o Caatinga 3.14.1 (com horário e tempo perdido, anotado na hora) e o que lemos no tracker do projeto sem ter esbarrado nós mesmos. Também registramos o que funcionou de primeira e dois erros que foram nossos, para o retrato ficar honesto. No total, cerca de 75 minutos perdidos, 11 deles por erros nossos.
+Duas partes: o que vivemos usando o Caatinga 3.14.1 (com horário e tempo perdido, anotado na hora na v1; na v2, de 7/12, estimado no fim do dia) e o que lemos no tracker do projeto sem ter esbarrado nós mesmos. Também registramos o que funcionou de primeira e os erros que foram nossos, para o retrato ficar honesto. No total, cerca de 90 minutos perdidos, 16 deles por erros nossos.
 
 ## Top 5 for Caatinga maintainers (added 2026-12-05, afternoon)
 
@@ -13,6 +13,8 @@ Written in English for the maintainers; every item below is detailed, with time 
 | 3 | Medium | `@stellar/stellar-sdk` 16.0.1, the version `ctg doctor` treats as tested, fails on `rpc.Server.getLatestLedger()` against current testnet: `XDR Read Error: unknown StellarValueType member for value 3`. | Bump the tested SDK (16.4.1 and 17.5.0 read current ledgers) and pin the template to it. Reported as [#384](https://github.com/Dione-b/caatinga/issues/384). |
 | 4 | Medium | The ZK docs do not say which files of `.artifacts/zk/<circuit>/` to commit, while every `ctg zk build` runs a fresh dev setup and changes the keys and `vk.rs` (said only in the "Re-prove" note of `docs/zk.md`). A fresh clone cannot prove against the deployed VK without the exact zkey and wasm. | A "commit these files" list in `docs/zk.md` and in the `ctg zk init` output. |
 | 5 | Medium | `ctg zk prove` has no `--input`: it reads `circuits/<circuit>/input.json`, which puts a user's private witness inputs inside the repository tree; and `ctg zk invoke` only simulates, without saying so in its output. | `ctg zk prove --input <path>`; print "simulated, no transaction sent" in `ctg zk invoke`. |
+
+Added 2026-12-07 (version 2): the ZK verifier scaffold ships with `admin` and `upgrade`, and `ctg deploy` makes the deployer its admin. For a ZK app that means the deployer can swap in a verifier that accepts any proof, a trust assumption the docs do not mention. We removed both to make our verifier immutable (about ten lines of the scaffold, plus its tests and our config). Proposal: an immutable verifier option in `ctg zk init`, or one line in `docs/zk.md` on what `upgrade` lets the admin do. On the positive side, `ctg deploy --force` deployed a fresh graph next to the old one and kept the old addresses in the artifact `history`, which is exactly what a versioned demo needs.
 
 ## Vivido por nós
 
@@ -49,6 +51,15 @@ Written in English for the maintainers; every item below is detailed, with time 
 | 2026-12-05 16:59 | O `ctg regression` chama `pnpm test` fixo, e o projeto usa npm. | 0 | `--skip-test` no CI, porque os testes já rodam nos outros jobs. |
 | 2026-12-05 16:59 | Na saída do `ctg smoke`, as duas leituras do verifier aparecem como linhas iguais (`✔ verifier.verify_proof_embedded`), sem dizer qual esperava `true` e qual esperava `false`. | 0 | Conferimos invertendo as expectativas: o smoke falha mostrando `got: true` e `got: false` (linha das 16:55). |
 | 2026-12-05 17:02 | O `ctg invoke` imprime só "Invoke complete" e o valor de retorno; o hash da transação, que a Stellar CLI mostra, não aparece. Para registrar o saque feito pela CLI, não havia como saber qual transação era. | ~5 min | O script busca no Horizon a transação mais recente do relayer e confere que é daquele momento e bem-sucedida. |
+
+## Vivido por nós na v2 (7/12)
+
+| Quando (UTC) | O que aconteceu | Tempo perdido | Como resolvemos |
+|---|---|---|---|
+| 2026-12-07 12:17 | O verifier do scaffold ZK vem com `admin` e `upgrade`: o construtor exige o admin, e com o `${source.address}` nos `deployArgs` quem implanta vira o admin. Numa aplicação ZK, isso quer dizer que quem implanta pode trocar o verificador por um que aceite qualquer prova (na v1, era o nosso órgão). A doc de ZK não comenta isso. Para a v2, imutável, tiramos `admin`, `upgrade`, o `DataKey` e o construtor do `lib.rs` do scaffold, trocamos os testes de admin e upgrade por um que confere que as duas funções não existem, e tiramos os `deployArgs` do verifier e a leitura `verifier.admin` do smoke. | ~10 min | Feito no commit `84669c1`. Proposta: uma opção de verifier sem upgrade no `ctg zk init`, ou uma linha na doc de ZK sobre o que o `upgrade` permite ao admin. |
+| 2026-12-07 12:23 | `ctg deploy --force`, com o artefato já preenchido, criou três contratos novos em 28 s e guardou os anteriores no `history` de cada contrato no `caatinga.artifacts.json` (`reason: force-redeploy`, `upgradeType: new-contract`, com commit, rustc e versão do Caatinga). Era o que precisávamos para manter a v1 documentada ao lado da v2. Na ajuda, o `--upgrade` é um "redeploy with upgrade history", que também cria contrato novo e não tem relação com a função `upgrade` dos contratos; o nome pode confundir. | 0 | Funcionou como documentado. |
+| 2026-12-07 12:23 | O `ctg build` compilou o aid com a feature `hazmat-crypto` do `soroban-sdk` (que dá acesso ao Poseidon do host, usado pelo `soroban-poseidon`) sem configuração a mais, e o `check:wasm` conferiu o WASM byte a byte contra a rede. O `ctg status` continuou mostrando o circuito como "up to date": circuito, zkey e VK não mudaram. | 0 | Funcionou. |
+| 2026-12-07 12:28 | Erro nosso (não do Caatinga): o roteiro do ensaio de prazo lia o prazo da campanha com um `tsx -e` cujo erro ia para `/dev/null`; a leitura falhou em silêncio e o roteiro seguiu sem esperar o prazo. | ~5 min | Rodamos a parte depois do prazo em seguida, com o prazo escrito no roteiro, e anotamos no log o que rodou antes e depois ([`evidencias/v2/prazo-e-devolucao-testnet.log`](evidencias/v2/prazo-e-devolucao-testnet.log)). |
 
 ## Lido no tracker (não esbarramos, ou contornamos antes)
 

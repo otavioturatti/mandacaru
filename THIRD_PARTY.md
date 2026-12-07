@@ -33,7 +33,19 @@ circuito, os includes que estão na pasta do próprio circuito (issue #332 do Ca
 - Arquivos: `contracts/verifier/src/lib.rs` e `contracts/verifier/src/test.rs`
 - Origem: scaffold `zk-verifier` do `@caatinga/core` 3.14.1 (`scaffolds/zk-verifier/src/`), criado pelo `ctg zk init --minimal`
 - Licença: MIT, "Copyright (c) Caatinga contributors" (texto completo no fim deste arquivo)
-- Alterações: nenhuma. SHA-256 iguais aos do scaffold: `lib.rs` `0568751905f815c06c813ca9515816636711139bc012f2648e3e0e4b7895d12d`, `test.rs` `7c6d71ff151c472bf1617536ab60b0efa825fa93cdbd9e53065b5fd82f7431d0`. O `contracts/verifier/src/vk.rs` foi gerado pelo `ctg zk build claim --embed-vk` a partir da nossa chave.
+- Alterações na v1: nenhuma. SHA-256 iguais aos do scaffold: `lib.rs` `0568751905f815c06c813ca9515816636711139bc012f2648e3e0e4b7895d12d`, `test.rs` `7c6d71ff151c472bf1617536ab60b0efa825fa93cdbd9e53065b5fd82f7431d0`. O `contracts/verifier/src/vk.rs` foi gerado pelo `ctg zk build claim --embed-vk` a partir da nossa chave.
+- Alterações na v2 (commit `84669c1`): tiramos de `lib.rs` o construtor, o `DataKey`, as funções `admin` e `upgrade` e o erro `AdminNotSet`, para que ninguém troque o verificador depois do deploy; a verificação ficou como no scaffold. Em `test.rs`, os testes de admin e de upgrade deram lugar a `verifier_has_no_admin_and_cannot_be_upgraded`, e o teste de verificação do scaffold continua, com o contrato registrado sem admin.
+
+## Poseidon no contrato aid (`soroban-poseidon`)
+
+- Crate: [`soroban-poseidon`](https://github.com/stellar/rs-soroban-poseidon) 27.0.0, da Stellar Development Foundation, dependência do contrato `aid` pelo crates.io (não copiado para o repositório; versão travada no `Cargo.lock`)
+- Licença: Apache-2.0 (o mesmo texto de `contracts/token/LICENSE-APACHE-2.0`)
+- Uso: `PoseidonSponge::<3, Bls12381Fr>`, que chama a permutação Poseidon do host (feature `hazmat-crypto` do `soroban-sdk`), para os hashes da árvore Merkle que o contrato monta. A mesma versão já gerava os vetores de teste (`tools/poseidon-vectors`).
+
+## Árvore Merkle incremental do contrato
+
+- Arquivo: `contracts/aid/src/tree.rs`
+- Código nosso. O desenho (uma fronteira com um nó por nível, cerca de um hash por folha inserida) é o da árvore incremental do Tornado Cash e do Semaphore; nenhum código foi copiado. Os 17 valores de subárvore vazia foram gerados pelos nossos scripts (`scripts/lib/tree.ts`) e são conferidos no teste `zeros_are_the_poseidon_hashes_of_empty_subtrees`.
 
 ## Decomposição em bits
 

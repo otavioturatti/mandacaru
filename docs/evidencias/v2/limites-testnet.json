@@ -1,0 +1,30 @@
+{
+  "contract_compute_v0": {
+    "ledger_max_instructions": "580000000",
+    "tx_max_instructions": "400000000",
+    "fee_rate_per_instructions_increment": "3",
+    "tx_memory_limit": 41943040
+  },
+  "contract_ledger_cost_v0": {
+    "ledger_max_disk_read_entries": 2000,
+    "ledger_max_disk_read_bytes": 400000,
+    "ledger_max_write_ledger_entries": 2000,
+    "ledger_max_write_bytes": 297000,
+    "tx_max_disk_read_entries": 200,
+    "tx_max_disk_read_bytes": 200000,
+    "tx_max_write_ledger_entries": 200,
+    "tx_max_write_bytes": 132096,
+    "fee_disk_read_ledger_entry": "781",
+    "fee_write_ledger_entry": "1250",
+    "fee_disk_read1_kb": "223",
+    "soroban_state_target_size_bytes": "7000000000",
+    "rent_fee1_kb_soroban_state_size_low": "-17000",
+    "rent_fee1_kb_soroban_state_size_high": "10000",
+    "soroban_state_rent_fee_growth_factor": 5000
+  },
+  "contract_bandwidth_v0": {
+    "ledger_max_txs_size_bytes": 864000,
+    "tx_max_size_bytes": 132096,
+    "fee_tx_size1_kb": "203"
+  }
+}

@@ -463,9 +463,9 @@ fn enroll_caps_at_the_tree_capacity() {
 
 #[test]
 fn enroll_of_32_families_fits_the_network_limit() {
-    // Orçamento padrão do host (o limite de instruções por transação da rede).
-    // No teste o código do contrato roda nativo; na rede, o WASM soma mais um pouco,
-    // e por isso o setup cadastra em lotes de 32.
+    // Exige menos de 60 milhões de instruções, bem abaixo do limite por transação
+    // da testnet (400 milhões). No teste o código do contrato roda nativo; na rede,
+    // o WASM soma um pouco mais (41,4 milhões no lote de 32 da campanha 1).
     let t = setup();
     t.env.cost_estimate().budget().reset_default();
     t.aid().enroll(&ID, &t.small(0, 32));

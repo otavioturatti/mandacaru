@@ -42,18 +42,18 @@ As transações desse teste estão na conta da identidade [`alice`](https://stel
 
 ### Custo das transações
 
-Lido da própria transação na testnet por `npm run tx:costs` ([`evidencias/v2/custos-testnet.log`](evidencias/v2/custos-testnet.log)); as taxas da campanha 2 vêm do registro do Horizon (`evidencias/horizon/`). Instruções: o valor declarado pela simulação, que inclui a margem dela; o limite por transação da rede é 100.000.000.
+Lido da própria transação na testnet por `npm run tx:costs` ([`evidencias/v2/custos-testnet.log`](evidencias/v2/custos-testnet.log)); as taxas da campanha 2 vêm do registro do Horizon (`evidencias/horizon/`). Instruções: o valor declarado pela simulação, que inclui a margem dela; o limite por transação da testnet é 400.000.000 (`tx_max_instructions`, lido com `stellar network settings` e salvo em [`evidencias/v2/limites-testnet.json`](evidencias/v2/limites-testnet.json)).
 
 | Operação | Instruções (% do limite) | Taxa cobrada | Transação |
 |---|---|---|---|
-| `enroll` de 32 famílias (o contrato insere cada uma na árvore, cerca de um Poseidon por folha) | 40.165.005 (40,2%) e 41.425.645 (41,4%) | 2,34 e 2,02 XLM, quase tudo aluguel das entradas novas | [`5e4c8765...`](https://stellar.expert/explorer/testnet/tx/5e4c8765f63d2fc72d3d8dd88a9eec405d57dce72ecdcffded205545c605094e), [`fcecd8eb...`](https://stellar.expert/explorer/testnet/tx/fcecd8eb80e35ec0e74626c4bb6a24f9010406d55ae5d99340c7a30de98fa71c) |
-| `open_campaign` (calcula a raiz: no máximo 16 Poseidon, qualquer que seja o tamanho da lista) | 12.674.126 (12,7%) | 0,13 XLM | [`512736b6...`](https://stellar.expert/explorer/testnet/tx/512736b6c08f96dfb2b82bfe81f6819b2bd8e6fe747e2bcc5979c5425c070cce) |
-| `fund` | 1.460.504 (1,5%) | 0,014 XLM | [`ea540a5f...`](https://stellar.expert/explorer/testnet/tx/ea540a5fd711f239c15f45e05d07c9ba9e7ce36490f8c28ddb93259370971719) |
-| `claim` válido (verificação, checagens e transferência) | 58.070.402 (58,1%) | 662.943 stroops (0,066 XLM) | [`4e5154c7...`](https://stellar.expert/explorer/testnet/tx/4e5154c70a8300c1b78b1bc60bc1d87138492e84575f1ad7561c4f9369e633c5) |
-| `claim` com prova forjada (FAILED) | 58.070.402 (58,1%) | 26.678 stroops (0,0027 XLM) | [`cb090fa7...`](https://stellar.expert/explorer/testnet/tx/cb090fa73b5896e2d7a87b1b223d7cba57b1e41f60e4099d2c8fc8fe6ecfddbe) |
+| `enroll` de 32 famílias (o contrato insere cada uma na árvore, cerca de um Poseidon por folha) | 40.165.005 (10,0%) e 41.425.645 (10,4%) | 2,34 e 2,02 XLM, quase tudo aluguel das entradas novas | [`5e4c8765...`](https://stellar.expert/explorer/testnet/tx/5e4c8765f63d2fc72d3d8dd88a9eec405d57dce72ecdcffded205545c605094e), [`fcecd8eb...`](https://stellar.expert/explorer/testnet/tx/fcecd8eb80e35ec0e74626c4bb6a24f9010406d55ae5d99340c7a30de98fa71c) |
+| `open_campaign` (calcula a raiz: no máximo 16 Poseidon, qualquer que seja o tamanho da lista) | 12.674.126 (3,2%) | 0,13 XLM | [`512736b6...`](https://stellar.expert/explorer/testnet/tx/512736b6c08f96dfb2b82bfe81f6819b2bd8e6fe747e2bcc5979c5425c070cce) |
+| `fund` | 1.460.504 (0,4%) | 0,014 XLM | [`ea540a5f...`](https://stellar.expert/explorer/testnet/tx/ea540a5fd711f239c15f45e05d07c9ba9e7ce36490f8c28ddb93259370971719) |
+| `claim` válido (verificação, checagens e transferência) | 58.070.402 (14,5%) | 662.943 stroops (0,066 XLM) | [`4e5154c7...`](https://stellar.expert/explorer/testnet/tx/4e5154c70a8300c1b78b1bc60bc1d87138492e84575f1ad7561c4f9369e633c5) |
+| `claim` com prova forjada (FAILED) | 58.070.402 (14,5%) | 26.678 stroops (0,0027 XLM) | [`cb090fa7...`](https://stellar.expert/explorer/testnet/tx/cb090fa73b5896e2d7a87b1b223d7cba57b1e41f60e4099d2c8fc8fe6ecfddbe) |
 | `reclaim` (devolve a sobra) | | 8.189 stroops | [`25dc686e...`](https://stellar.expert/explorer/testnet/tx/25dc686e5d0a4b924f367fea8149373175b3e03727c93c35c7190dbbcde20165) |
 
-O `claim` da v2 custa praticamente o mesmo que o da v1 (58.052.908 instruções declaradas): as checagens novas (prazo, vagas e saldo) são leituras do mesmo registro da campanha. O custo novo está no cadastro, que agora calcula a árvore: por isso o `orgao:setup` cadastra em lotes de 32, com folga para o limite (o teste `enroll_of_32_families_fits_the_network_limit` exige menos de 60 milhões de instruções). Uma lista cheia, de 65.536 famílias, levaria 2.048 transações de `enroll`; o custo do saque e da abertura não cresce com a lista.
+O `claim` da v2 custa praticamente o mesmo que o da v1 (58.052.908 instruções declaradas): as checagens novas (prazo, vagas e saldo) são leituras do mesmo registro da campanha. O custo novo está no cadastro, que agora calcula a árvore: o `orgao:setup` cadastra em lotes de 32, com folga grande para o limite (o teste `enroll_of_32_families_fits_the_network_limit` exige menos de 60 milhões de instruções). Uma lista cheia, de 65.536 famílias, levaria 2.048 transações de `enroll`; o custo do saque e da abertura não cresce com a lista.
 
 ### Deploy, TTL e tamanho dos contratos
 

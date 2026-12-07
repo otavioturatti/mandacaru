@@ -6,7 +6,9 @@ import { rpc } from "@stellar/stellar-sdk";
 import { NETWORK } from "./lib/stellar.ts";
 
 const server = new rpc.Server(NETWORK.rpcUrl);
-const LIMIT = 100_000_000; // instruções por transação na testnet e na mainnet
+// Limite de instruções por transação na testnet: tx_max_instructions, lido com
+// `stellar network settings --network testnet` em 7/12/2026.
+const LIMIT = 400_000_000;
 console.log("hash              status   instruções (% do limite)   leitura/escrita (bytes)   taxa (XLM)");
 for (const hash of process.argv.slice(2)) {
   const tx = await server.getTransaction(hash);

@@ -264,7 +264,7 @@ Resumo; o detalhe está em [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md):
 - Cerimônia de desenvolvimento de uma parte só (`dev-single-party`): quem a rodou poderia forjar provas e sacar no lugar das famílias que ainda não sacaram, até o saldo da campanha. Produção exigiria cerimônia multipartes.
 - O órgão decide quem entra na lista (e poderia cadastrar compromissos dele), escolhe o prazo, pode encerrar uma campanha antes dele (as famílias que não sacaram ficam sem saque) e, depois do prazo, recebe a sobra no endereço que escolher, sem devolução proporcional aos doadores. É também admin do token de teste.
 - O anonimato é do tamanho da lista; IP e horário ficam com o relayer e com o nó RPC que a família consulta; para gastar, a carteira nova precisa virar uma conta (reserva em XLM), e quem a cria fica ligado a ela. Doações são públicas.
-- Até 65.536 famílias por campanha (a capacidade da árvore); na testnet, exercitado com 64 e com 4, e cada lote de 32 cadastros usa cerca de 41% do limite de instruções de uma transação. Testnet apenas, sem auditoria.
+- Até 65.536 famílias por campanha (a capacidade da árvore); na testnet, exercitado com 64 e com 4, e cada lote de 32 cadastros usa cerca de 10% do limite de instruções de uma transação. Testnet apenas, sem auditoria.
 
 ## Estrutura
 

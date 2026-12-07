@@ -2,10 +2,11 @@
 extern crate std;
 
 use crate::test_fixtures as fx;
-use crate::{Aid, AidClient, AidError, CampaignStats, Proof, MAX_ENROLLED, R_BYTES};
+use crate::{Aid, AidClient, AidError, CampaignStats, Proof, MAX_ENROLLED, PAGE_SIZE, R_BYTES};
 use soroban_sdk::{
+    contracttype,
     crypto::bls12_381::{Bls12381Fr as Fr, Bls12381G1Affine as G1Affine, Bls12381G2Affine as G2Affine},
-    testutils::Address as _,
+    testutils::{Address as _, Ledger as _},
     vec, Address, Bytes, Env, Vec, U256,
 };
 
@@ -20,6 +21,9 @@ mod token_wasm {
 
 const AMOUNT: i128 = 5_000_000_000; // 500 BRLt com 7 casas
 const ID: u32 = fx::CAMPAIGN_ID;
+const DAY: u64 = 86_400;
+const T0: u64 = 1_765_000_000; // "agora" nos testes
+const UNTIL: u64 = T0 + 30 * DAY; // prazo de saque das campanhas dos testes
 
 fn u256(env: &Env, b: &[u8; 32]) -> U256 {
     U256::from_be_bytes(env, &Bytes::from_array(env, b))
@@ -36,8 +40,9 @@ struct Ctx {
 fn setup() -> Ctx {
     let env = Env::default();
     env.mock_all_auths();
+    env.ledger().set_timestamp(T0);
     let admin = Address::generate(&env);
-    let verifier = env.register(verifier_wasm::WASM, (admin.clone(),));
+    let verifier = env.register(verifier_wasm::WASM, ());
     let token = env.register(token_wasm::WASM, (admin.clone(),));
     // Endereço fixo: o scope da prova do fixture foi calculado para ele.
     let aid = Address::from_str(&env, fx::AID_ID);
@@ -78,18 +83,35 @@ impl Ctx {
             c: G1Affine::from_array(&self.env, &fx::PROOF_C),
         }
     }
-    /// Cadastra as 4 famílias do fixture e abre a campanha com a raiz certa.
+    /// Cadastra as 4 famílias do fixture e abre a campanha: o contrato calcula a raiz.
     fn open(&self) {
         self.aid().enroll(&ID, &self.commitments());
-        self.aid().open_campaign(&ID, &self.root(), &AMOUNT);
+        self.aid().open_campaign(&ID, &AMOUNT, &UNTIL);
     }
-    /// Abre a campanha e financia o pool para as 4 famílias.
+    /// Um doador qualquer põe `amount` na campanha `id`.
+    fn fund(&self, id: u32, amount: i128) -> Address {
+        let donor = Address::generate(&self.env);
+        self.token().mint(&donor, &amount);
+        self.aid().fund(&id, &donor, &amount);
+        donor
+    }
+    /// Abre a campanha e financia o saque das 4 famílias.
     fn open_funded(&self) {
         self.open();
-        self.token().mint(&self.aid, &(AMOUNT * 4));
+        self.fund(ID, AMOUNT * 4);
     }
     fn try_claim_with(&self, recipient: &Address, nullifier: &U256, proof: &Proof) -> Result<(), AidError> {
         try_claim_on(&self.aid(), ID, recipient, nullifier, proof)
+    }
+    fn claim(&self) {
+        self.aid().claim(&ID, &self.recipient(), &self.nullifier(), &self.proof());
+    }
+    fn small(&self, from: u32, n: u32) -> Vec<U256> {
+        let mut v = Vec::new(&self.env);
+        for i in from..from + n {
+            v.push_back(U256::from_u32(&self.env, i + 1));
+        }
+        v
     }
 }
 
@@ -101,18 +123,34 @@ fn try_claim_on(aid: &AidClient, id: u32, recipient: &Address, nullifier: &U256,
     }
 }
 
+/// Endereços cuja assinatura o host exigiu na última chamada (com mock_all_auths, ele registra todas).
+fn signers(t: &Ctx) -> std::vec::Vec<Address> {
+    t.env.auths().into_iter().map(|(who, _)| who).collect()
+}
+
+// ------------------------------------------------------------------ saque
+
 #[test]
 fn claim_valid_pays_recipient_and_marks_spent() {
     let t = setup();
     t.open_funded();
     assert!(!t.aid().is_spent(&ID, &t.nullifier()));
-    t.aid().claim(&ID, &t.recipient(), &t.nullifier(), &t.proof());
+    t.claim();
     assert_eq!(t.token().balance(&t.recipient()), AMOUNT);
     assert_eq!(t.token().balance(&t.aid), AMOUNT * 3);
     assert!(t.aid().is_spent(&ID, &t.nullifier()));
     assert_eq!(
         t.aid().stats(&ID),
-        CampaignStats { enrolled: 4, claimed: 1, paid: AMOUNT, amount: AMOUNT, root: t.root(), open: true }
+        CampaignStats {
+            enrolled: 4,
+            claimed: 1,
+            paid: AMOUNT,
+            amount: AMOUNT,
+            balance: AMOUNT * 3,
+            claim_until: UNTIL,
+            root: t.root(),
+            open: true,
+        }
     );
 }
 
@@ -122,7 +160,7 @@ fn claim_needs_no_signature_from_anyone() {
     let t = setup();
     t.open_funded();
     t.env.set_auths(&[]);
-    t.aid().claim(&ID, &t.recipient(), &t.nullifier(), &t.proof());
+    t.claim();
     assert_eq!(t.token().balance(&t.recipient()), AMOUNT);
 }
 
@@ -163,7 +201,7 @@ fn claim_rejects_swapped_recipient() {
 fn claim_rejects_replay() {
     let t = setup();
     t.open_funded();
-    t.aid().claim(&ID, &t.recipient(), &t.nullifier(), &t.proof());
+    t.claim();
     assert_eq!(t.try_claim_with(&t.recipient(), &t.nullifier(), &t.proof()), Err(AidError::AlreadyClaimed));
     assert_eq!(t.token().balance(&t.recipient()), AMOUNT);
     assert_eq!(t.aid().stats(&ID).claimed, 1);
@@ -177,7 +215,7 @@ fn claim_rejects_aliased_nullifier() {
     t.open_funded();
     let aliased = t.nullifier().add(&t.r());
     assert_eq!(t.try_claim_with(&t.recipient(), &aliased, &t.proof()), Err(AidError::NonCanonicalNullifier));
-    t.aid().claim(&ID, &t.recipient(), &t.nullifier(), &t.proof());
+    t.claim();
     assert_eq!(t.try_claim_with(&t.recipient(), &aliased, &t.proof()), Err(AidError::NonCanonicalNullifier));
     assert_eq!(t.token().balance(&t.recipient()), AMOUNT);
 }
@@ -228,11 +266,11 @@ fn proof_for_one_campaign_fails_in_another_with_the_same_list() {
     t.open_funded();
     let id2 = ID + 1;
     t.aid().enroll(&id2, &t.commitments());
-    t.aid().open_campaign(&id2, &t.root(), &AMOUNT);
-    t.token().mint(&t.aid, &(AMOUNT * 4));
+    assert_eq!(t.aid().open_campaign(&id2, &AMOUNT, &UNTIL), t.root());
+    t.fund(id2, AMOUNT * 4);
     assert_eq!(try_claim_on(&t.aid(), id2, &t.recipient(), &t.nullifier(), &t.proof()), Err(AidError::InvalidProof));
     assert!(!t.aid().is_spent(&id2, &t.nullifier()));
-    t.aid().claim(&ID, &t.recipient(), &t.nullifier(), &t.proof());
+    t.claim();
     assert_eq!(t.token().balance(&t.recipient()), AMOUNT);
 }
 
@@ -244,14 +282,16 @@ fn proof_for_one_aid_fails_in_another_deployment() {
     let other = t.env.register(Aid, (t.admin.clone(), t.verifier.clone(), t.token.clone()));
     let aid2 = AidClient::new(&t.env, &other);
     aid2.enroll(&ID, &t.commitments());
-    aid2.open_campaign(&ID, &t.root(), &AMOUNT);
-    t.token().mint(&other, &(AMOUNT * 4));
+    assert_eq!(aid2.open_campaign(&ID, &AMOUNT, &UNTIL), t.root());
+    let donor = Address::generate(&t.env);
+    t.token().mint(&donor, &(AMOUNT * 4));
+    aid2.fund(&ID, &donor, &(AMOUNT * 4));
     assert_eq!(try_claim_on(&aid2, ID, &t.recipient(), &t.nullifier(), &t.proof()), Err(AidError::InvalidProof));
     assert!(!aid2.is_spent(&ID, &t.nullifier()));
     assert_eq!(t.token().balance(&t.recipient()), 0);
     // Controle positivo: no aid para o qual a prova foi feita, ela paga.
     t.open_funded();
-    t.aid().claim(&ID, &t.recipient(), &t.nullifier(), &t.proof());
+    t.claim();
     assert_eq!(t.token().balance(&t.recipient()), AMOUNT);
 }
 
@@ -271,43 +311,101 @@ fn claim_rejects_closed_campaign() {
 }
 
 #[test]
-fn claim_with_other_root_fails() {
+fn proof_for_another_list_fails() {
+    // A raiz é calculada pelo contrato a partir da lista cadastrada: com uma
+    // família a mais, a raiz muda e a prova feita para a lista de 4 não passa.
     let t = setup();
-    t.aid().enroll(&ID, &t.commitments());
-    let other_root = t.root().add(&U256::from_u32(&t.env, 1));
-    t.aid().open_campaign(&ID, &other_root, &AMOUNT);
-    t.token().mint(&t.aid, &(AMOUNT * 4));
+    let mut list = t.commitments();
+    list.push_back(U256::from_u32(&t.env, 7));
+    t.aid().enroll(&ID, &list);
+    let root = t.aid().open_campaign(&ID, &AMOUNT, &UNTIL);
+    assert_ne!(root, t.root());
+    t.fund(ID, AMOUNT * 5);
     assert_eq!(t.try_claim_with(&t.recipient(), &t.nullifier(), &t.proof()), Err(AidError::InvalidProof));
 }
 
 #[test]
-fn claim_without_funds_reverts_and_keeps_nullifier_unspent() {
+fn claim_without_funds_is_refused_and_keeps_nullifier_unspent() {
     let t = setup();
-    t.open(); // sem financiar o pool
-    assert!(t.aid().try_claim(&ID, &t.recipient(), &t.nullifier(), &t.proof()).is_err());
+    t.open(); // ninguém doou ainda
+    assert_eq!(t.try_claim_with(&t.recipient(), &t.nullifier(), &t.proof()), Err(AidError::InsufficientFunds));
     assert!(!t.aid().is_spent(&ID, &t.nullifier()));
     assert_eq!(t.aid().stats(&ID).claimed, 0);
-    // Depois de financiado, a mesma prova funciona.
-    t.token().mint(&t.aid, &AMOUNT);
-    t.aid().claim(&ID, &t.recipient(), &t.nullifier(), &t.proof());
+    // Depois de financiada, a mesma prova funciona.
+    t.fund(ID, AMOUNT);
+    t.claim();
+    assert_eq!(t.token().balance(&t.recipient()), AMOUNT);
+    assert_eq!(t.aid().stats(&ID).balance, 0);
+}
+
+#[test]
+fn campaigns_have_separate_balances() {
+    // O contrato guarda o dinheiro da campanha 1, mas a campanha 2 não tem saldo:
+    // o saque nela é recusado por falta de saldo, antes até de olhar a prova.
+    let t = setup();
+    t.open_funded();
+    let id2 = ID + 1;
+    t.aid().enroll(&id2, &t.commitments());
+    t.aid().open_campaign(&id2, &AMOUNT, &UNTIL);
+    assert_eq!(t.token().balance(&t.aid), AMOUNT * 4);
+    assert_eq!(try_claim_on(&t.aid(), id2, &t.recipient(), &t.nullifier(), &t.proof()), Err(AidError::InsufficientFunds));
+    assert_eq!(t.aid().stats(&ID).balance, AMOUNT * 4);
+    assert_eq!(t.aid().stats(&id2).balance, 0);
+}
+
+#[test]
+fn claim_until_the_deadline_and_not_after() {
+    let t = setup();
+    t.open_funded();
+    t.env.ledger().set_timestamp(UNTIL + 1);
+    assert_eq!(t.try_claim_with(&t.recipient(), &t.nullifier(), &t.proof()), Err(AidError::ClaimWindowOver));
+    assert!(!t.aid().is_spent(&ID, &t.nullifier()));
+    t.env.ledger().set_timestamp(UNTIL);
+    t.claim();
     assert_eq!(t.token().balance(&t.recipient()), AMOUNT);
 }
+
+#[test]
+fn claim_is_refused_once_every_enrolled_family_was_paid() {
+    // Só com prova forjada haveria mais saques que cadastros; o contrato não deixa.
+    // O estado "todas sacaram" é montado direto no armazenamento, porque o
+    // fixture tem a prova de uma família só.
+    let t = setup();
+    t.open_funded();
+    t.env.as_contract(&t.aid, || {
+        let key = crate::DataKey::Campaign(ID);
+        let mut s: CampaignStats = t.env.storage().persistent().get(&key).unwrap();
+        s.claimed = s.enrolled;
+        t.env.storage().persistent().set(&key, &s);
+    });
+    assert_eq!(t.try_claim_with(&t.recipient(), &t.nullifier(), &t.proof()), Err(AidError::AllClaimed));
+    assert!(!t.aid().is_spent(&ID, &t.nullifier()));
+    assert_eq!(t.token().balance(&t.recipient()), 0);
+}
+
+// ------------------------------------------------------------------ cadastro
 
 #[test]
 fn enroll_after_open_is_frozen() {
     let t = setup();
     t.open_funded();
-    assert_eq!(t.aid().try_enroll(&ID, &t.commitments()), Err(Ok(AidError::EnrollmentFrozen)));
+    assert_eq!(t.aid().try_enroll(&(ID), &t.small(100, 1)), Err(Ok(AidError::EnrollmentFrozen)));
 }
 
 #[test]
-fn enroll_accumulates_batches_and_publishes_commitments() {
+fn root_is_the_same_however_the_list_is_batched() {
     let t = setup();
     let all = t.commitments();
     assert_eq!(t.aid().enroll(&ID, &all.slice(0..1)), 1);
     assert_eq!(t.aid().enroll(&ID, &all.slice(1..4)), 4);
-    assert_eq!(t.aid().commitments(&ID), all);
-    assert_eq!(t.aid().commitments(&99), Vec::new(&t.env));
+    assert_eq!(t.aid().commitments(&ID, &0), all);
+    assert_eq!(t.aid().commitments(&99, &0), Vec::new(&t.env));
+    // A raiz que o contrato calcula é a que a família usou na prova (scripts/lib/tree.ts).
+    assert_eq!(t.aid().open_campaign(&ID, &AMOUNT, &UNTIL), t.root());
+    assert_eq!(t.aid().stats(&ID).root, t.root());
+    t.fund(ID, AMOUNT);
+    t.claim();
+    assert_eq!(t.token().balance(&t.recipient()), AMOUNT);
 }
 
 #[test]
@@ -319,22 +417,105 @@ fn enroll_rejects_noncanonical_commitment() {
 }
 
 #[test]
-fn open_rejects_noncanonical_root() {
+fn enroll_rejects_a_repeated_commitment() {
     let t = setup();
-    assert_eq!(t.aid().try_open_campaign(&ID, &t.r(), &AMOUNT), Err(Ok(AidError::NonCanonicalRoot)));
+    t.aid().enroll(&ID, &t.small(0, 3));
+    // Repetido em outro lote...
+    assert_eq!(t.aid().try_enroll(&ID, &t.small(2, 2)), Err(Ok(AidError::DuplicateCommitment)));
+    // ...e dentro do mesmo lote.
+    let mut v = t.small(10, 2);
+    v.push_back(U256::from_u32(&t.env, 11));
+    assert_eq!(t.aid().try_enroll(&ID, &v), Err(Ok(AidError::DuplicateCommitment)));
+    // Lote recusado não grava nada.
+    assert_eq!(t.aid().commitments(&ID, &0), t.small(0, 3));
+    // Outra campanha pode ter o mesmo compromisso.
+    assert_eq!(t.aid().enroll(&(ID + 1), &t.small(0, 3)), 3);
+}
+
+#[test]
+fn commitments_are_published_in_pages() {
+    let t = setup();
+    t.env.cost_estimate().budget().reset_unlimited();
+    for k in 0..10 {
+        t.aid().enroll(&ID, &t.small(k * 30, 30));
+    }
+    assert_eq!(t.aid().commitments(&ID, &0), t.small(0, PAGE_SIZE));
+    assert_eq!(t.aid().commitments(&ID, &1), t.small(PAGE_SIZE, 300 - PAGE_SIZE));
+    assert_eq!(t.aid().commitments(&ID, &2), Vec::new(&t.env));
+}
+
+#[test]
+fn enroll_caps_at_the_tree_capacity() {
+    // 65.536 folhas cadastradas uma a uma seriam lentas no teste: o estado de
+    // "falta uma vaga" é montado direto no armazenamento.
+    let t = setup();
+    t.aid().enroll(&ID, &t.small(0, 1));
+    t.env.as_contract(&t.aid, || {
+        let key = crate::DataKey::Tree(ID);
+        let mut tree: crate::tree::Tree = t.env.storage().persistent().get(&key).unwrap();
+        tree.count = MAX_ENROLLED - 1;
+        t.env.storage().persistent().set(&key, &tree);
+    });
+    assert_eq!(t.aid().try_enroll(&ID, &t.small(1, 2)), Err(Ok(AidError::EnrollmentFull)));
+    assert_eq!(t.aid().enroll(&ID, &t.small(1, 1)), MAX_ENROLLED);
+    assert_eq!(t.aid().try_enroll(&ID, &t.small(2, 1)), Err(Ok(AidError::EnrollmentFull)));
+}
+
+#[test]
+fn enroll_of_32_families_fits_the_network_limit() {
+    // Orçamento padrão do host (o limite de instruções por transação da rede).
+    // No teste o código do contrato roda nativo; na rede, o WASM soma mais um pouco,
+    // e por isso o setup cadastra em lotes de 32.
+    let t = setup();
+    t.env.cost_estimate().budget().reset_default();
+    t.aid().enroll(&ID, &t.small(0, 32));
+    let cpu = t.env.cost_estimate().budget().cpu_instruction_cost();
+    std::println!("enroll de 32: {cpu} instruções");
+    assert!(cpu < 60_000_000, "{cpu}");
+    t.env.cost_estimate().budget().reset_default();
+    t.aid().open_campaign(&ID, &AMOUNT, &UNTIL);
+    let cpu = t.env.cost_estimate().budget().cpu_instruction_cost();
+    std::println!("open_campaign: {cpu} instruções");
+    assert!(cpu < 30_000_000, "{cpu}");
+}
+
+// ------------------------------------------------------------------ abertura
+
+#[test]
+fn open_rejects_an_empty_list() {
+    let t = setup();
+    assert_eq!(t.aid().try_open_campaign(&ID, &AMOUNT, &UNTIL), Err(Ok(AidError::NothingEnrolled)));
 }
 
 #[test]
 fn open_rejects_non_positive_amount() {
     let t = setup();
-    assert_eq!(t.aid().try_open_campaign(&ID, &t.root(), &0), Err(Ok(AidError::InvalidAmount)));
+    t.aid().enroll(&ID, &t.commitments());
+    assert_eq!(t.aid().try_open_campaign(&ID, &0, &UNTIL), Err(Ok(AidError::InvalidAmount)));
+}
+
+#[test]
+fn open_rejects_a_deadline_that_is_not_in_the_future() {
+    let t = setup();
+    t.aid().enroll(&ID, &t.commitments());
+    assert_eq!(t.aid().try_open_campaign(&ID, &AMOUNT, &T0), Err(Ok(AidError::InvalidDeadline)));
+    assert_eq!(t.aid().try_open_campaign(&ID, &AMOUNT, &(T0 - 1)), Err(Ok(AidError::InvalidDeadline)));
 }
 
 #[test]
 fn open_twice_fails() {
     let t = setup();
     t.open();
-    assert_eq!(t.aid().try_open_campaign(&ID, &t.root(), &AMOUNT), Err(Ok(AidError::CampaignExists)));
+    assert_eq!(t.aid().try_open_campaign(&ID, &AMOUNT, &UNTIL), Err(Ok(AidError::CampaignExists)));
+}
+
+#[test]
+fn open_publishes_the_root_and_the_deadline() {
+    use soroban_sdk::{testutils::Events as _, Event as _};
+    let t = setup();
+    t.open();
+    let expected = crate::Opened { campaign_id: ID, root: t.root(), amount: AMOUNT, claim_until: UNTIL }.to_xdr(&t.env, &t.aid);
+    assert!(t.env.events().all().events().contains(&expected));
 }
 
 #[test]
@@ -347,23 +528,97 @@ fn close_twice_fails_and_unknown_campaign_has_no_stats() {
     assert_eq!(t.aid().try_close_campaign(&ID), Err(Ok(AidError::CampaignClosed)));
 }
 
+// ------------------------------------------------------------------ doação e devolução
+
+#[test]
+fn anyone_can_fund_an_open_campaign_with_their_own_signature() {
+    use soroban_sdk::{testutils::Events as _, Event as _};
+    let t = setup();
+    t.open();
+    let donor = Address::generate(&t.env);
+    t.token().mint(&donor, &(AMOUNT * 2));
+    t.aid().fund(&ID, &donor, &(AMOUNT * 2));
+    let expected = crate::Funded { campaign_id: ID, from: donor.clone(), amount: AMOUNT * 2 }.to_xdr(&t.env, &t.aid);
+    assert!(t.env.events().all().events().contains(&expected));
+    assert_eq!(signers(&t), std::vec![donor.clone()]);
+    assert_eq!(t.token().balance(&donor), 0);
+    assert_eq!(t.token().balance(&t.aid), AMOUNT * 2);
+    assert_eq!(t.aid().stats(&ID).balance, AMOUNT * 2);
+}
+
+#[test]
+fn fund_rejects_bad_amounts_and_campaigns_that_take_no_money() {
+    let t = setup();
+    let donor = Address::generate(&t.env);
+    t.token().mint(&donor, &AMOUNT);
+    assert_eq!(t.aid().try_fund(&ID, &donor, &AMOUNT), Err(Ok(AidError::CampaignNotFound)));
+    t.open();
+    assert_eq!(t.aid().try_fund(&ID, &donor, &0), Err(Ok(AidError::InvalidAmount)));
+    assert_eq!(t.aid().try_fund(&ID, &donor, &-1), Err(Ok(AidError::InvalidAmount)));
+    t.env.ledger().set_timestamp(UNTIL + 1);
+    assert_eq!(t.aid().try_fund(&ID, &donor, &AMOUNT), Err(Ok(AidError::ClaimWindowOver)));
+    t.env.ledger().set_timestamp(T0);
+    t.aid().close_campaign(&ID);
+    assert_eq!(t.aid().try_fund(&ID, &donor, &AMOUNT), Err(Ok(AidError::CampaignClosed)));
+    assert_eq!(t.token().balance(&donor), AMOUNT);
+}
+
+#[test]
+fn reclaim_only_after_the_deadline_and_only_the_leftover() {
+    use soroban_sdk::{testutils::Events as _, Event as _};
+    let t = setup();
+    t.open_funded();
+    t.claim();
+    let to = Address::generate(&t.env);
+    // Nem fechando a campanha o órgão pega o dinheiro antes do prazo.
+    t.aid().close_campaign(&ID);
+    assert_eq!(t.aid().try_reclaim(&ID, &to), Err(Ok(AidError::ClaimWindowOpen)));
+    t.env.ledger().set_timestamp(UNTIL);
+    assert_eq!(t.aid().try_reclaim(&ID, &to), Err(Ok(AidError::ClaimWindowOpen)));
+    t.env.ledger().set_timestamp(UNTIL + 1);
+    assert_eq!(t.aid().reclaim(&ID, &to), AMOUNT * 3);
+    let expected = crate::Reclaimed { campaign_id: ID, to: to.clone(), amount: AMOUNT * 3 }.to_xdr(&t.env, &t.aid);
+    assert!(t.env.events().all().events().contains(&expected));
+    assert_eq!(t.token().balance(&to), AMOUNT * 3);
+    assert_eq!(t.aid().stats(&ID).balance, 0);
+    // Uma segunda vez não há o que devolver.
+    assert_eq!(t.aid().reclaim(&ID, &to), 0);
+    assert_eq!(t.token().balance(&to), AMOUNT * 3);
+    assert_eq!(t.token().balance(&t.aid), 0);
+}
+
+#[test]
+fn reclaim_of_one_campaign_does_not_touch_another() {
+    let t = setup();
+    t.open_funded();
+    let id2 = ID + 1;
+    t.aid().enroll(&id2, &t.commitments());
+    t.aid().open_campaign(&id2, &AMOUNT, &(UNTIL + 10 * DAY));
+    t.fund(id2, AMOUNT * 4);
+    t.env.ledger().set_timestamp(UNTIL + 1);
+    let to = Address::generate(&t.env);
+    assert_eq!(t.aid().reclaim(&ID, &to), AMOUNT * 4);
+    assert_eq!(t.aid().try_reclaim(&id2, &to), Err(Ok(AidError::ClaimWindowOpen)));
+    assert_eq!(t.aid().stats(&id2).balance, AMOUNT * 4);
+    assert_eq!(t.token().balance(&t.aid), AMOUNT * 4);
+}
+
+// ------------------------------------------------------------------ admin
+
 #[test]
 fn only_admin_manages_campaigns() {
     let t = setup();
-    t.open(); // com a assinatura simulada: cadastra e abre a campanha ID
+    t.open_funded(); // com a assinatura simulada: cadastra, abre e financia a campanha ID
     t.env.set_auths(&[]);
     // Sem a assinatura da admin, cada chamada cai na autorização do host (Err(Err(_))),
     // e não numa regra do contrato (Err(Ok(AidError))): a campanha existe e está aberta.
     let other = ID + 1;
     assert!(matches!(t.aid().try_enroll(&other, &t.commitments()), Err(Err(_))));
-    assert!(matches!(t.aid().try_open_campaign(&other, &t.root(), &AMOUNT), Err(Err(_))));
     assert!(matches!(t.aid().try_close_campaign(&ID), Err(Err(_))));
+    t.env.ledger().set_timestamp(UNTIL + 1);
+    assert!(matches!(t.aid().try_reclaim(&ID, &t.admin), Err(Err(_))));
     assert!(t.aid().stats(&ID).open);
-}
-
-/// Endereços cuja assinatura o host exigiu na última chamada (com mock_all_auths, ele registra todas).
-fn signers(t: &Ctx) -> std::vec::Vec<Address> {
-    t.env.auths().into_iter().map(|(who, _)| who).collect()
+    assert_eq!(t.aid().stats(&ID).balance, AMOUNT * 4);
 }
 
 #[test]
@@ -372,30 +627,16 @@ fn campaign_calls_require_exactly_the_admin_signature() {
     // Não basta "alguma assinatura": tem de ser a da admin gravada no construtor, e só ela.
     t.aid().enroll(&ID, &t.commitments());
     assert_eq!(signers(&t), std::vec![t.admin.clone()]);
-    t.aid().open_campaign(&ID, &t.root(), &AMOUNT);
+    t.aid().open_campaign(&ID, &AMOUNT, &UNTIL);
     assert_eq!(signers(&t), std::vec![t.admin.clone()]);
     t.aid().close_campaign(&ID);
     assert_eq!(signers(&t), std::vec![t.admin.clone()]);
+    t.env.ledger().set_timestamp(UNTIL + 1);
+    t.aid().reclaim(&ID, &t.admin);
+    assert_eq!(signers(&t), std::vec![t.admin.clone()]);
 }
 
-#[test]
-fn enroll_caps_at_max_enrolled() {
-    let t = setup();
-    t.env.cost_estimate().budget().reset_unlimited();
-    let batch = |start: u32, n: u32| {
-        let mut v = Vec::new(&t.env);
-        for i in start..start + n {
-            v.push_back(U256::from_u32(&t.env, i + 1));
-        }
-        v
-    };
-    for k in 0..(MAX_ENROLLED / 64) {
-        t.aid().enroll(&ID, &batch(k * 64, 64));
-    }
-    assert_eq!(t.aid().commitments(&ID).len(), MAX_ENROLLED);
-    assert_eq!(t.aid().try_enroll(&ID, &batch(MAX_ENROLLED, 1)), Err(Ok(AidError::EnrollmentFull)));
-    assert_eq!(t.aid().commitments(&ID).len(), MAX_ENROLLED);
-}
+// ------------------------------------------------------------------ codificação, armazenamento e eventos
 
 #[test]
 fn scope_and_recipient_hash_match_ts_vectors() {
@@ -412,7 +653,7 @@ fn spent_nullifier_is_persistent_with_a_120_day_ttl() {
     use soroban_sdk::testutils::storage::Persistent as _;
     let t = setup();
     t.open_funded();
-    t.aid().claim(&ID, &t.recipient(), &t.nullifier(), &t.proof());
+    t.claim();
     let key = crate::DataKey::Spent(ID, t.nullifier());
     t.env.as_contract(&t.aid, || {
         assert!(t.env.storage().persistent().has(&key));
@@ -421,12 +662,49 @@ fn spent_nullifier_is_persistent_with_a_120_day_ttl() {
     });
 }
 
+/// Chave de saldo do token BRLt (contracts/token/src/storage_types.rs): mesma codificação.
+#[contracttype]
+enum TokenKey {
+    Balance(Address),
+}
+
+#[test]
+fn archived_spent_nullifier_still_blocks_the_claim() {
+    // Tudo o que o saque usa fica vivo por mais tempo, menos o nullifier gasto, que
+    // passa do prazo de 120 dias e é arquivado. O segundo saque tem de falhar: uma
+    // entrada arquivada não some (teria de ser restaurada, e volta como gasta).
+    let t = setup();
+    t.open_funded();
+    t.claim();
+    let long = 200 * 17_280;
+    let d = t.env.deployer();
+    for c in [&t.aid, &t.verifier, &t.token] {
+        d.extend_ttl_for_contract_instance(c.clone(), long, long);
+        d.extend_ttl_for_code(c.clone(), long, long);
+    }
+    t.env.as_contract(&t.aid, || {
+        t.env.storage().persistent().extend_ttl(&crate::DataKey::Campaign(ID), long, long);
+    });
+    t.env.as_contract(&t.token, || {
+        for who in [&t.aid, &t.recipient()] {
+            t.env.storage().persistent().extend_ttl(&TokenKey::Balance(who.clone()), long, long);
+        }
+    });
+    t.env.ledger().with_mut(|l| l.sequence_number += 120 * 17_280 + 1);
+
+    assert!(t.aid().try_claim(&ID, &t.recipient(), &t.nullifier(), &t.proof()).is_err());
+    assert_eq!(t.token().balance(&t.recipient()), AMOUNT);
+    // Controle: o resto do que o saque usa continua acessível.
+    assert_eq!(t.aid().stats(&ID).claimed, 1);
+    assert_eq!(t.token().balance(&t.aid), AMOUNT * 3);
+}
+
 #[test]
 fn valid_claim_publishes_the_claimed_event() {
     use soroban_sdk::{testutils::Events as _, Event as _};
     let t = setup();
     t.open_funded();
-    t.aid().claim(&ID, &t.recipient(), &t.nullifier(), &t.proof());
+    t.claim();
     let expected = crate::Claimed { campaign_id: ID, nullifier_hash: t.nullifier() }.to_xdr(&t.env, &t.aid);
     assert!(t.env.events().all().events().contains(&expected));
 }

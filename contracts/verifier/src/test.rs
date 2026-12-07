@@ -9,13 +9,10 @@ use soroban_sdk::{
         Bls12381Fr as Fr, Bls12381G1Affine as G1Affine, Bls12381G2Affine as G2Affine,
         G1_SERIALIZED_SIZE, G2_SERIALIZED_SIZE,
     },
-    testutils::{Address as _, AuthorizedFunction, AuthorizedInvocation, MockAuth, MockAuthInvoke},
-    Address, Bytes, Env, IntoVal, Symbol, Vec, U256,
+    Env, IntoVal, Symbol, Val, Vec, U256,
 };
 
-use crate::{
-    DataKey, Groth16Error, Groth16Verifier, Groth16VerifierClient, Proof, VerificationKey,
-};
+use crate::{Groth16Verifier, Groth16VerifierClient, Proof, VerificationKey};
 
 fn g1_from_coords(env: &Env, x: &str, y: &str) -> G1Affine {
     let ark_g1 = ark_bls12_381::G1Affine::new(Fq::from_str(x).unwrap(), Fq::from_str(y).unwrap());
@@ -34,8 +31,7 @@ fn g2_from_coords(env: &Env, x1: &str, x2: &str, y1: &str, y2: &str) -> G2Affine
 }
 
 fn create_client(e: &Env) -> Groth16VerifierClient<'_> {
-    let admin = Address::generate(e);
-    Groth16VerifierClient::new(e, &e.register(Groth16Verifier {}, (admin,)))
+    Groth16VerifierClient::new(e, &e.register(Groth16Verifier {}, ()))
 }
 
 // Smallest WASM module the host accepts as a contract: only the
@@ -51,96 +47,26 @@ const MINIMAL_CONTRACT_WASM: [u8; 40] = [
 ];
 
 #[test]
-fn constructor_stores_admin() {
+fn verifier_has_no_admin_and_cannot_be_upgraded() {
+    // Mandacaru v2: o verifier não tem admin nem `upgrade`, então o código implantado
+    // é o definitivo. No verifier do template (v1), com a assinatura simulada e um WASM
+    // já carregado, as duas chamadas abaixo teriam sucesso.
     let env = Env::default();
-    let admin = Address::generate(&env);
-    let client =
-        Groth16VerifierClient::new(&env, &env.register(Groth16Verifier {}, (admin.clone(),)));
-
-    assert_eq!(client.admin(), admin);
-}
-
-#[test]
-fn upgrade_requires_admin_auth() {
-    let env = Env::default();
-    let admin = Address::generate(&env);
-    let contract_id = env.register(Groth16Verifier {}, (admin.clone(),));
-    let client = Groth16VerifierClient::new(&env, &contract_id);
-    let new_wasm_hash = env
-        .deployer()
-        .upload_contract_wasm(Bytes::from_array(&env, &MINIMAL_CONTRACT_WASM));
-
     env.mock_all_auths();
-    client.upgrade(&new_wasm_hash);
-
-    assert_eq!(
-        env.auths(),
-        std::vec![(
-            admin,
-            AuthorizedInvocation {
-                function: AuthorizedFunction::Contract((
-                    contract_id,
-                    Symbol::new(&env, "upgrade"),
-                    (new_wasm_hash,).into_val(&env),
-                )),
-                sub_invocations: std::vec![],
-            }
-        )]
+    let id = env.register(Groth16Verifier {}, ());
+    let hash = env.deployer().upload_contract_wasm(MINIMAL_CONTRACT_WASM.as_slice());
+    let upgrade = env.try_invoke_contract::<Val, soroban_sdk::Error>(
+        &id,
+        &Symbol::new(&env, "upgrade"),
+        soroban_sdk::vec![&env, hash.into_val(&env)],
     );
-}
-
-#[test]
-fn upgrade_rejects_non_admin() {
-    let env = Env::default();
-    let admin = Address::generate(&env);
-    let attacker = Address::generate(&env);
-    let contract_id = env.register(Groth16Verifier {}, (admin,));
-    let client = Groth16VerifierClient::new(&env, &contract_id);
-    let new_wasm_hash = env
-        .deployer()
-        .upload_contract_wasm(Bytes::from_array(&env, &MINIMAL_CONTRACT_WASM));
-
-    env.mock_auths(&[MockAuth {
-        address: &attacker,
-        invoke: &MockAuthInvoke {
-            contract: &contract_id,
-            fn_name: "upgrade",
-            args: (new_wasm_hash.clone(),).into_val(&env),
-            sub_invokes: &[],
-        },
-    }]);
-    assert!(client.try_upgrade(&new_wasm_hash).is_err());
-}
-
-#[test]
-fn upgrade_rejects_unsigned_call() {
-    let env = Env::default();
-    let client = create_client(&env);
-    let new_wasm_hash = env
-        .deployer()
-        .upload_contract_wasm(Bytes::from_array(&env, &MINIMAL_CONTRACT_WASM));
-
-    assert!(client.try_upgrade(&new_wasm_hash).is_err());
-}
-
-#[test]
-fn admin_and_upgrade_return_admin_not_set_without_an_admin() {
-    let env = Env::default();
-    let contract_id = env.register(Groth16Verifier {}, (Address::generate(&env),));
-    let client = Groth16VerifierClient::new(&env, &contract_id);
-    env.as_contract(&contract_id, || {
-        env.storage().instance().remove(&DataKey::Admin)
-    });
-    let new_wasm_hash = env
-        .deployer()
-        .upload_contract_wasm(Bytes::from_array(&env, &MINIMAL_CONTRACT_WASM));
-
-    env.mock_all_auths();
-    assert_eq!(client.try_admin(), Err(Ok(Groth16Error::AdminNotSet)));
-    assert_eq!(
-        client.try_upgrade(&new_wasm_hash),
-        Err(Ok(Groth16Error::AdminNotSet))
+    assert!(upgrade.is_err(), "upgrade existe");
+    let admin = env.try_invoke_contract::<Val, soroban_sdk::Error>(
+        &id,
+        &Symbol::new(&env, "admin"),
+        soroban_sdk::vec![&env],
     );
+    assert!(admin.is_err(), "admin existe");
 }
 
 #[test]

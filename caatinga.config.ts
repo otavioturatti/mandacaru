@@ -3,7 +3,8 @@ import { defineConfig } from "@caatinga/core";
 // Grafo do Mandacaru: o token BRLt e o verifier (com a VK do circuito claim
 // embutida) sobem primeiro; o aid recebe os dois endereços no construtor.
 // `ctg deploy --source orgao` preenche ${source.address} com o órgão, que vira
-// admin dos três contratos.
+// admin do token e do aid. O verifier não tem admin nem upgrade (v2): o código
+// implantado é o definitivo.
 // Prova real do snarkjs para o circuito claim: a mesma de
 // contracts/aid/src/test_fixtures.rs, conferida por tests/smoke-config.test.ts.
 // O smoke só pede ao verifier implantado que a verifique (simulação, nada é
@@ -42,9 +43,7 @@ export default defineConfig({
     },
     verifier: {
       path: "./contracts/verifier",
-      wasm: "./contracts/verifier/target/wasm32v1-none/release/verifier.wasm",
-      // O admin do verifier é quem pode chamar upgrade() quando a VK mudar.
-      deployArgs: { admin: "${source.address}" }
+      wasm: "./contracts/verifier/target/wasm32v1-none/release/verifier.wasm"
     },
     aid: {
       path: "./contracts/aid",
@@ -57,10 +56,10 @@ export default defineConfig({
       }
     }
   },
-  // Leituras sem argumentos: conferem que os três contratos respondem depois do deploy.
+  // Leituras sem argumentos: conferem que o token e o aid respondem depois do deploy
+  // (o verifier, sem funções sem argumentos, é conferido pelo smoke com a prova).
   postDeployRead: [
     { contract: "token", method: "symbol", kind: "read", expect: { matcher: "contains", value: "BRLt" } },
-    { contract: "verifier", method: "admin", kind: "read", expect: { matcher: "reachable" } },
     { contract: "aid", method: "admin", kind: "read", expect: { matcher: "reachable" } }
   ],
   smoke: {
@@ -68,7 +67,6 @@ export default defineConfig({
     reads: [
       { contract: "token", method: "symbol", expect: { matcher: "contains", value: "BRLt" } },
       { contract: "token", method: "decimals", expect: { matcher: "contains", value: "7" } },
-      { contract: "verifier", method: "admin", expect: { matcher: "reachable" } },
       { contract: "aid", method: "admin", expect: { matcher: "reachable" } },
       {
         contract: "verifier",

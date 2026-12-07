@@ -4,6 +4,7 @@
 
 > **For judges (English, 2 minutes).** Mandacaru pays emergency aid on Stellar without linking each payment to a family. Enrolled families claim once per campaign, to a fresh wallet, with a Groth16 proof (Circom, BLS12-381) that they belong to the published list; a relayer submits the claim but cannot redirect it; anyone can fund a campaign, and totals stay public.
 >
+> - **Video (2:55, narrated in Portuguese):** https://youtu.be/VRml7zuX2MY
 > - **Valid proof accepted on-chain:** claim [`4e5154c7...`](https://stellar.expert/explorer/testnet/tx/4e5154c70a8300c1b78b1bc60bc1d87138492e84575f1ad7561c4f9369e633c5), relayer pays a wallet created on the spot.
 > - **Invalid proof rejected on-chain:** FAILED transaction [`cb090fa7...`](https://stellar.expert/explorer/testnet/tx/cb090fa73b5896e2d7a87b1b223d7cba57b1e41f60e4099d2c8fc8fe6ecfddbe), a well-formed forged proof rejected with `InvalidProof` (#8); the nullifier stays unspent. Every link is in [`docs/DEMO_TXS.md`](docs/DEMO_TXS.md).
 > - **Version 2 (Dec 7) moves trust from the agency into the contract:** the aid builds the Poseidon Merkle tree on-chain and computes the root itself; it refuses duplicate commitments and more claims than enrolled families; each campaign has its own balance, which anyone can fund, and a claim deadline, after which (and only after which) the agency gets the leftover back; and the verifier has no admin and no upgrade, so nobody can swap it. Version 1 stays deployed and documented as history (tag `v1-testnet`).
@@ -14,7 +15,7 @@
 > - **Limits, stated:** single-party dev ceremony; the agency decides who is enrolled, sets the deadline and receives the leftover after it; the anonymity set is the size of the list; the contract does not cap a donation at what the families can still claim (the excess goes back to the agency after the deadline, and the `doar` script caps it on a best-effort basis). See the [threat model](docs/THREAT_MODEL.md), which opens with an English summary.
 > - **Notes:** docs and video narration are in Portuguese; the [friction log](docs/FRICTION_LOG.md) opens with a summary for Caatinga maintainers in English; from it we sent a fix with tests ([PR #383](https://github.com/Dione-b/caatinga/pull/383), `ctg smoke` without `--source`), reported [#384](https://github.com/Dione-b/caatinga/issues/384) and added our TTL numbers to [#359](https://github.com/Dione-b/caatinga/issues/359#issuecomment-7441953389). In [`docs/doctor-last.txt`](docs/doctor-last.txt) the three ✗ are frontend bindings, expected in a project without a frontend; [`docs/doctor-first.txt`](docs/doctor-first.txt) ends in "blocked" because it ran before the project existed.
 
-**Vídeo da demo (menos de 3 min):** _link entra aqui no envio_
+**Vídeo da demo (2:55):** https://youtu.be/VRml7zuX2MY
 
 ### Onde conferir cada requisito da trilha
 

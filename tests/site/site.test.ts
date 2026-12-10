@@ -452,6 +452,22 @@ describe("avisos do site", () => {
     setLang("pt");
   });
 
+  it("a conferência do sha256 não promete mais do que faz: o hash vem no próprio site, a âncora é o build e o README", () => {
+    const phrases = {
+      pt: [/com o que o build gravou neste mesmo site/, /download corrompido/, /mas não um servidor comprometido/, /A âncora é o build reproduzível/, /README/],
+      en: [/with the one the build recorded in this same site/, /corrupted download/, /but not a compromised server/, /The anchor is the reproducible build/, /README/],
+    };
+    for (const l of ["pt", "en"] as const) {
+      setLang(l);
+      const text = t("audit.files.text");
+      for (const re of phrases[l]) expect(text, `${l}: ${re}`).toMatch(re);
+      expect(text).not.toMatch(/conferidos pelo sha256|checked by sha256/);
+      expect(t("step.detail.circuit", { mb: "6,1" })).toMatch(/build/);
+      expect(t("audit.files.checked")).toMatch(/build/);
+    }
+    setLang("pt");
+  });
+
   it("credenciais esgotadas e prova de controle sem credencial livre têm mensagem própria, com os números", () => {
     for (const l of ["pt", "en"] as const) {
       setLang(l);

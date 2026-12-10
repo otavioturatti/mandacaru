@@ -63,13 +63,18 @@ const BASE = import.meta.env.BASE_URL;
 type ZkName = keyof typeof __ZK_FILES__;
 const fileStatus: Partial<Record<ZkName, "ok">> = {};
 
-/** Baixa um arquivo do circuito e confere o sha256 com o do repositório, calculado no build. */
+/**
+ * Baixa um arquivo do circuito e confere o sha256 com o que o build gravou neste mesmo
+ * bundle (web/vite.config.ts). Isso pega download corrompido ou deploy com arquivos de
+ * outra versão, mas não um servidor comprometido, que trocaria arquivos e hashes juntos:
+ * a âncora é o build reproduzível, com os hashes também no README.
+ */
 async function fetchChecked(name: ZkName): Promise<Uint8Array> {
   const res = await fetch(`${BASE}${name}`);
   if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
   const bytes = new Uint8Array(await res.arrayBuffer());
   const digest = toHex(Uint8Array.from(hash(bytes as Parameters<typeof hash>[0])));
-  if (digest !== __ZK_FILES__[name].sha256) throw new Error(`${name}: sha256 diferente do repositório`);
+  if (digest !== __ZK_FILES__[name].sha256) throw new Error(`${name}: sha256 diferente do gravado no build do site`);
   fileStatus[name] = "ok";
   return bytes;
 }

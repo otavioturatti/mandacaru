@@ -108,7 +108,7 @@ const pt = {
 
   "network.title": "O que a rede vê",
   "network.text":
-    "Aqui aparece o que vai na transação do saque. Sozinho, nada disto diz qual família sacou; como as credenciais de demonstração são públicas, quem tem o arquivo delas liga este nullifier à credencial. Antes do saque, o navegador também consulta o RPC sobre os nullifiers das credenciais públicas (is_spent), para saber quais já sacaram. Numa campanha real, a família consultaria só o seu, e essa consulta fica com quem opera o RPC (ver o modelo de ameaças).",
+    "Aqui aparece o que vai na transação do saque. Sozinho, nada disto diz qual família sacou; como as credenciais de demonstração são públicas, quem tem o arquivo delas liga este nullifier à credencial. Antes do saque, o navegador também consulta o RPC sobre os nullifiers das credenciais públicas (is_spent), para saber quais já sacaram. Numa campanha real, a família não consultaria nem o seu: quem opera o RPC veria o nullifier antes do saque (ver o modelo de ameaças).",
   "network.campaign": "Campanha",
   "network.root": "Raiz do cadastro",
   "network.criteria": "Regras (criteriaHash)",
@@ -386,7 +386,7 @@ const en: Record<Key, string> = {
 
   "network.title": "What the network sees",
   "network.text":
-    "What goes into the claim transaction shows up here. On its own, none of it says which family claimed; since the demo credentials are public, anyone with their file can link this nullifier to the credential. Before the claim, the browser also asks the RPC about the nullifiers of the public credentials (is_spent), to learn which have already claimed. In a real campaign, the family would ask only about its own, and that query stays with whoever runs the RPC (see the threat model).",
+    "What goes into the claim transaction shows up here. On its own, none of it says which family claimed; since the demo credentials are public, anyone with their file can link this nullifier to the credential. Before the claim, the browser also asks the RPC about the nullifiers of the public credentials (is_spent), to learn which have already claimed. In a real campaign, the family would not ask even about its own: whoever runs the RPC would see the nullifier before the claim (see the threat model).",
   "network.campaign": "Campaign",
   "network.root": "Registry root",
   "network.criteria": "Rules (criteriaHash)",

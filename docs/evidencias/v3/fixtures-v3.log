@@ -1,0 +1,30 @@
+# Fixtures v3: provas reais do circuito claim v3 para os testes do verifier e do aid
+$ date -u
+Thu Dec 10 13:12:00 UTC 2026
+$ sha256sum .artifacts/zk/claim/circuit_final.zkey .artifacts/zk/claim/verification_key.json contracts/verifier/src/vk.rs
+1490f05f8452bbc1d65875f14a1ab7f28ba387f81c0b39339e7b31ee30322ec9  .artifacts/zk/claim/circuit_final.zkey
+87f4fb0b12e05eaa41f2ead33ffadd35f50b226d038731c18b6396fd8c0d2cea  .artifacts/zk/claim/verification_key.json
+0dabc4b9bab1aea28dee0a89d5ba87e12fa6cb87853cb71393432a14acfd82be  contracts/verifier/src/vk.rs
+
+$ time npm run fixtures:aid
+> mandacaru@0.1.0 fixtures:aid
+> tsx scripts/export-fixtures.ts
+CLAIM_A_FAMILY_0: prova da família 0 para a campanha A conferida
+CLAIM_B_FAMILY_0: prova da família 0 para a campanha B conferida
+CLAIM_A_FAMILY_1: prova da família 1 para a campanha A conferida
+CLAIM_B_FAMILY_4: prova da família 4 para a campanha B conferida
+CLAIM_A_FAMILY_5_LATE: prova da família 5 para a campanha A conferida
+tests/vectors/aid_v3_fixtures.rs, contracts/verifier/src/test_fixtures.rs e o smoke do caatinga.config.ts gravados
+tempo total: 14.8 s (6 famílias, 5 provas, cada uma conferida pelo snarkjs)
+
+$ sha256sum tests/vectors/aid_v3_fixtures.rs contracts/verifier/src/test_fixtures.rs
+254c69a4df29c0a19e889d765f89fe942eba51df6c8bf6ddab8ebc0a3730d747  tests/vectors/aid_v3_fixtures.rs
+649995d4af2611fafed278ef31d9f0b70272069e1fe4007719e039fc9e2ea415  contracts/verifier/src/test_fixtures.rs
+
+## Tempo de uma prova v3 isolada (proveRegistryClaim: witness + Groth16 pelo proveCircuit do Caatinga)
+prova 1: 2.36 s
+prova 2: 2.30 s
+prova 3: 2.30 s
+
+$ date -u
+Thu Dec 10 13:12:34 UTC 2026

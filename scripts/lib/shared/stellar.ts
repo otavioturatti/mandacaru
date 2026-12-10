@@ -58,6 +58,10 @@ export const AID_ERRORS: Record<number, string> = {
   16: "AllClaimed",
   17: "InsufficientFunds",
   18: "ClaimWindowOpen",
+  // v3 (cadastro único com critérios por campanha)
+  19: "InvalidMunicipios",
+  20: "InvalidMaxClaims",
+  21: "EmptyEnrollment",
 };
 
 /** Lê `Error(Contract, #N)` de uma mensagem de erro da simulação. */

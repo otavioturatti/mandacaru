@@ -9,7 +9,7 @@ use soroban_sdk::{
         Bls12381Fr as Fr, Bls12381G1Affine as G1Affine, Bls12381G2Affine as G2Affine,
         G1_SERIALIZED_SIZE, G2_SERIALIZED_SIZE,
     },
-    Env, IntoVal, Symbol, Val, Vec, U256,
+    Bytes, Env, IntoVal, Symbol, Val, Vec, U256,
 };
 
 use crate::{Groth16Verifier, Groth16VerifierClient, Proof, VerificationKey};
@@ -190,4 +190,70 @@ fn test() {
     let bad_output = Vec::from_array(&env, [Fr::from_u256(U256::from_u32(&env, 22))]);
     let res = client.verify_proof(&vk, &proof, &bad_output);
     assert_eq!(res, false);
+}
+
+// Mandacaru v3: prova real do circuito claim v3 (5 sinais públicos), gerada por
+// scripts/export-fixtures.ts e verificada com a VK embutida pelo
+// `ctg zk build claim --embed-vk` (contracts/verifier/src/vk.rs).
+mod fixtures {
+    include!("test_fixtures.rs");
+}
+
+/// Sinais públicos da prova v3, na ordem do circuito: nullifierHash, root, scope,
+/// recipientHash, criteriaHash.
+const V3_SIGNALS: [[u8; 32]; 5] = [
+    fixtures::NULLIFIER,
+    fixtures::ROOT,
+    fixtures::SCOPE,
+    fixtures::RECIPIENT_HASH,
+    fixtures::CRITERIA_HASH,
+];
+
+fn v3_proof(env: &Env) -> Proof {
+    Proof {
+        a: G1Affine::from_array(env, &fixtures::PROOF_A),
+        b: G2Affine::from_array(env, &fixtures::PROOF_B),
+        c: G1Affine::from_array(env, &fixtures::PROOF_C),
+    }
+}
+
+fn signals(env: &Env, values: &[[u8; 32]]) -> Vec<Fr> {
+    let mut out = Vec::new(env);
+    for v in values {
+        out.push_back(Fr::from_u256(U256::from_be_bytes(env, &Bytes::from_array(env, v))));
+    }
+    out
+}
+
+#[test]
+fn embedded_vk_accepts_real_v3_proof_with_five_public_signals() {
+    let env = Env::default();
+    let client = create_client(&env);
+    assert!(client.verify_proof_embedded(&v3_proof(&env), &signals(&env, &V3_SIGNALS)));
+}
+
+#[test]
+fn embedded_vk_rejects_v3_proof_with_any_public_signal_changed() {
+    let env = Env::default();
+    let client = create_client(&env);
+    let proof = v3_proof(&env);
+    for i in 0..V3_SIGNALS.len() {
+        let mut changed = V3_SIGNALS;
+        changed[i][31] ^= 1;
+        assert!(!client.verify_proof_embedded(&proof, &signals(&env, &changed)), "sinal {i} trocado e a prova passou");
+    }
+    // o criteriaHash trocado por outro valor do campo (aqui, a raiz)
+    let mut other = V3_SIGNALS;
+    other[4] = fixtures::ROOT;
+    assert!(!client.verify_proof_embedded(&proof, &signals(&env, &other)));
+}
+
+#[test]
+fn embedded_vk_rejects_v3_proof_with_four_public_signals() {
+    // Uma prova pensada para a v2 (4 sinais, sem o criteriaHash) nem chega à verificação:
+    // a VK v3 tem 6 pontos IC.
+    let env = Env::default();
+    let client = create_client(&env);
+    let r = client.try_verify_proof_embedded(&v3_proof(&env), &signals(&env, &V3_SIGNALS[..4]));
+    assert_eq!(r, Err(Ok(crate::Groth16Error::MalformedVerifyingKey)));
 }

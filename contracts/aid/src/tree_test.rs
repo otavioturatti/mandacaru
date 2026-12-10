@@ -81,7 +81,7 @@ impl Alternating {
     }
 
     fn node(&self, level: u32, index: u32) -> U256 {
-        if index.count_ones() % 2 == 0 {
+        if index.count_ones().is_multiple_of(2) {
             self.a[level as usize].clone()
         } else {
             self.b[level as usize].clone()

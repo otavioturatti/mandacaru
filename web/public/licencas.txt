@@ -8,13 +8,17 @@ https://github.com/otavioturatti/mandacaru, que é o código-fonte correspondent
 que é publicado aqui. O código do Mandacaru é MIT (arquivo LICENSE do repositório).
 
 O pacote JavaScript do site inclui, sem alteração, código de terceiros:
-  - snarkjs 0.7.5 e ffjavascript 0.3.1, sob a GNU GPL-3.0 (a prova Groth16 no navegador).
+  - snarkjs 0.7.5 e ffjavascript 0.3.1, sob a GNU GPL-3.0 (a prova Groth16 no navegador), com
+    as bibliotecas da iden3 que eles trazem (fastfile, @iden3/binfileutils, r1csfile,
+    @iden3/bigarray, wasmcurves e wasmbuilder), também GPL-3.0.
     Por isso o pacote publicado, como um todo, segue os termos da GPL-3.0; o código-fonte
     correspondente é o repositório acima.
   - @stellar/stellar-sdk 16.0.1 e circom_runtime 0.1.28, sob a Apache-2.0.
-  - bibliotecas sob MIT e BSD-3-Clause, e as fontes (Fontsource) sob a SIL OFL 1.1.
+  - bibliotecas sob MIT, ISC e BSD-3-Clause, e as fontes (Fontsource) sob a SIL OFL 1.1.
 Abaixo vêm o nome, a versão, a licença e o texto da licença de cada pacote empacotado, como
-o Vite os lista no build (build.license). O base32.js não traz arquivo de licença no pacote:
+o Vite os lista no build (build.license); no fim, à mão, os pacotes que essa lista não
+enxerga, porque vêm embutidos no build de navegador do snarkjs ou importados pelo
+ffjavascript. O base32.js não traz arquivo de licença no pacote:
 o package.json dele declara MIT, autor Michael Phan-Ba. Os arquivos do circuito (zk/) vêm
 do mesmo repositório; as origens e licenças deles estão no THIRD_PARTY.md:
 https://github.com/otavioturatti/mandacaru/blob/main/THIRD_PARTY.md
@@ -26,12 +30,15 @@ everything published here. Mandacaru's own code is MIT (LICENSE file in the repo
 
 The site's JavaScript bundle includes third-party code, unmodified:
   - snarkjs 0.7.5 and ffjavascript 0.3.1, under the GNU GPL-3.0 (the Groth16 proof in the
-    browser). The published bundle, as a whole, therefore follows the terms of the GPL-3.0;
+    browser), with the iden3 libraries they bring (fastfile, @iden3/binfileutils, r1csfile,
+    @iden3/bigarray, wasmcurves and wasmbuilder), also GPL-3.0. The published bundle, as a whole, therefore follows the terms of the GPL-3.0;
     the corresponding source code is the repository above.
   - @stellar/stellar-sdk 16.0.1 and circom_runtime 0.1.28, under the Apache-2.0.
-  - libraries under MIT and BSD-3-Clause, and the fonts (Fontsource) under the SIL OFL 1.1.
+  - libraries under MIT, ISC and BSD-3-Clause, and the fonts (Fontsource) under the SIL OFL 1.1.
 Below are the name, version, license and license text of each bundled package, as Vite
-lists them at build time (build.license). base32.js ships no license file in its package:
+lists them at build time (build.license); at the end, by hand, the packages that list does
+not see, because they come embedded in the snarkjs browser build or imported by
+ffjavascript. base32.js ships no license file in its package:
 its package.json declares MIT, author Michael Phan-Ba. The circuit files (zk/) come from
 the same repository; their origins and licenses are in THIRD_PARTY.md:
 https://github.com/otavioturatti/mandacaru/blob/main/THIRD_PARTY.md
@@ -2318,3 +2325,111 @@ may consider it more useful to permit linking proprietary applications with
 the library.  If this is what you want to do, use the GNU Lesser General
 Public License instead of this License.  But first, please read
 <http://www.gnu.org/philosophy/why-not-lgpl.html>.
+
+------------------------------------------------------------------------------------------
+
+# Pacotes que a lista do Vite não enxerga / Packages the Vite list does not see
+
+PT: o build de navegador do snarkjs (build/browser.esm.js) já traz embutido o código de
+fastfile, @iden3/binfileutils, r1csfile e @iden3/bigarray (e de blake2b-wasm e js-sha3, com
+as dependências do blake2b-wasm), e o ffjavascript importa wasmcurves e wasmbuilder. A lista
+do Vite acima não mostra esses pacotes, então eles vêm aqui, à mão, a partir das dependências
+declaradas, com a versão instalada pelo package-lock.json. Os da iden3 são GPL-3.0 (o texto
+integral é o mesmo do ffjavascript e do snarkjs, acima); os demais trazem o texto da licença.
+EN: the snarkjs browser build (build/browser.esm.js) already embeds the code of fastfile,
+@iden3/binfileutils, r1csfile and @iden3/bigarray (and of blake2b-wasm and js-sha3, with the
+dependencies of blake2b-wasm), and ffjavascript imports wasmcurves and wasmbuilder. The Vite
+list above does not show these packages, so they are listed here by hand, from the declared
+dependencies, with the version installed by package-lock.json. The iden3 ones are GPL-3.0 (the
+full text is the same as for ffjavascript and snarkjs, above); the others carry their license.
+
+## fastfile - 0.0.20 (GPL-3.0)
+
+GNU GENERAL PUBLIC LICENSE, Version 3: texto integral acima / full text above. Autor / author: 0kims.
+
+## @iden3/binfileutils - 0.0.12 (GPL-3.0)
+
+GNU GENERAL PUBLIC LICENSE, Version 3: texto integral acima / full text above. Autor / author: Jordi Baylina.
+
+## r1csfile - 0.0.48 (GPL-3.0)
+
+GNU GENERAL PUBLIC LICENSE, Version 3: texto integral acima / full text above. Autor / author: Jordi Baylina.
+
+## @iden3/bigarray - 0.0.2 (GPL-3.0)
+
+GNU GENERAL PUBLIC LICENSE, Version 3: texto integral acima / full text above. Autor / author: Jordi Baylina.
+
+## wasmcurves - 0.2.2 (GPL-3.0)
+
+GNU GENERAL PUBLIC LICENSE, Version 3: texto integral acima / full text above. Autor / author: Jordi Baylina.
+
+## wasmbuilder - 0.0.16 (GPL-3.0)
+
+GNU GENERAL PUBLIC LICENSE, Version 3: texto integral acima / full text above. Autor / author: Jordi Baylina.
+
+## blake2b-wasm - 2.4.0 (MIT)
+
+The MIT License (MIT)
+
+Copyright (c) 2017 Mathias Buus
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+## js-sha3 - 0.8.0 (MIT)
+
+Copyright 2015-2018 Chen, Yi-Cyuan
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## nanoassert - 2.0.0 (ISC)
+
+Copyright (c) 2017, Emil Bay <github@tixz.dk>
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+## b4a - 1.9.1 (Apache-2.0)
+
+Apache License, Version 2.0: texto integral acima, no @stellar/stellar-sdk / full text above, under @stellar/stellar-sdk. Autor / author: Holepunch.

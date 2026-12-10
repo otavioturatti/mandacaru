@@ -6,7 +6,8 @@ import { PUBLIC_SIGNAL_ORDER_V3 } from "../scripts/lib/registry.ts";
 // O `ctg smoke` verifica no verifier implantado a prova que os testes do verifier usam
 // (v3, 5 sinais públicos). Se alguém regenerar contracts/verifier/src/test_fixtures.rs
 // (scripts/export-fixtures.ts), este teste falha até a prova do caatinga.config.ts ser
-// atualizada também.
+// atualizada também. E essa prova, com os 5 sinais, é a CLAIM_A_FAMILY_0 dos testes do
+// aid (contracts/aid/src/test_fixtures.rs), conferida byte a byte.
 const fixtures = readFileSync("contracts/verifier/src/test_fixtures.rs", "utf8");
 
 function bytesOf(name: string): Buffer {
@@ -23,6 +24,20 @@ const proof = {
 const signals = ["NULLIFIER", "ROOT", "SCOPE", "RECIPIENT_HASH", "CRITERIA_HASH"].map((name) =>
   BigInt(`0x${bytesOf(name).toString("hex")}`).toString(),
 );
+/** Os bytes (0x..) de um trecho de Rust, na ordem. */
+const hexBytes = (src: string): Buffer => Buffer.from([...src.matchAll(/0x([0-9a-f]{2})/g)].map((x) => parseInt(x[1], 16)));
+
+// A CLAIM_A_FAMILY_0 dos testes do aid (contracts/aid/src/test_fixtures.rs): prova e sinais.
+const aidFixtures = readFileSync("contracts/aid/src/test_fixtures.rs", "utf8");
+const claimA0 = aidFixtures.match(/pub const CLAIM_A_FAMILY_0: ClaimFixture = ClaimFixture \{([\s\S]*?)\n\};/)?.[1];
+if (!claimA0) throw new Error("CLAIM_A_FAMILY_0 não está em contracts/aid/src/test_fixtures.rs");
+/** O conteúdo de um campo-lista da CLAIM_A_FAMILY_0 (entre `campo: [` e o `],` do mesmo recuo). */
+function fieldOf(name: string): string {
+  const m = claimA0!.match(new RegExp(`\\n    ${name}: \\[([\\s\\S]*?)\\n    \\],`));
+  if (!m) throw new Error(`CLAIM_A_FAMILY_0 sem o campo ${name}`);
+  return m[1];
+}
+
 // loadConfig lê e valida o caatinga.config.ts como o ctg lê (importar o arquivo
 // direto faria o tsc exigir os campos que o esquema preenche por padrão).
 const config = await loadConfig();
@@ -42,6 +57,15 @@ describe("ctg smoke com prova ZK", () => {
     expect(JSON.parse(String(ok.args?.proof))).toEqual(proof);
     expect(JSON.parse(String(ok.args?.pub_signals))).toEqual(signals);
     expect(ok.expect).toEqual({ matcher: "equals", value: "true" });
+  });
+
+  it("a prova do verifier e do smoke é a CLAIM_A_FAMILY_0 dos testes do aid", () => {
+    expect(hexBytes(fieldOf("proof_a")).toString("hex")).toBe(proof.a);
+    expect(hexBytes(fieldOf("proof_b")).toString("hex")).toBe(proof.b);
+    expect(hexBytes(fieldOf("proof_c")).toString("hex")).toBe(proof.c);
+    const aidSignals = [...fieldOf("pub_signals").matchAll(/\[([^\]]*)\]/g)].map((m) => BigInt(`0x${hexBytes(m[1]).toString("hex")}`).toString());
+    expect(aidSignals).toHaveLength(5);
+    expect(aidSignals).toEqual(signals);
   });
 
   it("a mesma prova com o hash do destinatário + 1 (e o resto igual) espera false", () => {

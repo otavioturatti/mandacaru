@@ -8,7 +8,7 @@ import { municipioName, reais } from "./demo-v3.ts";
 import { campaignState } from "./funding.ts";
 import { existingCampaigns } from "./public-leaves.ts";
 import { criteriaHashOf } from "./registry.ts";
-import { brl } from "./shared/stellar.ts";
+import { brl, ContractCallError } from "./shared/stellar.ts";
 import { buildTree } from "./tree.ts";
 
 /** O que a auditoria lê do aid. `stats` devolve `undefined` para campanha que não existe. */
@@ -85,4 +85,51 @@ export async function verifyRoot(
   }
   const ok = registryProblems.length === 0 && campaigns.every((c) => c.problems.length === 0);
   return { campaigns, registryProblems, ok };
+}
+
+/**
+ * O leitor do `stats` de uma campanha com a campanha inexistente como `undefined`: o
+ * contrato responde CampaignNotFound (#1), e é essa conversão que faz o percurso sem
+ * --campaign parar na primeira campanha que não existe. Qualquer outro erro sobe.
+ */
+export function statsOrUndefined(
+  read: (id: number) => Promise<CampaignStatsV3>,
+): (id: number) => Promise<CampaignStatsV3 | undefined> {
+  return async (id) => {
+    try {
+      return await read(id);
+    } catch (e) {
+      if (e instanceof ContractCallError && e.errorName === "CampaignNotFound") return undefined;
+      throw e;
+    }
+  };
+}
+
+/**
+ * O `npm run verify-root` inteiro, sem o process.exit: audita, escreve os problemas em
+ * `logError` e devolve o código de saída (0 se tudo bate; 1 se alguma conferência falhou
+ * ou se a auditoria nem pôde rodar, por exemplo com uma campanha que não existe).
+ */
+export async function runVerifyRoot(
+  reader: AuditReader,
+  only: number | undefined,
+  log: (line: string) => void = console.log,
+  logError: (line: string) => void = console.error,
+): Promise<number> {
+  let report: AuditReport;
+  try {
+    report = await verifyRoot(reader, only, log);
+  } catch (e) {
+    logError(`✗ ${e instanceof Error ? e.message : String(e)}`);
+    return 1;
+  }
+  for (const p of report.registryProblems) logError(`✗ cadastro: ${p}`);
+  for (const c of report.campaigns) for (const p of c.problems) logError(`✗ campanha ${c.id}: ${p}`);
+  if (!report.ok) return 1;
+  const ids = report.campaigns.map((c) => c.id).join(", ");
+  log(
+    `\n✓ Campanhas ${ids}: as raízes são as das folhas publicadas, sem repetidos; os critérios, os publicados; ` +
+      "saques, teto e total pago batem",
+  );
+  return 0;
 }

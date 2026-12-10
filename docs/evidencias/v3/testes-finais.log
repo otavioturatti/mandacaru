@@ -1,10 +1,10 @@
-# Conferências finais da v3, depois das correções da varredura completa (branch correcoes), na VM
+# Conferências finais da v3, depois das correções da varredura completa e da rodada de ângulos (branch correcoes2), na VM
 
 $ git rev-parse --short HEAD
-815a883
+40df221
 # (mais as mudanças ainda não commitadas deste branch; o commit que traz este log é o das correções)
 $ date -u
-Thu Dec 10 15:42:05 UTC 2026
+Thu Dec 10 16:55:22 UTC 2026
 $ npm test
 
 > mandacaru@0.1.0 test
@@ -28,97 +28,105 @@ stdout | tests/lib/reserved-families.test.ts > familia:prove recusa as famílias
   nullifier desta campanha: 0000000000000000...
   pacote para o relayer: pacote.json
 
- ✓ tests/lib/witness.test.ts (1 test) 2848ms
-   ✓ witnessCalculator (1)
-     ✓ vários processos carregando ao mesmo tempo não se atropelam (corrida no .cjs) 2840ms
- ✓ tests/lib/reserved-families.test.ts (5 tests) 2874ms
-   ✓ a escolha de famílias livres (unclaimedFamily) pula as reservadas (2)
-     ✓ percorrendo todas as livres, nunca devolve a 3 nem a 15 598ms
- ✓ tests/lib/verify-root.test.ts (6 tests) 3749ms
-   ✓ verify-root: quais campanhas audita (6)
-     ✓ sem --campaign, audita todas as que existem (1 a 3) e para na 4, que não existe 1401ms
-     ✓ com --campaign N, audita só a N 844ms
-     ✓ sem --campaign, acusa o problema de uma campanha que não é a 1 780ms
-     ✓ acusa cadastro cuja raiz atual não é a das folhas publicadas 461ms
- ✓ tests/lib/make-claim.test.ts (5 tests) 2130ms
+ ✓ tests/lib/reserved-families.test.ts (5 tests) 1493ms
+ ✓ tests/lib/make-claim.test.ts (5 tests) 2054ms
    ✓ makeClaim v3 (o lado da família) (5)
-     ✓ com destinatário dado: lê só as folhas e o stats, nunca o is_spent do próprio nullifier 1057ms
-     ✓ hash dos critérios gravado diferente do calculado: recusa antes de provar 395ms
- ✓ tests/circuit/r1cs.test.ts (15 tests) 1992ms
- ✓ tests/lib/secret-dir.test.ts (6 tests) 912ms
-   ✓ withSecretDir (onde o input com os segredos da família vive durante a prova) (6)
-     ✓ um SIGINT no meio da prova apaga a pasta e encerra o processo com código 130 326ms
-     ✓ um SIGTERM no meio da prova apaga a pasta e encerra o processo com código 143 559ms
- ✓ tests/lib/open-campaign.test.ts (5 tests) 646ms
-   ✓ rootMatchesCommitments (retomada com a campanha já aberta) (1)
-     ✓ aceita só a raiz da árvore dos compromissos, na ordem e completos 595ms
+     ✓ com destinatário dado: lê só as folhas e o stats, nunca o is_spent do próprio nullifier 930ms
+     ✓ hash dos critérios gravado diferente do calculado: recusa antes de provar 471ms
+ ✓ tests/lib/witness.test.ts (1 test) 3291ms
+   ✓ witnessCalculator (1)
+     ✓ vários processos carregando ao mesmo tempo não se atropelam (corrida no .cjs) 3286ms
+ ✓ tests/circuit/r1cs.test.ts (15 tests) 2738ms
 stdout | tests/circuit/prove.test.ts > prova v3 (proveRegistryClaim) > é aceita pelo verificador do snarkjs com os 5 sinais públicos esperados
-prova v3 em 5.3 s
+prova v3 em 6.6 s
 
- ✓ tests/lib/tree-vectors.test.ts (1 test) 7529ms
+ ✓ tests/lib/tree-vectors.test.ts (1 test) 7909ms
    ✓ vetores da árvore do contrato aid (1)
-     ✓ contracts/aid/src/tree_vectors.rs está em dia com scripts/lib/tree.ts 7524ms
- ✓ tests/circuit/claim.test.ts (19 tests) 1614ms
- ✓ tests/lib/registry.test.ts (14 tests) 803ms
- ✓ tests/lib/tree.test.ts (3 tests) 630ms
-   ✓ tree (3)
-     ✓ com 3 folhas, a raiz recalculada a partir de path(i) é a mesma para i = 0, 1, 2 539ms
- ✓ tests/lib/attack-verdicts.test.ts (7 tests) 722ms
- ✓ tests/lib/demo-v3.test.ts (8 tests) 53ms
- ✓ tests/lib/family.test.ts (2 tests) 114ms
- ✓ tests/circuit/prove.test.ts (9 tests) 8291ms
+     ✓ contracts/aid/src/tree_vectors.rs está em dia com scripts/lib/tree.ts 7904ms
+ ✓ tests/lib/verify-root.test.ts (11 tests) 8063ms
+   ✓ verify-root: quais campanhas audita (6)
+     ✓ sem --campaign, audita todas as que existem (1 a 3) e para na 4, que não existe 840ms
+     ✓ com --campaign N, audita só a N 1281ms
+     ✓ com --campaign de uma campanha que não existe, erro claro 677ms
+     ✓ sem --campaign, acusa o problema de uma campanha que não é a 1 1528ms
+     ✓ acusa cadastro cuja raiz atual não é a das folhas publicadas 466ms
+   ✓ verify-root: a leitura do stats e o código de saída (5)
+     ✓ sem --campaign, com o contrato respondendo CampaignNotFound, para na primeira campanha que não existe 1216ms
+     ✓ código de saída 0 com tudo certo, e o ✓ cita as campanhas auditadas 923ms
+     ✓ código de saída 1 quando uma campanha não bate, com o problema em logError 546ms
+     ✓ código de saída 1 quando a raiz do cadastro não bate, ou quando a campanha pedida não existe 413ms
+ ✓ tests/circuit/claim.test.ts (19 tests) 2464ms
+   ✓ circuito claim v3 (AidClaim(16, 8)) (19)
+     ✓ renda e rendaMax fora de [0, 2^32) (4)
+       ✓ rendaMax >= 2^32 é recusada (renda = 10, rendaMax = 2^32 + 5) 312ms
+ ✓ tests/lib/secret-dir.test.ts (6 tests) 1124ms
+   ✓ withSecretDir (onde o input com os segredos da família vive durante a prova) (6)
+     ✓ um SIGINT no meio da prova apaga a pasta e encerra o processo com código 130 526ms
+     ✓ um SIGTERM no meio da prova apaga a pasta e encerra o processo com código 143 576ms
+ ✓ tests/circuit/prove.test.ts (9 tests) 9365ms
    ✓ prova v3 (proveRegistryClaim) (9)
-     ✓ é aceita pelo verificador do snarkjs com os 5 sinais públicos esperados 1712ms
- ✓ tests/lib/poseidon.test.ts (7 tests) 177ms
- ✓ tests/lib/commitments.test.ts (7 tests) 99ms
- ✓ tests/lib/open-campaign-v3.test.ts (18 tests) 55ms
- ✓ tests/lib/stellar.test.ts (7 tests) 56ms
- ✓ tests/lib/funding.test.ts (22 tests) 105ms
- ✓ tests/lib/field.test.ts (8 tests) 44ms
- ✓ tests/lib/ttl.test.ts (5 tests) 30ms
- ✓ tests/lib/audit.test.ts (16 tests) 26ms
- ✓ tests/lib/public-leaves.test.ts (4 tests) 14ms
- ✓ tests/lib/wasm-check.test.ts (10 tests) 66ms
- ✓ tests/lib/claim-package.test.ts (2 tests) 41ms
- ✓ tests/lib/fixtures-copies.test.ts (1 test) 18ms
- ✓ tests/site/chain.test.ts (5 tests) 51ms
- ✓ tests/lib/proof.test.ts (1 test) 7ms
+     ✓ é aceita pelo verificador do snarkjs com os 5 sinais públicos esperados 1766ms
+ ✓ tests/lib/open-campaign.test.ts (5 tests) 766ms
+   ✓ rootMatchesCommitments (retomada com a campanha já aberta) (1)
+     ✓ aceita só a raiz da árvore dos compromissos, na ordem e completos 744ms
+ ✓ tests/lib/registry.test.ts (14 tests) 813ms
+ ✓ tests/lib/tree.test.ts (3 tests) 449ms
+   ✓ tree (3)
+     ✓ com 3 folhas, a raiz recalculada a partir de path(i) é a mesma para i = 0, 1, 2 396ms
+ ✓ tests/lib/attack-verdicts.test.ts (7 tests) 458ms
+ ✓ tests/site/decisions.test.ts (17 tests) 4238ms
+   ✓ pacote do saque já feito publicado com o site (3)
+     ✓ o site:credentials:v3 recusa --spent sem --hash, antes de ler a rede 4186ms
+ ✓ tests/lib/family.test.ts (2 tests) 120ms
 stderr | tests/site/site.test.ts > saque no site x saque dos scripts (mesmo segredo, v3) > família de fora da regra: o witness falha no circuito e não sai prova (município ou renda)
 ERROR:  4 Error in template AssertInList_71 line: 20
 Error in template AidClaim_74 line: 82
 
 
- ✓ tests/smoke-config.test.ts (3 tests) 9ms
+ ✓ tests/lib/poseidon.test.ts (7 tests) 152ms
+ ✓ tests/lib/commitments.test.ts (7 tests) 76ms
+ ✓ tests/lib/demo-v3.test.ts (8 tests) 55ms
 stderr | tests/site/site.test.ts > saque no site x saque dos scripts (mesmo segredo, v3) > família de fora da regra: o witness falha no circuito e não sai prova (município ou renda)
 ERROR:  4 Error in template Num2Bits_72 line: 17
 Error in template AssertLessEqThan_73 line: 34
 Error in template AidClaim_74 line: 93
 
 
- ✓ tests/site/site.test.ts (26 tests) 11601ms
-   ✓ Poseidon do site (hash2.wasm pelo circom_runtime, como no navegador) (2)
-     ✓ bate com os vetores oficiais do soroban-poseidon 353ms
+ ✓ tests/lib/field.test.ts (8 tests) 26ms
+ ✓ tests/lib/open-campaign-v3.test.ts (18 tests) 78ms
+ ✓ tests/lib/audit.test.ts (16 tests) 24ms
+ ✓ tests/lib/funding.test.ts (22 tests) 35ms
+ ✓ tests/lib/wasm-check.test.ts (10 tests) 37ms
+ ✓ tests/site/chain.test.ts (5 tests) 26ms
+ ✓ tests/lib/claim-package.test.ts (2 tests) 29ms
+ ✓ tests/lib/stellar.test.ts (7 tests) 40ms
+ ✓ tests/lib/ttl.test.ts (5 tests) 22ms
+ ✓ tests/lib/public-leaves.test.ts (4 tests) 13ms
+ ✓ tests/lib/fixtures-copies.test.ts (1 test) 9ms
+ ✓ tests/site/site.test.ts (28 tests) 13451ms
    ✓ árvore do site (1)
-     ✓ mesma raiz e mesmos caminhos que a árvore dos scripts 1198ms
+     ✓ mesma raiz e mesmos caminhos que a árvore dos scripts 1677ms
    ✓ o caminho que o site desenha (1)
-     ✓ sobe da folha até a raiz da árvore dos scripts, nível a nível 977ms
+     ✓ sobe da folha até a raiz da árvore dos scripts, nível a nível 921ms
    ✓ saque no site x saque dos scripts (mesmo segredo, v3) (7)
-     ✓ mesma folha, raiz, critérios, nullifier e as mesmas entradas da prova que o makeClaim montaria 714ms
-     ✓ monta a árvore só com as folhas da abertura, mesmo com o cadastro maior hoje 461ms
-     ✓ recusa folha fora do cadastro ou de depois da abertura, raiz errada e critérios que não batem 1153ms
-     ✓ a prova do site verifica com a VK versionada da v3, com os 5 sinais públicos, e os bytes são os do proofBytes dos scripts 5717ms
-     ✓ família de fora da regra: o witness falha no circuito e não sai prova (município ou renda) 386ms
+     ✓ mesma folha, raiz, critérios, nullifier e as mesmas entradas da prova que o makeClaim montaria 893ms
+     ✓ monta a árvore só com as folhas da abertura, mesmo com o cadastro maior hoje 542ms
+     ✓ recusa folha fora do cadastro ou de depois da abertura, raiz errada e critérios que não batem 1089ms
+     ✓ a prova do site verifica com a VK versionada da v3, com os 5 sinais públicos, e os bytes são os do proofBytes dos scripts 5993ms
+     ✓ família de fora da regra: o witness falha no circuito e não sai prova (município ou renda) 978ms
    ✓ credenciais de demonstração publicadas (v3) (4)
-     ✓ cada folha é P2(P2(nullifierKey, secret), P2(município, renda)), sem repetidas, e o 'eligible' é o do fitsCriteria 395ms
- ✓ tests/circuit/keys.test.ts (3 tests) 41549ms
+     ✓ cada folha é P2(P2(nullifierKey, secret), P2(município, renda)), sem repetidas, e o 'eligible' é o do fitsCriteria 997ms
+ ✓ tests/lib/proof.test.ts (1 test) 10ms
+ ✓ tests/smoke-config.test.ts (4 tests) 10ms
+ ✓ tests/circuit/keys.test.ts (3 tests) 42073ms
    ✓ chaves do circuito claim (3)
-     ✓ a zkey versionada exporta a mesma verification_key.json 2294ms
-     ✓ a zkey deriva deste main.r1cs e do ptau versionado (snarkjs zkey verify) 39040ms
+     ✓ a zkey versionada exporta a mesma verification_key.json 1658ms
+     ✓ a zkey deriva deste main.r1cs e do ptau versionado (snarkjs zkey verify) 40203ms
 
- Test Files  32 passed (32)
-      Tests  251 passed (251)
-   Start at  15:42:08
-   Duration  42.89s (tests 81%, import 18%, transform 1%)
+ Test Files  33 passed (33)
+      Tests  276 passed (276)
+   Start at  16:55:24
+   Duration  43.12s (tests 84%, import 15%, transform 1%)
 
 
 > mandacaru@0.1.0 test:contracts
@@ -137,22 +145,22 @@ Error in template AidClaim_74 line: 93
 
 running 6 tests
 ......
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
 
 running 5 tests
 .....
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.74s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.76s
 
 
-running 71 tests
-.......................................................................
-test result: ok. 71 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.96s
+running 74 tests
+..........................................................................
+test result: ok. 74 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.32s
 
 
-real	1m1.097s
-user	3m11.744s
-sys	0m15.368s
+real	1m1.357s
+user	3m22.004s
+sys	0m16.786s
 (saída do npm test: 0)
 
 $ npm run typecheck
@@ -182,9 +190,9 @@ web/dist/zk/claim.wasm                                                      1,02
 web/dist/zk/hash2.wasm                                                      1,130.10 kB │ gzip: 507.66 kB
 web/dist/zk/claim.zkey                                                      5,112.33 kB
 web/dist/assets/index-BBv_LORU.css                                             16.37 kB │ gzip:   4.63 kB
-web/dist/assets/browser.esm-CwbiqOz3.js                                       224.23 kB │ gzip:  62.23 kB
-web/dist/assets/index-utiwKrES.js                                             682.10 kB │ gzip: 167.72 kB
-✓ built in 426ms
+web/dist/assets/browser.esm-CBR0M8qy.js                                       224.23 kB │ gzip:  62.23 kB
+web/dist/assets/index-O9H_AQyK.js                                             687.27 kB │ gzip: 169.29 kB
+✓ built in 373ms
 (saída: 0)
 
 $ npm run check:wasm

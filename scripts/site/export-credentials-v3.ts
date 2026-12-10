@@ -1,6 +1,6 @@
 // Publica as credenciais de demonstração da campanha do site da v3 em web/public/demo/v3/.
 //
-//   npm run site:credentials:v3 -- [--spent <pacote de um saque já feito>]
+//   npm run site:credentials:v3 -- [--spent <pacote de um saque já feito> --hash <hash da transação desse saque>]
 //
 // É a única exceção ao sigilo das famílias, e vale só para o lote "site" do cadastro único
 // (as 100 famílias sintéticas de scripts/lib/demo-v3.ts), cadastrado depois da abertura das
@@ -17,7 +17,9 @@
 // renda e se ela se encaixa na campanha. Antes de gravar, confere tudo contra o contrato.
 //
 // Com --spent, grava também web/public/demo/v3/saque-ja-feito.json: o pacote de um saque
-// já feito na campanha (sem segredo nenhum), para a fraude de repetir o saque.
+// já feito na campanha (sem segredo nenhum), para a fraude de repetir o saque. O --spent
+// exige o --hash da transação do saque (64 dígitos hexadecimais), que o site mostra como
+// link da fraude; sem ele, o script recusa antes de ler a rede.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { CampaignStatsV3 } from "../lib/aid-types.ts";
@@ -32,6 +34,10 @@ import { brl, clientFor, ContractCallError, contractId, NETWORK, read } from "..
 import { buildTree } from "../lib/tree.ts";
 
 const SITE_CAMPAIGN = 4;
+// O pacote do saque já feito vai com o hash da transação dele: confere antes de tudo.
+if (flag("spent") !== undefined && !/^[0-9a-f]{64}$/i.test(flag("hash") ?? "")) {
+  throw new Error("--spent exige --hash <hash da transação desse saque, 64 dígitos hexadecimais>");
+}
 const def = campaignDef(SITE_CAMPAIGN);
 const aidId = contractId("aid");
 const aid = await clientFor("aid");
@@ -159,11 +165,11 @@ if (spent) {
   if (pkg.campaign_id !== SITE_CAMPAIGN) throw new Error(`o pacote é da campanha ${pkg.campaign_id}, não da ${SITE_CAMPAIGN}`);
   const isSpent = await read<boolean>(aid, "is_spent", { campaign_id: SITE_CAMPAIGN, nullifier_hash: BigInt(pkg.nullifier_hash) });
   if (!isSpent) throw new Error("esse pacote ainda não foi sacado: publique só um saque já feito");
-  const hash = flag("hash");
+  const hash = flag("hash")!.toLowerCase();
   const spentFile = {
     aviso: "Pacote de um saque já feito na campanha de demonstração da v3: o que foi na transação, sem segredo nenhum.",
     notice: "Package of a claim already made in the v3 demo campaign: what went in the transaction, no secret at all.",
-    ...(hash ? { hash } : {}),
+    hash,
     recipient_hash: recipientHashOf(pkg.recipient).toString(),
     package: pkg,
   };

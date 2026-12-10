@@ -532,7 +532,9 @@ fn strkey(a: &Address) -> std::string::String {
 fn the_contract_reproduces_the_public_signals_of_the_real_proofs() {
     // Raiz, escopo, hash do destinatário e hash dos critérios de cada prova real vêm do
     // contrato. Cada um tem de bater com o sinal público da prova, na ordem do circuito v3
-    // (nullifierHash, root, scope, recipientHash, criteriaHash).
+    // (nullifierHash, root, scope, recipientHash, criteriaHash). O nullifierHash (sinal 0)
+    // não entra na conta: o contrato não o calcula (depende da nullifierKey), só o recebe
+    // de quem envia; por isso a comparação é dos sinais 1 a 4.
     let t = setup_real();
     let env = &t.env;
     t.aid().enroll(&u256s(env, &fx::LEAVES_1));
@@ -563,14 +565,15 @@ fn the_contract_reproduces_the_public_signals_of_the_real_proofs() {
 
     for c in VALID_CLAIMS.iter() {
         let s = t.aid().stats(&c.campaign_id);
+        // Os sinais 1 a 4, na ordem do circuito.
         let from_contract = [
-            t.nullifier_of(c),
             s.root,
             t.aid().scope_of(&c.campaign_id),
             t.aid().recipient_hash_of(&t.recipient_of(c)),
             s.criteria_hash,
         ];
-        for (i, expected) in from_contract.iter().enumerate() {
+        for (k, expected) in from_contract.iter().enumerate() {
+            let i = k + 1;
             assert_eq!(&u256(env, &c.pub_signals[i]), expected, "família {}, campanha {}, sinal {i}", c.family, c.campaign_id);
         }
     }
@@ -881,7 +884,8 @@ fn replay_without_funds_gets_insufficient_funds_and_then_already_claimed() {
 #[test]
 fn campaigns_have_separate_balances() {
     // O contrato guarda o dinheiro da campanha A, mas a B não tem saldo: o saque nela é
-    // recusado por falta de saldo, antes até de olhar a prova.
+    // recusado por falta de saldo (que o claim confere antes da prova, como mostra
+    // insufficient_funds_is_checked_before_the_proof).
     let t = setup_real();
     t.open_fixture();
     t.fund(A, AMOUNT * 2);
@@ -1010,8 +1014,10 @@ fn a_verifier_failure_counts_as_invalid_proof() {
 #[test]
 fn proof_with_other_criteria_fails() {
     // O hash dos critérios vem do contrato, não de quem envia: uma prova feita com uma
-    // renda máxima maior, ou com um município a mais, não passa na campanha, mesmo com a
-    // raiz e o escopo certos.
+    // renda máxima maior, ou com um município a mais, não passa na campanha, com a raiz e
+    // o escopo certos. O verifier de teste aceita cada prova só com a lista exata de
+    // sinais; o controle no fim mostra que o 5º sinal que o contrato envia é o
+    // criteria_hash gravado na abertura, e que a prova feita com ele é aceita.
     let t = ready();
     let recipient = Address::generate(&t.env);
     let root = t.root_at_open(ID);
@@ -1023,6 +1029,65 @@ fn proof_with_other_criteria_fails() {
     assert_eq!(t.try_claim(ID, &recipient, &nullifier, &proof), Err(AidError::InvalidProof));
     assert_eq!(t.aid().stats(&ID).claimed, 0);
     assert_eq!(t.token().balance(&recipient), 0);
+
+    // Controle: com os critérios da campanha, o saque passa, e o verifier recebeu como 5º
+    // sinal o criteria_hash do stats (diferente dos dois usados acima).
+    let recorded = t.aid().stats(&ID).criteria_hash;
+    assert!(recorded != richer && recorded != wider);
+    let (nullifier, proof) = t.prove_with(0, ID, &recipient, &root, &recorded);
+    t.aid().claim(&ID, &recipient, &nullifier, &proof);
+    assert_eq!(t.verifier().last_signals().get(4), Some(recorded));
+    assert_eq!(t.aid().stats(&ID).claimed, 1);
+}
+
+// A ordem das conferências do claim: campanha fechada (#2), prazo (#15), teto (#16) e
+// saldo (#17) vêm antes da prova. Cada teste usa uma prova que o verifier de teste
+// recusa (ele só aceita provas registradas com `accept`): se a prova fosse conferida
+// primeiro, o erro seria InvalidProof (#8). O controle, no mesmo teste, mostra que essa
+// prova recebe #8 quando chega ao verifier. O teto (#16) está em
+// claim_is_refused_once_max_claims_were_paid, com uma prova real adulterada.
+
+#[test]
+fn insufficient_funds_is_checked_before_the_proof() {
+    let t = setup();
+    t.enroll_all();
+    t.open(ID, &ENCHENTE, 2); // ninguém doou ainda
+    let recipient = Address::generate(&t.env);
+    let (nullifier, _) = t.prove(0, ID, &recipient);
+    let refused = t.new_proof(); // nunca registrada no verifier de teste
+    assert_eq!(t.try_claim(ID, &recipient, &nullifier, &refused), Err(AidError::InsufficientFunds));
+    // Controle: com saldo, a mesma prova chega ao verifier e é recusada.
+    t.fund(ID, AMOUNT);
+    assert_eq!(t.try_claim(ID, &recipient, &nullifier, &refused), Err(AidError::InvalidProof));
+    assert!(!t.aid().is_spent(&ID, &nullifier));
+    assert_eq!(t.aid().stats(&ID).claimed, 0);
+}
+
+#[test]
+fn deadline_is_checked_before_the_proof() {
+    let t = ready();
+    let recipient = Address::generate(&t.env);
+    let (nullifier, _) = t.prove(0, ID, &recipient);
+    let refused = t.new_proof();
+    t.env.ledger().set_timestamp(UNTIL + 1);
+    assert_eq!(t.try_claim(ID, &recipient, &nullifier, &refused), Err(AidError::ClaimWindowOver));
+    // Controle: dentro do prazo, a mesma prova chega ao verifier e é recusada.
+    t.env.ledger().set_timestamp(UNTIL);
+    assert_eq!(t.try_claim(ID, &recipient, &nullifier, &refused), Err(AidError::InvalidProof));
+    assert!(!t.aid().is_spent(&ID, &nullifier));
+}
+
+#[test]
+fn closed_campaign_is_checked_before_the_proof() {
+    let t = ready();
+    let recipient = Address::generate(&t.env);
+    let (nullifier, _) = t.prove(0, ID, &recipient);
+    let refused = t.new_proof();
+    // Controle: com a campanha aberta, a prova chega ao verifier e é recusada.
+    assert_eq!(t.try_claim(ID, &recipient, &nullifier, &refused), Err(AidError::InvalidProof));
+    t.aid().close_campaign(&ID);
+    assert_eq!(t.try_claim(ID, &recipient, &nullifier, &refused), Err(AidError::CampaignClosed));
+    assert!(!t.aid().is_spent(&ID, &nullifier));
 }
 
 // ------------------------------------------------------------------ cadastro

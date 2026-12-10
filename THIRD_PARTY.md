@@ -35,6 +35,8 @@ circuito, os includes que estão na pasta do próprio circuito (issue #332 do Ca
 - Licença: MIT, "Copyright (c) Caatinga contributors" (texto completo no fim deste arquivo)
 - Alterações na v1: nenhuma. SHA-256 iguais aos do scaffold: `lib.rs` `0568751905f815c06c813ca9515816636711139bc012f2648e3e0e4b7895d12d`, `test.rs` `7c6d71ff151c472bf1617536ab60b0efa825fa93cdbd9e53065b5fd82f7431d0`. O `contracts/verifier/src/vk.rs` foi gerado pelo `ctg zk build claim --embed-vk` a partir da nossa chave.
 - Alterações na v2 (commit `84669c1`): tiramos de `lib.rs` o construtor, o `DataKey`, as funções `admin` e `upgrade` e o erro `AdminNotSet`, para que ninguém troque o verificador depois do deploy; a verificação ficou como no scaffold. Em `test.rs`, os testes de admin e de upgrade deram lugar a `verifier_has_no_admin_and_cannot_be_upgraded`, e o teste de verificação do scaffold continua, com o contrato registrado sem admin.
+- Revisão de 7/12 (commit `91821fd`): o teste de admin passa a ler as exportações do WASM compilado (`exported_functions`, sobre o mesmo `verifier.wasm` que o `check:wasm` confere).
+- Alterações na v3 (commit `9838159`): três testes com a prova real da v3 (`embedded_vk_accepts_real_v3_proof_with_five_public_signals`, `embedded_vk_rejects_v3_proof_with_any_public_signal_changed` e `embedded_vk_rejects_v3_proof_with_four_public_signals`) e o `include!` de `contracts/verifier/src/test_fixtures.rs`, gerado por `scripts/export-fixtures.ts`.
 
 ## Poseidon no contrato aid (`soroban-poseidon`)
 
@@ -59,7 +61,7 @@ circuito, os includes que estão na pasta do próprio circuito (issue #332 do Ca
 
 ## Bibliotecas empacotadas no site (`web/`)
 
-O `npm run site:build` junta no pacote publicado no GitHub Pages, sem alterar, código das bibliotecas abaixo e das dependências delas (versões travadas no `package-lock.json`; os textos das licenças estão em `node_modules/<pacote>/` depois do `npm ci`). O próprio site publica os avisos e os textos das licenças em [`web/public/licencas.txt`](web/public/licencas.txt), servido em <https://otavioturatti.github.io/mandacaru/licencas.txt> e ligado no rodapé da página, em português e inglês: o texto integral da GPL-3.0, o da Apache-2.0 e os avisos das demais licenças do pacote. As dependências têm licenças MIT, Apache-2.0, BSD ou ISC, salvo as GPL-3.0 da última linha.
+O `npm run site:build` junta no pacote publicado no GitHub Pages, sem alterar, código das bibliotecas abaixo e das dependências delas (versões travadas no `package-lock.json`; os textos das licenças estão em `node_modules/<pacote>/` depois do `npm ci`). O próprio site publica os avisos e os textos das licenças em [`web/public/licencas.txt`](web/public/licencas.txt), servido em <https://otavioturatti.github.io/mandacaru/licencas.txt> e ligado no rodapé da página, em português e inglês: o texto integral da GPL-3.0, o da Apache-2.0 e os avisos das demais licenças do pacote. A lista de pacotes desse arquivo vem do `build.license` do Vite, que não enxerga o código já embutido no build de navegador do `snarkjs` nem os módulos que o `ffjavascript` importa; por isso as bibliotecas da iden3 que entram por esses dois caminhos (`fastfile`, `@iden3/binfileutils`, `r1csfile` e `@iden3/bigarray`, embutidas no `snarkjs`; `wasmcurves` e `wasmbuilder`, importadas pelo `ffjavascript`; todas GPL-3.0) estão citadas à mão no mesmo arquivo. As dependências têm licenças MIT, Apache-2.0, BSD ou ISC, salvo as GPL-3.0 da última linha.
 
 | Pacote | Licença | Para quê |
 |---|---|---|
@@ -67,7 +69,7 @@ O `npm run site:build` junta no pacote publicado no GitHub Pages, sem alterar, c
 | `buffer` | MIT | `Buffer` no navegador, para os argumentos do `claim` |
 | `circom_runtime` | Apache-2.0 | roda o witness do circuito `hash2` (o Poseidon do navegador) |
 | `@caatinga/zk` (`/browser`) | MIT | `serializeProof`, os bytes da prova no formato do verifier |
-| `snarkjs` e as bibliotecas da iden3 que ele usa (`ffjavascript`, `wasmcurves`, `wasmbuilder`, `fastfile`, `@iden3/binfileutils`, `r1csfile`, `@iden3/bigarray`) | GPL-3.0 | a prova Groth16 no navegador (carregada só na primeira prova) |
+| `snarkjs` e as bibliotecas da iden3 que ele usa (`ffjavascript`, `wasmcurves`, `wasmbuilder`, `fastfile`, `@iden3/binfileutils`, `r1csfile`, `@iden3/bigarray`) | GPL-3.0 | a prova Groth16 no navegador (carregada só na primeira prova); no `licencas.txt`, o `snarkjs` e o `ffjavascript` vêm da lista do Vite, e as outras (embutidas no build de navegador do `snarkjs` ou importadas pelo `ffjavascript`) estão citadas à mão |
 
 Como o pacote do site inclui código GPL-3.0, o pacote publicado, como um todo, segue os termos da GPL-3.0: ele leva uma cópia da licença (`licencas.txt`, acima), e o código-fonte correspondente é este repositório, citado no mesmo arquivo e no rodapé do site. O MIT do nosso código é compatível com ela. Os scripts de linha de comando usam o `snarkjs` como dependência e não redistribuem nada dele.
 

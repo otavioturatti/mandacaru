@@ -44,6 +44,8 @@ const pt = {
   "claim.credential.picking": "Procurando uma credencial que se encaixa e ainda não sacou…",
   "claim.credential.checking": "Conferindo a credencial nº {family}…",
   "claim.credential.free": "A credencial nº {family} se encaixa nas regras e ainda não sacou.",
+  "claim.credential.onlyOne":
+    "A credencial nº {family} é a única que se encaixa e ainda não sacou: ela continua escolhida, e o saque dela segue possível.",
   "claim.credential.spent": "A credencial nº {family} já sacou. Escolha outra.",
   "claim.credential.outside": "A credencial nº {family} não se encaixa: {reason}. O circuito não deixa gerar a prova.",
   "claim.credential.outsideLink": "Ver essa tentativa",
@@ -105,7 +107,8 @@ const pt = {
   "browser.climb.ok": "Igual à raiz gravada no contrato.",
 
   "network.title": "O que a rede vê",
-  "network.text": "Tudo o que sai do seu navegador aparece aqui. Sozinho, nada disto diz qual família sacou; como as credenciais de demonstração são públicas, quem tem o arquivo delas liga este nullifier à credencial.",
+  "network.text":
+    "Aqui aparece o que vai na transação do saque. Sozinho, nada disto diz qual família sacou; como as credenciais de demonstração são públicas, quem tem o arquivo delas liga este nullifier à credencial. Antes do saque, o navegador também consulta o RPC sobre os nullifiers das credenciais públicas (is_spent), para saber quais já sacaram. Numa campanha real, a família consultaria só o seu, e essa consulta fica com quem opera o RPC (ver o modelo de ameaças).",
   "network.campaign": "Campanha",
   "network.root": "Raiz do cadastro",
   "network.criteria": "Regras (criteriaHash)",
@@ -169,6 +172,17 @@ const pt = {
   "attacks.valid.ready": "Parte de uma prova válida da credencial nº {family}, gerada em {seconds} s e não enviada.",
   "attacks.valid.none":
     "Não há credencial livre para a prova de controle: as {fit} credenciais de demonstração que se encaixam já sacaram. Sem uma prova válida ainda não usada, esta fraude não tem de onde partir.",
+  "attacks.valid.onlySelected":
+    "A única credencial livre que se encaixa é a nº {family}, a escolhida para o seu saque. A prova de controle precisa ser de outra credencial, e não sobrou nenhuma.",
+  "attacks.why.controlSpent":
+    "O contrato recusou pelo nullifier já gasto (AlreadyClaimed), antes de olhar a prova: a credencial da prova de controle foi sacada enquanto isso. O site descartou essa prova de controle; na próxima tentativa, gera outra.",
+  "attacks.why.closed": "A campanha {target} foi fechada pelo órgão (CampaignClosed): o contrato recusa antes de olhar a prova.",
+  "attacks.why.windowOver": "A campanha {target} passou do prazo de saque (ClaimWindowOver): o contrato recusa antes de olhar a prova.",
+  "attacks.why.allClaimed": "A campanha {target} chegou ao teto de saques (AllClaimed): o contrato recusa antes de olhar a prova.",
+  "attacks.why.funds":
+    "A campanha {target} não tem saldo para pagar mais um saque (InsufficientFunds): o contrato recusa antes de olhar a prova.",
+  "attacks.why.other":
+    "O contrato recusou com {name} (erro {code}), e não com o erro que esta fraude espera; a explicação desta fraude não vale para essa recusa.",
   "attacks.thief": "Carteira do ladrão:",
   "attacks.control.ok": "Sem a fraude, o mesmo pacote seria aceito.",
   "attacks.control.bad": "Sem a fraude, o pacote seria recusado ({name}, erro {code}).",
@@ -233,7 +247,7 @@ const pt = {
   "audit.txs.batch": "+{added} folhas (total {size})",
   "audit.files": "Arquivos do circuito que o seu navegador usa",
   "audit.files.text":
-    "Os mesmos do repositório, conferidos pelo sha256 depois do download. A chave de prova vem da cerimônia de desenvolvimento descrita no modelo de ameaças.",
+    "O claim.wasm e o claim.zkey são os de .artifacts/zk/claim/, versionados no repositório; o hash2.wasm não é versionado: o build do site o compila de circuits/hash2 (npm run circuit:hash2, com o circom 2.1.9 que o Caatinga fixa). Os três são conferidos pelo sha256 depois do download. A chave de prova vem da cerimônia de desenvolvimento descrita no modelo de ameaças.",
   "audit.files.checked": "conferido",
   "state.open": "aberta",
   "state.expired": "encerrada pelo prazo",
@@ -307,6 +321,8 @@ const en: Record<Key, string> = {
   "claim.credential.picking": "Looking for a credential that fits and has not claimed yet…",
   "claim.credential.checking": "Checking credential #{family}…",
   "claim.credential.free": "Credential #{family} meets the rules and has not claimed yet.",
+  "claim.credential.onlyOne":
+    "Credential #{family} is the only one that fits and has not claimed yet: it stays selected, and it can still claim.",
   "claim.credential.spent": "Credential #{family} has already claimed. Pick another one.",
   "claim.credential.outside":
     "Credential #{family} does not fit: {reason}. The circuit does not let it generate the proof.",
@@ -369,7 +385,8 @@ const en: Record<Key, string> = {
   "browser.climb.ok": "Same as the root stored in the contract.",
 
   "network.title": "What the network sees",
-  "network.text": "Everything that leaves your browser shows up here. On its own, none of it says which family claimed; since the demo credentials are public, anyone with their file can link this nullifier to the credential.",
+  "network.text":
+    "What goes into the claim transaction shows up here. On its own, none of it says which family claimed; since the demo credentials are public, anyone with their file can link this nullifier to the credential. Before the claim, the browser also asks the RPC about the nullifiers of the public credentials (is_spent), to learn which have already claimed. In a real campaign, the family would ask only about its own, and that query stays with whoever runs the RPC (see the threat model).",
   "network.campaign": "Campaign",
   "network.root": "Registry root",
   "network.criteria": "Rules (criteriaHash)",
@@ -433,6 +450,17 @@ const en: Record<Key, string> = {
   "attacks.valid.ready": "Starts from a valid proof for credential #{family}, generated in {seconds} s and not sent.",
   "attacks.valid.none":
     "There is no free credential for the control proof: all {fit} demo credentials that fit have already claimed. Without a valid, unused proof, this attack has nothing to start from.",
+  "attacks.valid.onlySelected":
+    "The only free credential that fits is #{family}, the one chosen for your claim. The control proof must come from another credential, and none is left.",
+  "attacks.why.controlSpent":
+    "The contract refused on the already spent nullifier (AlreadyClaimed), before looking at the proof: the control proof's credential was claimed in the meantime. The site dropped that control proof; the next try generates another one.",
+  "attacks.why.closed": "Campaign {target} was closed by the agency (CampaignClosed): the contract refuses before looking at the proof.",
+  "attacks.why.windowOver": "Campaign {target} is past its claim deadline (ClaimWindowOver): the contract refuses before looking at the proof.",
+  "attacks.why.allClaimed": "Campaign {target} reached its claim cap (AllClaimed): the contract refuses before looking at the proof.",
+  "attacks.why.funds":
+    "Campaign {target} has no balance to pay one more claim (InsufficientFunds): the contract refuses before looking at the proof.",
+  "attacks.why.other":
+    "The contract refused with {name} (error {code}), not with the error this attack expects; this attack's explanation does not apply to that refusal.",
   "attacks.thief": "Thief's wallet:",
   "attacks.control.ok": "Without the attack, the same package would be accepted.",
   "attacks.control.bad": "Without the attack, the package would be refused ({name}, error {code}).",
@@ -497,7 +525,7 @@ const en: Record<Key, string> = {
   "audit.txs.batch": "+{added} leaves (total {size})",
   "audit.files": "Circuit files your browser uses",
   "audit.files.text":
-    "The same as in the repository, checked by sha256 after download. The proving key comes from the development ceremony described in the threat model.",
+    "claim.wasm and claim.zkey are the ones in .artifacts/zk/claim/, versioned in the repository; hash2.wasm is not versioned: the site build compiles it from circuits/hash2 (npm run circuit:hash2, with the circom 2.1.9 that Caatinga pins). All three are checked by sha256 after download. The proving key comes from the development ceremony described in the threat model.",
   "audit.files.checked": "checked",
   "state.open": "open",
   "state.expired": "ended by deadline",

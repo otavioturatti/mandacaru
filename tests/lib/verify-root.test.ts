@@ -5,7 +5,14 @@ import { describe, expect, it } from "vitest";
 import type { CampaignStatsV3 } from "../../scripts/lib/aid-types.ts";
 import { criteriaHashOf } from "../../scripts/lib/registry.ts";
 import { buildTree } from "../../scripts/lib/tree.ts";
-import { campaignsToAudit, verifyRoot, type AuditReader } from "../../scripts/lib/verify-root.ts";
+import { ContractCallError } from "../../scripts/lib/shared/stellar.ts";
+import {
+  campaignsToAudit,
+  runVerifyRoot,
+  statsOrUndefined,
+  verifyRoot,
+  type AuditReader,
+} from "../../scripts/lib/verify-root.ts";
 
 const CANOAS = 4304606;
 const PATOS = 2510808;
@@ -85,5 +92,65 @@ describe("verify-root: quais campanhas audita", () => {
     const report = await verifyRoot({ ...r, registryStats: async () => ({ enrolled: 6, root: 5n }) }, undefined, () => {});
     expect(report.ok).toBe(false);
     expect(report.registryProblems).toEqual([expect.stringContaining("raiz atual do cadastro")]);
+  });
+});
+
+describe("verify-root: a leitura do stats e o código de saída", () => {
+  it("CampaignNotFound vira campanha inexistente; qualquer outro erro sobe", async () => {
+    const c1 = await campaign(4);
+    const stats = statsOrUndefined(async (id) => {
+      if (id === 1) return c1;
+      if (id === 2) throw new ContractCallError("stats", 1, "CampaignNotFound");
+      throw new Error("RPC fora do ar");
+    });
+    expect(await stats(1)).toBe(c1);
+    expect(await stats(2)).toBeUndefined();
+    await expect(stats(3)).rejects.toThrow("RPC fora do ar");
+    const other = statsOrUndefined(async () => {
+      throw new ContractCallError("stats", 8, "InvalidProof");
+    });
+    await expect(other(1)).rejects.toThrow("InvalidProof");
+  });
+
+  it("sem --campaign, com o contrato respondendo CampaignNotFound, para na primeira campanha que não existe", async () => {
+    const all: Record<number, CampaignStatsV3> = { 1: await campaign(4), 2: await campaign(5), 3: await campaign(6) };
+    const asked: number[] = [];
+    const r = await reader({});
+    const contract = statsOrUndefined(async (id) => {
+      asked.push(id);
+      const s = all[id];
+      if (s === undefined) throw new ContractCallError("stats", 1, "CampaignNotFound");
+      return s;
+    });
+    const report = await verifyRoot({ ...r, stats: contract }, undefined, () => {});
+    expect(report.campaigns.map((c) => c.id)).toEqual([1, 2, 3]);
+    expect(asked).toEqual([1, 2, 3, 4]);
+    expect(report.ok).toBe(true);
+  });
+
+  it("código de saída 0 com tudo certo, e o ✓ cita as campanhas auditadas", async () => {
+    const r = await reader({ 1: await campaign(4), 2: await campaign(5) });
+    const out: string[] = [];
+    const errors: string[] = [];
+    expect(await runVerifyRoot(r, undefined, (l) => out.push(l), (l) => errors.push(l))).toBe(0);
+    expect(errors).toEqual([]);
+    expect(out.at(-1)).toContain("✓ Campanhas 1, 2");
+  });
+
+  it("código de saída 1 quando uma campanha não bate, com o problema em logError", async () => {
+    const bad = { ...(await campaign(5)), criteria_hash: 9n };
+    const r = await reader({ 1: await campaign(4), 2: bad });
+    const errors: string[] = [];
+    expect(await runVerifyRoot(r, undefined, () => {}, (l) => errors.push(l))).toBe(1);
+    expect(errors).toEqual([expect.stringMatching(/^✗ campanha 2: .*critérios/)]);
+  });
+
+  it("código de saída 1 quando a raiz do cadastro não bate, ou quando a campanha pedida não existe", async () => {
+    const r = await reader({ 1: await campaign(4) });
+    const errors: string[] = [];
+    const bad = { ...r, registryStats: async () => ({ enrolled: 6, root: 5n }) };
+    expect(await runVerifyRoot(bad, undefined, () => {}, (l) => errors.push(l))).toBe(1);
+    expect(errors).toEqual([expect.stringContaining("✗ cadastro:")]);
+    expect(await runVerifyRoot(r, 7, () => {}, () => {})).toBe(1);
   });
 });

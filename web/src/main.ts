@@ -52,6 +52,7 @@ import {
   type StepId,
 } from "./lib/claim.ts";
 import { parseDemoCredentials, type Credential } from "./lib/credentials.ts";
+import { controlIsStale, parseSpentPackage, pickFreeCredential, whyKind, type Pick } from "./lib/decisions.ts";
 import { columnsFor } from "./lib/flowers.ts";
 import { campaignStateKey, checkCampaign, checkRegistry, rootCache, type RegistryCheck, type RootCheck } from "./lib/panel.ts";
 import { poseidonFromWasm } from "./lib/zk.ts";
@@ -108,8 +109,8 @@ type AttackState = {
   running: boolean;
   outcome?: AttackOutcome;
   error?: string;
-  /** Sem credencial livre para a prova válida de que a fraude parte. */
-  none?: boolean;
+  /** Sem credencial livre para a prova válida de que a fraude parte (ou a única livre é a escolhida para o saque). */
+  none?: "exhausted" | "onlySelected";
   /** Quando a resposta chegou (para o carimbo bater uma vez só). */
   at?: number;
 };
@@ -149,19 +150,19 @@ const state = {
   field: { status: "loading" as "loading" | "ready" | "error", error: "", leaves: [] as bigint[], inspected: undefined as number | undefined },
   credentials: { status: "loading" as "loading" | "ready" | "error", error: "", list: [] as Credential[] },
   /** A credencial escolhida (número de 1 a 100) e se ela já sacou. */
-  selected: { number: 0, spent: undefined as boolean | undefined, checking: false },
+  selected: { number: 0, spent: undefined as boolean | undefined, checking: false, onlyFree: false },
   /** Nenhuma credencial pública que se encaixa está livre: não há mais saque de demonstração. */
   exhausted: false,
   claim: freshClaim(),
   attacks: {
-    demoSpent: undefined as { pkg: ClaimPackage; hash: string } | undefined,
+    demoSpent: undefined as { pkg: ClaimPackage; hash?: string } | undefined,
     /** O último saque feito pelo visitante nesta aba. */
     mySpent: undefined as { pkg: ClaimPackage; hash: string } | undefined,
     valid: undefined as (ProvedPackage & { number: number }) | undefined,
     validRunning: false,
     validError: "",
     /** Não há credencial livre para a prova válida de controle (as que se encaixam já sacaram). */
-    validNone: false,
+    validNone: false as false | "exhausted" | "onlySelected",
     results: {
       replay: { running: false },
       swap: { running: false },
@@ -494,7 +495,7 @@ function mismatch(cred: Credential | undefined): Mismatch | undefined {
 let typingTimer: ReturnType<typeof setTimeout> | undefined;
 
 function selectCredential(n: number, spent?: boolean): void {
-  state.selected = { number: n, spent, checking: spent === undefined };
+  state.selected = { number: n, spent, checking: spent === undefined, onlyFree: false };
   if (!state.claim.running) {
     state.claim = freshClaim();
     clearTimeout(lightTimer);
@@ -524,20 +525,20 @@ async function checkSelected(): Promise<void> {
   }
 }
 
-/** Sorteia uma credencial que se encaixa nas regras e ainda não sacou (diferente de `except`). */
-async function pickFree(except = 0): Promise<Credential | undefined> {
+/**
+ * Sorteia uma credencial que se encaixa nas regras e ainda não sacou, diferente da
+ * `selected`; se não houver outra, confere a própria `selected` antes de dar as
+ * credenciais por esgotadas (lib/decisions.ts).
+ */
+async function pickFree(selected = 0): Promise<Pick> {
   const criteria = criteriaOf(await loadDemoStats());
-  const order = state.credentials.list.filter((c) => c.number !== except && mismatchOf(c, criteria) === undefined).map((c) => c.number);
-  for (let i = order.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [order[i], order[j]] = [order[j], order[i]];
-  }
+  const candidates = state.credentials.list.filter((c) => mismatchOf(c, criteria) === undefined).map((c) => c.number);
   const p = await poseidon();
-  for (const n of order) {
-    const cred = credentialOf(n)!;
-    if (!(await isSpent(DEMO_CAMPAIGN, await nullifierOf(p, CONTRACTS.aid, DEMO_CAMPAIGN, cred.nullifierKey)))) return cred;
-  }
-  return undefined;
+  return pickFreeCredential({
+    candidates,
+    selected,
+    isFree: async (n) => !(await isSpent(DEMO_CAMPAIGN, await nullifierOf(p, CONTRACTS.aid, DEMO_CAMPAIGN, credentialOf(n)!.nullifierKey))),
+  });
 }
 
 /** O aviso de que as credenciais públicas que se encaixam já sacaram todas. */
@@ -549,11 +550,17 @@ async function randomCredential(): Promise<void> {
   announce(t("claim.credential.picking"));
   paint("claimHead");
   try {
-    const cred = await pickFree(state.selected.number);
-    if (cred) {
+    const pick = await pickFree(state.selected.number);
+    if (pick.kind === "other") {
       state.exhausted = false;
-      selectCredential(cred.number, false);
-      announce(t("claim.credential.free", { family: cred.number }));
+      selectCredential(pick.number, false);
+      announce(t("claim.credential.free", { family: pick.number }));
+    } else if (pick.kind === "onlySelected") {
+      // A selecionada é a única livre: continua escolhida e sacável.
+      state.exhausted = false;
+      selectCredential(pick.number, false);
+      state.selected.onlyFree = true;
+      announce(t("claim.credential.onlyOne", { family: pick.number }));
     } else {
       state.selected.checking = false;
       state.exhausted = true;
@@ -589,6 +596,8 @@ function claimHead(): Child {
       " ",
       h("a", { href: "#atk-outside-title" }, t("claim.credential.outsideLink")),
     );
+  else if (cred && sel.spent === false && sel.onlyFree)
+    status = h("span", { id: "cred-only-free", class: "certo" }, t("claim.credential.onlyOne", { family: cred.number }));
   else if (cred && sel.spent !== undefined)
     status = h("span", { class: sel.spent ? "aviso" : "certo" }, t(sel.spent ? "claim.credential.spent" : "claim.credential.free", { family: cred.number }));
 
@@ -906,7 +915,7 @@ async function startClaim(): Promise<void> {
 // ---------------------------------------------------------------- fraudes
 
 /** O pacote já sacado para o replay: o do visitante, se ele sacou; senão, o publicado com o site. */
-function spentForReplay(): { pkg: ClaimPackage; hash: string; mine: boolean } | undefined {
+function spentForReplay(): { pkg: ClaimPackage; hash?: string; mine: boolean } | undefined {
   const mine = state.attacks.mySpent;
   if (mine) return { ...mine, mine: true };
   const demo = state.attacks.demoSpent;
@@ -930,14 +939,16 @@ async function makeValidProof(): Promise<void> {
   announce(t("attacks.valid.making"));
   paint("attacks");
   try {
-    const cred = await pickFree(state.selected.number);
-    if (!cred) {
-      state.exhausted = true;
-      a.validNone = true;
+    const pick = await pickFree(state.selected.number);
+    if (pick.kind !== "other") {
+      // Nenhuma outra livre: ou acabaram todas, ou a única livre é a escolhida para o saque.
+      if (pick.kind === "exhausted") state.exhausted = true;
+      a.validNone = pick.kind;
       return;
     }
     a.validNone = false;
     state.exhausted = false;
+    const cred = credentialOf(pick.number)!;
     const proved = await proveFor({ credential: cred, aidId: CONTRACTS.aid, campaignId: DEMO_CAMPAIGN, poseidon: await poseidon(), loadCircuit });
     a.valid = { ...proved, number: cred.number };
   } catch (e) {
@@ -962,8 +973,8 @@ async function runAttack(id: AttackId): Promise<void> {
       await ensureValidProof();
       const valid = state.attacks.valid;
       if (!valid && state.attacks.validNone) {
-        r[id] = { running: false, none: true };
-        announce(t("attacks.valid.none", { fit: DEMO_FIT }));
+        r[id] = { running: false, none: state.attacks.validNone };
+        announce(noneText(state.attacks.validNone));
         paint("attacks", "claimHead");
         return;
       }
@@ -978,6 +989,8 @@ async function runAttack(id: AttackId): Promise<void> {
             : await crossCampaign(valid.pkg, OTHER_CAMPAIGN);
     }
     r[id] = { running: false, outcome, at: performance.now() };
+    // A credencial da prova de controle sacou enquanto isso: a próxima fraude gera outra prova.
+    if (controlIsStale(id, { control: outcome.control, attack: outcome.attack })) state.attacks.valid = undefined;
     announce(outcome.attack.accepted ? t("attacks.accepted") : stampText(outcome.attack.code, outcome.attack.name));
   } catch (e) {
     r[id] = { running: false, error: errorText(e) };
@@ -1076,6 +1089,19 @@ function outsideRow(): HTMLElement {
   );
 }
 
+/** Por que a fraude não tem de onde partir: acabaram as credenciais, ou a única livre é a do saque. */
+function noneText(kind: "exhausted" | "onlySelected"): string {
+  return kind === "exhausted" ? t("attacks.valid.none", { fit: DEMO_FIT }) : t("attacks.valid.onlySelected", { family: state.selected.number });
+}
+
+/** A explicação da recusa: a fixa da fraude, se o erro foi o esperado; senão, a do erro que veio. */
+function whyText(id: AttackId, code: number, name: string, params: Record<string, string | number>): Child {
+  const kind = whyKind(id, code);
+  const target = id === "cross" ? OTHER_CAMPAIGN : DEMO_CAMPAIGN;
+  const text = kind === "expected" ? t(`attacks.${id}.why` as Key, params) : t(`attacks.why.${kind}` as Key, { ...params, target, name, code });
+  return h("p", { class: "porque", "data-motivo": kind }, text);
+}
+
 function stampText(code: number, name: string): string {
   if (code === 7) return t("stamp.7");
   if (code === 8) return t("stamp.8");
@@ -1106,7 +1132,7 @@ function attackRow(id: AttackId, extra: Child): HTMLElement {
       extra,
       making ? h("p", { class: "nota", role: "status" }, t("attacks.valid.making")) : null,
       s.error ? h("p", { class: "erro", role: "alert" }, t("attacks.error", { message: s.error })) : null,
-      s.none ? h("p", { id: `atk-${id}-none`, class: "aviso", role: "status" }, t("attacks.valid.none", { fit: DEMO_FIT })) : null,
+      s.none ? h("p", { id: `atk-${id}-none`, class: "aviso", role: "status" }, noneText(s.none)) : null,
       o
         ? h(
             "div",
@@ -1116,7 +1142,7 @@ function attackRow(id: AttackId, extra: Child): HTMLElement {
               : null,
             id === "swap" ? h("p", {}, t("attacks.thief"), " ", short(o.target, 8, 6)) : null,
             h("p", {}, t("attacks.unchanged", { before: yesNo(o.before.spent), after: yesNo(o.after.spent), balance: money(o.after.balance, l) })),
-            o.attack.accepted ? null : h("p", { class: "porque" }, t(`attacks.${id}.why` as Key, params)),
+            o.attack.accepted ? null : whyText(id, o.attack.code, o.attack.name, params),
           )
         : null,
     ),
@@ -1141,8 +1167,8 @@ function attacksSection(): Child {
         "p",
         { class: "nota" },
         spent.mine ? t("attacks.replay.source.mine") : t("attacks.replay.source.demo", { campaign: DEMO_CAMPAIGN }),
-        " ",
-        ext(txLink(spent.hash), short(spent.hash, 8, 4)),
+        // Pacote gravado sem o hash da transação: o replay roda, só fica sem o link.
+        spent.hash ? [" ", ext(txLink(spent.hash), short(spent.hash, 8, 4))] : null,
       )
     : null;
   const validNote = () =>
@@ -1489,8 +1515,9 @@ async function loadCredentials(): Promise<void> {
       list: parseDemoCredentials(await credsRes.json(), { aid: CONTRACTS.aid, campaignId: DEMO_CAMPAIGN }),
     };
     if (spentRes.ok) {
-      const spent = (await spentRes.json()) as { package: ClaimPackage; hash: string };
-      state.attacks.demoSpent = { pkg: spent.package, hash: spent.hash };
+      // Arquivo malformado ou sem pacote: o site segue sem o replay do saque publicado.
+      const spent = parseSpentPackage(await spentRes.json().catch(() => undefined));
+      if (spent) state.attacks.demoSpent = spent;
     }
   } catch (e) {
     state.credentials = { status: "error", error: errorText(e), list: [] };

@@ -406,6 +406,12 @@ describe("textos do site", () => {
 
 describe("avisos do site", () => {
   it("o campo explica, nas duas línguas, que só as credenciais públicas deixam ver quem sacou", () => {
+    // As três frases que importam: os segredos são públicos (por isso o site vê quem sacou),
+    // a rede sozinha não liga saque a flor, e numa campanha real só a família sabe.
+    const phrases = {
+      pt: [/segredos públicos, por isso este site consegue ver quais delas já sacaram/, /A rede, sozinha, não liga um saque a uma flor/, /Numa campanha real, só a própria família sabe/],
+      en: [/public secrets, so this site can tell which of them have claimed/, /The network alone does not link a claim to a flower/, /In a real campaign, only the family itself knows/],
+    };
     for (const l of ["pt", "en"] as const) {
       setLang(l);
       const caption = t("field.caption");
@@ -413,6 +419,33 @@ describe("avisos do site", () => {
       expect(caption).not.toMatch(/não há como saber|no way to tell/);
       expect(privacy).toContain(String(DEMO_FAMILIES));
       expect(privacy).not.toMatch(/\{\w+\}/);
+      for (const re of phrases[l]) expect(privacy, `${l}: ${re}`).toMatch(re);
+    }
+    setLang("pt");
+  });
+
+  it("o painel da rede diz que o navegador consulta o RPC sobre os nullifiers públicos antes do saque", () => {
+    const phrases = {
+      pt: [/o que vai na transação do saque/, /consulta o RPC sobre os nullifiers das credenciais públicas/, /a família consultaria só o seu/],
+      en: [/What goes into the claim transaction/, /asks the RPC about the nullifiers of the public credentials/, /the family would ask only about its own/],
+    };
+    for (const l of ["pt", "en"] as const) {
+      setLang(l);
+      const text = t("network.text");
+      expect(text).not.toMatch(/Tudo o que sai do seu navegador|Everything that leaves your browser/);
+      for (const re of phrases[l]) expect(text, `${l}: ${re}`).toMatch(re);
+    }
+    setLang("pt");
+  });
+
+  it("os arquivos do circuito dizem de onde vem cada um: claim do repositório, hash2 compilado no build", () => {
+    for (const l of ["pt", "en"] as const) {
+      setLang(l);
+      const text = t("audit.files.text");
+      expect(text).toContain(".artifacts/zk/claim/");
+      expect(text).toContain("circuits/hash2");
+      expect(text).toContain("npm run circuit:hash2");
+      expect(text).not.toMatch(/^(Os mesmos do repositório|The same as in the repository)/);
     }
     setLang("pt");
   });
@@ -424,6 +457,8 @@ describe("avisos do site", () => {
       expect(none).toContain(String(DEMO_FIT));
       expect(none).toContain(String(DEMO_CAMPAIGN));
       expect(t("attacks.valid.none", { fit: DEMO_FIT })).toContain(String(DEMO_FIT));
+      expect(t("claim.credential.onlyOne", { family: 17 })).toContain("17");
+      expect(t("attacks.valid.onlySelected", { family: 17 })).toContain("17");
       expect(t("link.newTab")).toMatch(/^\(.+\)$/);
     }
     setLang("pt");
@@ -434,11 +469,21 @@ describe("avisos do site", () => {
     expect(text).toContain("GNU GENERAL PUBLIC LICENSE");
     expect(text).toContain("Apache License");
     expect(text).toContain("https://github.com/otavioturatti/mandacaru");
-    for (const name of ["snarkjs", "ffjavascript", "@stellar/stellar-sdk", "circom_runtime", "@caatinga/zk", "buffer"]) {
+    // Os da lista do Vite e, à mão, os que vêm embutidos no build de navegador do snarkjs ou
+    // importados pelo ffjavascript (a lista do Vite não os enxerga).
+    const embedded = ["fastfile", "@iden3/binfileutils", "r1csfile", "@iden3/bigarray", "wasmcurves", "wasmbuilder", "blake2b-wasm", "js-sha3", "nanoassert", "b4a"];
+    for (const name of ["snarkjs", "ffjavascript", "@stellar/stellar-sdk", "circom_runtime", "@caatinga/zk", "buffer", ...embedded]) {
       const { version } = JSON.parse(readFileSync(join("node_modules", name, "package.json"), "utf8")) as { version: string };
       expect(text, `${name} ${version}`).toContain(`## ${name} - ${version}`);
     }
     // O cabeçalho é nosso; os textos das licenças, copiados sem alteração, vêm depois do traço.
     expect(text.split("-----")[0]).not.toMatch(/[\u2013\u2014]/);
+    // O bloco escrito \u00e0 m\u00e3o, dos pacotes que a lista do Vite n\u00e3o enxerga: sem travess\u00e3o, e os
+    // da iden3 marcados como GPL-3.0.
+    const ours = text.slice(text.indexOf("# Pacotes que a lista do Vite"), text.indexOf("## fastfile"));
+    expect(ours.length).toBeGreaterThan(100);
+    expect(ours).not.toMatch(/[\u2013\u2014]/);
+    for (const name of embedded.slice(0, 6)) expect(text).toContain(`## ${name} - `);
+    for (const name of embedded.slice(0, 6)) expect(text.split(`## ${name} - `)[1].split("\n")[0]).toMatch(/\(GPL-3\.0\)$/);
   });
 });

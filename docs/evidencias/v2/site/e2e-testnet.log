@@ -1,0 +1,37 @@
+$ npm run site:e2e -- --save-package
+# 2026-12-10T12:30:51Z, Node v22.23.5, os módulos de web/src/lib/ que o site usa
+[  0.0 s] aid CCRAI5HHNRTMWBTL4WZIXAO7LAWXITYBCIBFAPUNJVNCEC47SIANDT6J, campanha 4, 100 credenciais de demonstração
+[  0.8 s] antes: 0 de 100 saques, 0,00 BRLt pagos, saldo 1.000,00 BRLt
+[  0.8 s] saque com a credencial de demonstração nº 1
+[  0.9 s]   wallet   GD3QSHLQJFBH5JIQKSZ3BJN52RASR3IZQWSKSC2EGJZDRBLQD5S5G6YC
+[  1.2 s]   tree     folha 1 de 100, raiz confere com a do contrato
+[  1.2 s]   circuit  4522564 bytes
+[  3.4 s]   prove    prova gerada em 2.1 s
+[ 11.7 s]   relayer  GBDXQ5U5WJIBRBHSIN3JQA3SAMFFJNCFJLII44JYDELBCPW7N5VXZ6BO
+[ 14.1 s]   submit   https://stellar.expert/explorer/testnet/tx/0be342052ac1e98809c2239a68a1aa821a397219a52ca78e1a4f8f046916c115
+[ 14.2 s]   balance  10,00 BRLt
+[ 14.2 s]   o que saiu do "navegador": campanha 4, destinatário GD3QSHLQJFBH5JIQKSZ3BJN52RASR3IZQWSKSC2EGJZDRBLQD5S5G6YC,
+[ 14.2 s]   nullifier 553abef4b14ae5c818bd540f6595f65658ce95a5dfcda2f941ada9720f55a59c, prova de 384 bytes
+[ 14.2 s]   enviado pela conta descartável GBDXQ5U5WJIBRBHSIN3JQA3SAMFFJNCFJLII44JYDELBCPW7N5VXZ6BO
+[ 14.4 s] ✓ a carteira nova recebeu 10,00 BRLt (o valor por família)
+[ 14.6 s] ✓ o nullifier ficou gasto
+[ 14.6 s] ✓ a campanha passou de 0 para 1 saques
+[ 14.6 s] ✓ total pago 10,00 BRLt
+[ 14.6 s] ✓ saldo da campanha 990,00 BRLt
+[ 14.6 s] fraude (a): repetir o saque que acabou de acontecer
+[ 15.1 s] ✓ saque repetido: AlreadyClaimed (#7)
+[ 15.1 s] ✓ saque repetido: nada mudou (nullifier gasto true, saldo de quem receberia 10,00 BRLt)
+[ 15.2 s] prova válida de outra credencial (nº 2), sem enviar, para as fraudes (b) e (c)
+[ 16.6 s]   prova gerada em 1.0 s, para GDOUY6MXZINHHSL2VO2S6OYCZLO5CI64LFKT5WOB6I33LA3AODLKBPJL
+[ 16.6 s] fraude (b): relayer troca o destinatário
+[ 17.3 s] ✓ destinatário trocado: controle, o pacote original seria aceito
+[ 17.3 s] ✓ destinatário trocado: InvalidProof (#8)
+[ 17.3 s] ✓ destinatário trocado: nada mudou (nullifier gasto false, saldo de quem receberia 0,00 BRLt)
+[ 17.3 s] fraude (c): prova adulterada (C vira A)
+[ 18.0 s] ✓ prova adulterada: controle, o pacote original seria aceito
+[ 18.0 s] ✓ prova adulterada: InvalidProof (#8)
+[ 18.0 s] ✓ prova adulterada: nada mudou (nullifier gasto false, saldo de quem receberia 0,00 BRLt)
+[ 18.1 s] ✓ a credencial nº 2 continua podendo sacar
+[ 18.1 s] pacote do saque gravado em web/public/demo/saque-ja-feito.json
+[ 18.1 s] ✓ ponta a ponta: saque real e três fraudes recusadas
+# saída: 0

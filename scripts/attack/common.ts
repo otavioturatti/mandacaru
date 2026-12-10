@@ -2,9 +2,12 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { Operation, rpc, TransactionBuilder, xdr, type contract } from "@stellar/stellar-sdk";
 import { claimArgs, readClaimPackage } from "../lib/claim-package.ts";
+import type { ClaimArgs } from "../lib/shared/claim.ts";
 import { brl, clientFor, ContractCallError, contractId, identity, keypairOf, NETWORK, read } from "../lib/stellar.ts";
 
-export type ClaimArgs = ReturnType<typeof claimArgs>;
+export type { ClaimArgs };
+// A prova forjada (C vira A) vive em shared/claim.ts, que o site (web/) também usa.
+export { forged } from "../lib/shared/claim.ts";
 
 /** Lê o estado que importa antes e depois de um ataque: nullifier gasto e saldo do destinatário. */
 export async function snapshot(args: ClaimArgs): Promise<string> {
@@ -40,24 +43,6 @@ export async function expectRejected(label: string, args: ClaimArgs, expected: s
   }
   console.log(`✓ ${label}: recusado pelo contrato com ${expected}`);
   console.log(`depois: ${await snapshot(watch)}`);
-}
-
-/**
- * Prova forjada: mesmos pontos de uma prova real, com C trocado por A. Os três
- * continuam pontos válidos da curva (nada de erro de codificação), mas a equação
- * de verificação do Groth16 não fecha, então o verifier devolve false.
- */
-export function forged(args: ClaimArgs): ClaimArgs {
-  const copy = claimArgsCopy(args);
-  copy.proof.c = Buffer.from(copy.proof.a);
-  return copy;
-}
-
-function claimArgsCopy(args: ClaimArgs): ClaimArgs {
-  return {
-    ...args,
-    proof: { a: Buffer.from(args.proof.a), b: Buffer.from(args.proof.b), c: Buffer.from(args.proof.c) },
-  };
 }
 
 /** Primeiro pacote em .secrets/claims cujo nullifier já foi gasto (um saque que já aconteceu). */

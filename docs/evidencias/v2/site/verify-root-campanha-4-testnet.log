@@ -1,0 +1,10 @@
+$ npm run verify-root -- --campaign 4
+# 2026-12-10T12:16:42Z
+Contrato aid CCRAI5HHNRTMWBTL4WZIXAO7LAWXITYBCIBFAPUNJVNCEC47SIANDT6J, campanha 4
+Compromissos publicados: 100, distintos: 100 (a campanha registra 100)
+Raiz on-chain:    2b75afdccd8bc6c1aa217d4b901de9f9a39e7624f821176eec4be0b5da99f61e
+Raiz recalculada: 2b75afdccd8bc6c1aa217d4b901de9f9a39e7624f821176eec4be0b5da99f61e
+Saques: 0 de 100, 0,00 BRLt pagos, saldo da campanha 1.000,00 BRLt
+Saque até 2027-02-08T12:15:50.000Z, aberta
+✓ A raiz é a dos compromissos publicados, sem repetidos, e saques e total pago batem com os cadastros
+# saída: 0

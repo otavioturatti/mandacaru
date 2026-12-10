@@ -2,10 +2,11 @@
 // abre a campanha (o contrato calcula a raiz) e doa o que falta para pagar todas.
 // Pode rodar de novo: retoma de onde parou.
 //
-//   npm run orgao:setup -- [--campaign 1] [--families 64] [--days 60] [--minutes N] [--batch 32]
+//   npm run orgao:setup -- [--campaign 1] [--families 64] [--days 60] [--minutes N] [--batch 32] [--amount 500]
 //
 // --days: prazo de saque a partir de agora. --minutes: prazo curto, em minutos
-// (para ensaiar a devolução da sobra com `npm run orgao:reclaim`).
+// (para ensaiar a devolução da sobra com `npm run orgao:reclaim`). --amount: valor
+// por família, em BRLt inteiros (padrão 500; a campanha do site usa 10).
 import { Keypair } from "@stellar/stellar-sdk";
 import { DEMO_AMOUNT, type CampaignStats } from "../lib/aid-types.ts";
 import { intFlag, positiveIntFlag } from "../lib/args.ts";
@@ -36,6 +37,7 @@ const COUNT = positiveIntFlag("families", 64);
 const DAYS = intFlag("days", 60);
 const MINUTES = intFlag("minutes", 0);
 const BATCH = positiveIntFlag("batch", 32);
+const AMOUNT = BigInt(positiveIntFlag("amount", Number(DEMO_AMOUNT / 10_000_000n))) * 10_000_000n;
 
 const orgao = keypairOf(identity("orgao"));
 const aidId = contractId("aid");
@@ -104,7 +106,7 @@ if (!(await stats())) {
   const claimUntil = (await ledgerTime()) + BigInt(MINUTES > 0 ? MINUTES * 60 : DAYS * 86_400);
   const expected = (await buildTree(commitments)).root;
   const { hash } = await openCampaignChecked(
-    { campaign_id: CAMPAIGN, amount: DEMO_AMOUNT, claim_until: claimUntil },
+    { campaign_id: CAMPAIGN, amount: AMOUNT, claim_until: claimUntil },
     expected,
     (args) => read<bigint>(aid, "open_campaign", args),
     (args) => invoke<bigint>(aid, "open_campaign", args),

@@ -114,6 +114,53 @@ Depois da segunda revisão técnica, o `orgao:setup` passou a simular o `open_ca
 | open_campaign, enviado depois de a simulação dar a raiz da árvore das famílias (`16fee7cc9bd4c648...`) | [`6857e756...`](https://stellar.expert/explorer/testnet/tx/6857e756ed068aeb1d407f2b430ff4529d0f8679487b36ee63b6d363c128e40d) |
 | órgão emite 600 BRLt de teste e doa 2.000 BRLt | [`018956e2...`](https://stellar.expert/explorer/testnet/tx/018956e2a99d9913f7cafbf77c9a913d34c337ad8d8279ee9739415a1ae77c37), [`cc6f9328...`](https://stellar.expert/explorer/testnet/tx/cc6f932825020f1493d5b5619d0272788005f7fecb8983ff9948ae766ead8e15) |
 
+### Campanha 4: a do site de demonstração (10/12)
+
+O site ([`web/`](../web/), publicado em <https://otavioturatti.github.io/mandacaru/>) usa uma campanha própria, aberta em 10/12 com `npm run orgao:setup -- --campaign 4 --families 100 --days 60 --batch 32 --amount 10`: 100 famílias sintéticas, 10 BRLt cada, saque até 8/2/2027 12:15 UTC, 1.000 BRLt doados pelo órgão (a campanha inteira coberta). Como na campanha 3, o `open_campaign` só foi enviado depois de a simulação dar a raiz da árvore das famílias. Saída em [`evidencias/v2/site/setup-campanha-4-testnet.log`](evidencias/v2/site/setup-campanha-4-testnet.log).
+
+| Passo | Transação |
+|---|---|
+| enroll 1 a 32 | [`a44be5d2...`](https://stellar.expert/explorer/testnet/tx/a44be5d234f05f5dc6070183bc744aa9162fbdf48b050fd79d5e4b415e1c7a61) |
+| enroll 33 a 64 | [`8e46f96f...`](https://stellar.expert/explorer/testnet/tx/8e46f96f8d4795775bf499934547e0675c9fbb9f92dc3228e2814a7060b90e19) |
+| enroll 65 a 96 | [`d7ae6f2b...`](https://stellar.expert/explorer/testnet/tx/d7ae6f2ba7ab2cbfb5268da583863cef73ea6b8243212edd2dcbd06a6ded96b2) |
+| enroll 97 a 100 | [`13b70228...`](https://stellar.expert/explorer/testnet/tx/13b702289f106330423b18d58c721750251417923eaf81b25af295c5ee5e4292) |
+| open_campaign (10 BRLt, prazo; a raiz `2b75afdccd8bc6c1...f61e` é calculada pelo contrato) | [`f1556b39...`](https://stellar.expert/explorer/testnet/tx/f1556b39720179a03148b15f772356a6a271ca3322889992e91204ae09397d23) |
+| órgão emite 1.000 BRLt de teste para si | [`8779c668...`](https://stellar.expert/explorer/testnet/tx/8779c668ff63b947a5fa09bc0055911684e5b7d4b1af23d0e9148d6195a16e7c) |
+| fund: órgão doa 1.000 BRLt para a campanha 4 | [`41ed660b...`](https://stellar.expert/explorer/testnet/tx/41ed660bcb042e55152fc91dca397f6f1d71ada7c507b8937db61abfcd1b1185) |
+| `npm run orgao:extend -- --ledgers 1036800 --campaigns 4` | [`33149a3a...`](https://stellar.expert/explorer/testnet/tx/33149a3ad096e8717e06d9d735b27062f78cc9eb5c4261a7c96eaaea3cecedda): nada mudou, porque a campanha e a lista recém-criadas já valiam 120 dias, mais que o prazo de saque (taxa cobrada 0,0001149 XLM; [`evidencias/v2/site/ttl-campanha-4-testnet.log`](evidencias/v2/site/ttl-campanha-4-testnet.log)) |
+
+`npm run verify-root -- --campaign 4` refez a raiz a partir dos 100 compromissos publicados, antes de qualquer saque: `2b75afdccd8bc6c1aa217d4b901de9f9a39e7624f821176eec4be0b5da99f61e` ([`evidencias/v2/site/verify-root-campanha-4-testnet.log`](evidencias/v2/site/verify-root-campanha-4-testnet.log)). O painel do site faz a mesma conta no navegador de quem o abre.
+
+**As credenciais desta campanha são públicas, de propósito, e só as dela.** `npm run site:credentials` grava os segredos das 100 famílias em [`web/public/demo/credenciais-campanha-4.json`](../web/public/demo/credenciais-campanha-4.json), marcados como credenciais de demonstração, depois de conferir que a lista publicada no contrato é a das famílias geradas, na mesma ordem, e que a raiz gravada é a da árvore dela ([`evidencias/v2/site/credenciais-testnet.log`](evidencias/v2/site/credenciais-testnet.log)). O script recusa qualquer outra campanha; os segredos das campanhas 1 a 3 continuam só em `.secrets/`. Com as credenciais públicas, qualquer pessoa saca os 10 BRLt de teste de uma família ainda livre (é para isso que servem) e calcula o nullifier de cada credencial, então os saques da campanha 4 não são anônimos para ninguém: a demonstração mostra o fluxo e as recusas, não a privacidade.
+
+#### Saques válidos pelo código do site
+
+Os dois saques usam os módulos de `web/src/lib/`: a prova é gerada fora de qualquer máquina do projeto (no Node do teste e no navegador), a carteira que recebe é criada na hora, e quem assina e paga a taxa é uma conta descartável criada pelo friendbot no mesmo momento e jogada fora depois (nenhuma chave do projeto).
+
+| | `npm run site:e2e` (Node, VM) | site no Google Chrome |
+|---|---|---|
+| Transação | [`0be34205...`](https://stellar.expert/explorer/testnet/tx/0be342052ac1e98809c2239a68a1aa821a397219a52ca78e1a4f8f046916c115) | [`b6451769...`](https://stellar.expert/explorer/testnet/tx/b6451769b13b18c6083a5d326208a2b582bbbb54d5ed84ea932b744f3b6a6717) |
+| Credencial de demonstração | nº 1 | nº 5 |
+| Enviada pela conta descartável | `GBDXQ5U5WJIBRBHSIN3JQA3SAMFFJNCFJLII44JYDELBCPW7N5VXZ6BO` | `GCSBS5MGPCSNES6K6MRRJJ7PD5EASG7LSX7F57RIQGO3M2N6Q2ZCNWEH` |
+| Destinatário (carteira criada na hora) | `GD3QSHLQJFBH5JIQKSZ3BJN52RASR3IZQWSKSC2EGJZDRBLQD5S5G6YC` | `GCQ7PR2KT7HGQIDH56NAFQSIANXJW6YBSAIPL7JPCJDYCMPCF36G2GPL` |
+| Prova Groth16 gerada em | 2,1 s | 1,1 s |
+| Valor | 10 BRLt | 10 BRLt |
+| Saída | [`evidencias/v2/site/e2e-testnet.log`](evidencias/v2/site/e2e-testnet.log) | [`evidencias/v2/site/navegador-testnet.log`](evidencias/v2/site/navegador-testnet.log) |
+
+Depois dos dois, a campanha 4 ficou com 2 de 100 saques, 20 BRLt pagos e 980 BRLt de saldo, conferidos por leituras independentes no fim do log do navegador. O pacote do saque do e2e (sem segredo nenhum: campanha, destinatário, nullifier e prova) está em [`web/public/demo/saque-ja-feito.json`](../web/public/demo/saque-ja-feito.json), e o site o usa na fraude (a) quando o visitante ainda não sacou.
+
+#### Fraudes, só simuladas
+
+Nos dois casos, as três fraudes da seção 3 do site foram recusadas pelo contrato na simulação, com o estado conferido antes e depois:
+
+| Fraude | Resultado |
+|---|---|
+| (a) repetir um saque já feito | `AlreadyClaimed` (#7) |
+| (b) trocar o destinatário de uma prova válida e ainda não usada | `InvalidProof` (#8), com controle: o pacote original seria aceito |
+| (c) adulterar a prova (o ponto C vira o ponto A) | `InvalidProof` (#8), com o mesmo controle |
+
+As versões enviadas de verdade, que viram transações FAILED no ledger, estão na seção [Transações FAILED no ledger](#transações-failed-no-ledger), acima; o site aponta para elas.
+
 ## Versão 1 (histórico, 5/12)
 
 O grafo abaixo continua na testnet. O `check:wasm` atual confere os contratos da v2; a conferência da v1 está em [`evidencias/check-wasm-testnet.log`](evidencias/check-wasm-testnet.log), de 5/12, e o código está na tag `v1-testnet`. Na v1, o órgão informava a raiz em `open_campaign`, havia um saldo único (pool) para todas as campanhas, sem prazo, e o verifier tinha `admin` e `upgrade`, com o órgão como admin.

@@ -1,0 +1,5 @@
+$ npm run site:credentials
+# 2026-12-10T12:30:45Z
+✓ 100 credenciais de demonstração da campanha 4 em web/public/demo/credenciais-campanha-4.json
+  a lista publicada no contrato é a mesma, na mesma ordem, e a raiz gravada é a da árvore dela
+# saída: 0

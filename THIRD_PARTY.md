@@ -52,6 +52,20 @@ circuito, os includes que estão na pasta do próprio circuito (issue #332 do Ca
 - Arquivo: `circuits/claim/bits.circom`
 - O template `Num2Bits` segue o padrão do `Num2Bits` do [circomlib](https://github.com/iden3/circomlib) (iden3, GPL-3.0): um sinal por bit, a restrição `b * (b - 1) === 0` e a soma ponderada igual à entrada. É a forma canônica dessa restrição, e o nosso arquivo tem a mesma construção, linha por linha, com o mesmo nome de template e os mesmos nomes de sinais (`in`, `out`); só os comentários e os nomes das variáveis locais são próprios. Registramos aqui a origem do padrão.
 
+## Bibliotecas empacotadas no site (`web/`)
+
+O `npm run site:build` junta no pacote publicado no GitHub Pages, sem alterar, código das bibliotecas abaixo e das dependências delas (versões travadas no `package-lock.json`; os textos das licenças estão em `node_modules/<pacote>/` depois do `npm ci`). As dependências têm licenças MIT, Apache-2.0, BSD ou ISC, salvo as GPL-3.0 da última linha.
+
+| Pacote | Licença | Para quê |
+|---|---|---|
+| `@stellar/stellar-sdk` | Apache-2.0 | RPC, cliente do contrato, chaves e assinatura |
+| `buffer` | MIT | `Buffer` no navegador, para os argumentos do `claim` |
+| `circom_runtime` | Apache-2.0 | roda o witness do circuito `hash2` (o Poseidon do navegador) |
+| `@caatinga/zk` (`/browser`) | MIT | `serializeProof`, os bytes da prova no formato do verifier |
+| `snarkjs` e as bibliotecas da iden3 que ele usa (`ffjavascript`, `wasmcurves`, `wasmbuilder`, `fastfile`, `@iden3/binfileutils`, `r1csfile`, `@iden3/bigarray`) | GPL-3.0 | a prova Groth16 no navegador (carregada só na primeira prova) |
+
+Como o pacote do site inclui código GPL-3.0, o pacote publicado, como um todo, segue os termos da GPL-3.0; o código-fonte correspondente é este repositório, e o MIT do nosso código é compatível com ela. Os scripts de linha de comando usam o `snarkjs` como dependência e não redistribuem nada dele.
+
 ## Textos das licenças MIT
 
 ### ymcrcat/soroban-privacy-pools

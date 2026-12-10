@@ -1,0 +1,72 @@
+name: Site (GitHub Pages)
+
+# Publica o site de demonstração (web/) em https://otavioturatti.github.io/mandacaru/.
+# Roda a cada push na main que mexa no site ou no que ele usa (o código compartilhado
+# com os scripts, os tipos, o circuito e as dependências), e manualmente.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "scripts/lib/**"
+      - "scripts/types/**"
+      - "circuits/**"
+      - ".artifacts/zk/claim/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build do site
+    runs-on: ubuntu-24.04
+    env:
+      CIRCOM: ${{ github.workspace }}/.tools/circom
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+          cache: npm
+
+      # O Poseidon do navegador é o witness de circuits/hash2, o mesmo dos scripts.
+      - name: circom 2.1.9 (mesmo binário e SHA-256 que o Caatinga fixa)
+        run: |
+          mkdir -p .tools
+          curl -fsSL -o .tools/circom https://github.com/iden3/circom/releases/download/v2.1.9/circom-linux-amd64
+          echo "e5575829252d763b7818049df9de2ef9304df834697de77fa63ce7babc23c967  .tools/circom" | sha256sum -c -
+          chmod +x .tools/circom
+
+      - run: npm ci
+      - run: npm run circuit:hash2
+
+      # Os arquivos do circuito (main.wasm e circuit_final.zkey) vêm de .artifacts/zk/claim/,
+      # versionados, e o build grava o sha256 de cada um para o navegador conferir.
+      - run: npm run site:build
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: web/dist
+
+  deploy:
+    name: Publicação no GitHub Pages
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

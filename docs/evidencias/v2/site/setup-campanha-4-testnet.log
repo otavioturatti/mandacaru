@@ -1,0 +1,19 @@
+$ npm run orgao:setup -- --campaign 4 --families 100 --days 60 --batch 32 --amount 10
+# 2026-12-10T12:15:29Z, branch site, worktree do commit b90ff5c com a flag --amount
+Órgão GDRZLSS7PIF2GYWJOFETXZIG2BFCBATNDP3SNHV3OBFOT63U2FQS6HOG
+Contrato aid CCRAI5HHNRTMWBTL4WZIXAO7LAWXITYBCIBFAPUNJVNCEC47SIANDT6J
+Campanha 4
+
+✓ scope_of e recipient_hash_of on-chain batem com os scripts
+✓ 100 famílias geradas (segredos em .secrets/families-campaign-4.json)
+✓ enroll: 32 famílias cadastradas  https://stellar.expert/explorer/testnet/tx/a44be5d234f05f5dc6070183bc744aa9162fbdf48b050fd79d5e4b415e1c7a61
+✓ enroll: 64 famílias cadastradas  https://stellar.expert/explorer/testnet/tx/8e46f96f8d4795775bf499934547e0675c9fbb9f92dc3228e2814a7060b90e19
+✓ enroll: 96 famílias cadastradas  https://stellar.expert/explorer/testnet/tx/d7ae6f2ba7ab2cbfb5268da583863cef73ea6b8243212edd2dcbd06a6ded96b2
+✓ enroll: 100 famílias cadastradas  https://stellar.expert/explorer/testnet/tx/13b702289f106330423b18d58c721750251417923eaf81b25af295c5ee5e4292
+✓ campanha aberta; raiz calculada pelo contrato 2b75afdccd8bc6c1..., igual à da árvore das famílias
+  https://stellar.expert/explorer/testnet/tx/f1556b39720179a03148b15f772356a6a271ca3322889992e91204ae09397d23
+✓ órgão emitiu 1.000,00 BRLt de teste para si  https://stellar.expert/explorer/testnet/tx/8779c668ff63b947a5fa09bc0055911684e5b7d4b1af23d0e9148d6195a16e7c
+✓ órgão doou 1.000,00 BRLt para a campanha 4  https://stellar.expert/explorer/testnet/tx/41ed660bcb042e55152fc91dca397f6f1d71ada7c507b8937db61abfcd1b1185
+
+Campanha 4: 100 famílias, 10,00 BRLt cada, 0 saques, 0,00 BRLt pagos, saldo 1.000,00 BRLt, aberta, saque até 2027-02-08T12:15:50.000Z
+# saída: 0

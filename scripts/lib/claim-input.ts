@@ -1,29 +1,10 @@
 import { chmodSync, writeFileSync } from "node:fs";
 import type { Family } from "./family.ts";
+import { claimInput } from "./shared/claim.ts";
 import type { MerklePath } from "./tree.ts";
 
-/** Entradas do circuito claim, em decimal, com os mesmos nomes dos sinais. */
-export type ClaimInput = {
-  nullifierKey: string;
-  secret: string;
-  pathSiblings: string[];
-  leafIndex: string;
-  root: string;
-  scope: string;
-  recipientHash: string;
-};
-
-export function claimInput(f: Family, path: MerklePath, root: bigint, scope: bigint, recipientHash: bigint): ClaimInput {
-  return {
-    nullifierKey: f.nullifierKey.toString(),
-    secret: f.secret.toString(),
-    pathSiblings: path.siblings.map(String),
-    leafIndex: path.index.toString(),
-    root: root.toString(),
-    scope: scope.toString(),
-    recipientHash: recipientHash.toString(),
-  };
-}
+// O input em si (claimInput) vive em shared/claim.ts, que o site (web/) também usa.
+export { claimInput, type ClaimInput } from "./shared/claim.ts";
 
 /** Grava o input da prova. Contém segredos: use uma pasta de withSecretDir, e só o dono lê o arquivo. */
 export function writeClaimInput(

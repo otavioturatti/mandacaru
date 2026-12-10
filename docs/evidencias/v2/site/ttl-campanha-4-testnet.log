@@ -1,0 +1,38 @@
+$ npm run orgao:extend -- --ledgers 1036800 --campaigns 4
+# 2026-12-10T12:16:27Z: renova por cerca de 60 dias (o prazo de saque da campanha 4) a campanha e a lista; o que já vive mais que isso não muda
+Ledger atual 6176267. Renovando 15 entradas até o ledger 7213067 (cerca de 60 dias).
+
+  antes  instância token              vive até 9234563 (177.0 dias)
+  antes  código token                 vive até 9234885 (177.0 dias)
+  antes  instância verifier           vive até 9234563 (177.0 dias)
+  antes  código verifier              vive até 9234885 (177.0 dias)
+  antes  instância aid                vive até 9234563 (177.0 dias)
+  antes  código aid                   vive até 9234885 (177.0 dias)
+  antes  aid Campaign(1)              vive até 9234563 (177.0 dias)
+  antes  aid Page(1, 0)               vive até 9234563 (177.0 dias)
+  antes  aid Campaign(2)              vive até 8198171 (117.0 dias)
+  antes  aid Page(2, 0)               vive até 8198170 (117.0 dias)
+  antes  aid Campaign(3)              vive até 8199424 (117.1 dias)
+  antes  aid Page(3, 0)               vive até 8199423 (117.1 dias)
+  antes  aid Campaign(4)              vive até 8249861 (120.0 dias)
+  antes  aid Page(4, 0)               vive até 8249857 (120.0 dias)
+  antes  token Balance(aid)           vive até 9234563 (177.0 dias)
+
+✓ TTL renovado  https://stellar.expert/explorer/testnet/tx/33149a3ad096e8717e06d9d735b27062f78cc9eb5c4261a7c96eaaea3cecedda  taxa cobrada 0.0001149 XLM (máxima oferecida 0.0105853 XLM)
+
+  ✓ depois instância token              vive até 9234563 (177.0 dias)
+  ✓ depois código token                 vive até 9234885 (177.0 dias)
+  ✓ depois instância verifier           vive até 9234563 (177.0 dias)
+  ✓ depois código verifier              vive até 9234885 (177.0 dias)
+  ✓ depois instância aid                vive até 9234563 (177.0 dias)
+  ✓ depois código aid                   vive até 9234885 (177.0 dias)
+  ✓ depois aid Campaign(1)              vive até 9234563 (177.0 dias)
+  ✓ depois aid Page(1, 0)               vive até 9234563 (177.0 dias)
+  ✓ depois aid Campaign(2)              vive até 8198171 (117.0 dias)
+  ✓ depois aid Page(2, 0)               vive até 8198170 (117.0 dias)
+  ✓ depois aid Campaign(3)              vive até 8199424 (117.1 dias)
+  ✓ depois aid Page(3, 0)               vive até 8199423 (117.1 dias)
+  ✓ depois aid Campaign(4)              vive até 8249861 (120.0 dias)
+  ✓ depois aid Page(4, 0)               vive até 8249857 (120.0 dias)
+  ✓ depois token Balance(aid)           vive até 9234563 (177.0 dias)
+# saída: 0

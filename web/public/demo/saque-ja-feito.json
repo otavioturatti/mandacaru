@@ -1,0 +1,15 @@
+{
+  "aviso": "Pacote de um saque já feito na campanha de demonstração: o que foi na transação, sem segredo nenhum.",
+  "notice": "Package of a claim already made in the demo campaign: what went in the transaction, no secret at all.",
+  "hash": "0be342052ac1e98809c2239a68a1aa821a397219a52ca78e1a4f8f046916c115",
+  "package": {
+    "campaign_id": 4,
+    "recipient": "GD3QSHLQJFBH5JIQKSZ3BJN52RASR3IZQWSKSC2EGJZDRBLQD5S5G6YC",
+    "nullifier_hash": "38550387188038752999208266458897785447655218405553817749319600346735752619420",
+    "proof": {
+      "a": "152554c9d56bc1e4100d729da677e9e4be2113f53ec4fb6d40df2b13db81b3325eee8253c33e63a307bc38f6e90a9790096c261be6c388f6fe62127a029e8d5a24316e4a0f266237a198d4f6375b434d722e8d9b3408cdc6561257b20302cb5e",
+      "b": "02bee86c33daa01bb047d252e3f21de58a9f085a5dee05e657742b7bc74d996cd7e48ed2d7bda5976cc567ca9e0cf5dd16ff94b920d6e9b70c1da097f1c92d1bf5aa90ca9e1d4c16740c1ec8ca7bc493443bafb3e16ddcbb75d9ef11ae98cdc51328c5c45168919a9d0dbd1a928fe345b9e0d6372c43a81bcbdc634f59910bf1d88472115935b08d31de783a5a00391014df4cd4f5b8b551ade7f2f0da7d28df3cc82b24a0a1ff09a86ac1fcac64d3237e0379dd8e2d8a418e587c82e45bc789",
+      "c": "0cff677cbfb8cee11f8773e382b06e007126d31a43e4f8bf48ffcb4d6afee52e5f4dcafd5166c6d7856f32459215a14c00779b15f2a1f94bae085c20686f2364ca4a14e95e684195eda9e65f7db5247bc4c7d13c4455eb0c23c3011f79008b19"
+    }
+  }
+}

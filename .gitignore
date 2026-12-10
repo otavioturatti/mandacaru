@@ -20,3 +20,6 @@ target-tests/
 
 # Gerados pelo soroban-sdk a cada cargo test; mudam com o modo de build do WASM
 contracts/*/test_snapshots/
+
+# Build do site (npm run site:build)
+web/dist/

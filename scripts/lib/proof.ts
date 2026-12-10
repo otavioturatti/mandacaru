@@ -1,5 +1,8 @@
 import { readFileSync } from "node:fs";
 import { proveCircuit, serializeProof, type SnarkjsProof } from "@caatinga/zk";
+import { proofBytesFrom, type ProofBytes } from "./shared/claim.ts";
+
+export type { ProofBytes };
 
 /** Caminhos do circuito claim, os mesmos que o `ctg zk prove claim` usa. */
 export const CLAIM = {
@@ -8,9 +11,6 @@ export const CLAIM = {
   artifactsDir: ".artifacts/zk/claim",
 } as const;
 
-/** Prova no formato do contrato: G1 com 96 bytes (x||y), G2 com 192 bytes. */
-export type ProofBytes = { a: Buffer; b: Buffer; c: Buffer };
-
 /** Gera a prova do circuito claim a partir do input em `inputPath`, pela biblioteca do Caatinga. */
 export async function proveClaim(inputPath: string): Promise<{ proof: SnarkjsProof; publicSignals: string[] }> {
   await proveCircuit({ ...CLAIM, inputPath, debug: false });
@@ -18,12 +18,10 @@ export async function proveClaim(inputPath: string): Promise<{ proof: SnarkjsPro
   return { proof: read("proof.json"), publicSignals: read("public.json") };
 }
 
-/** Converte a prova do snarkjs nos bytes que o host Soroban espera (via serializeProof do Caatinga). */
+/**
+ * Converte a prova do snarkjs nos bytes que o host Soroban espera (via serializeProof do
+ * Caatinga). A junção dos bytes vive em shared/claim.ts, que o site (web/) também usa.
+ */
 export function proofBytes(proof: SnarkjsProof): ProofBytes {
-  const s = serializeProof(proof);
-  return {
-    a: Buffer.concat([s.a.x, s.a.y]),
-    b: Buffer.concat([s.b.x[0], s.b.x[1], s.b.y[0], s.b.y[1]]),
-    c: Buffer.concat([s.c.x, s.c.y]),
-  };
+  return proofBytesFrom(serializeProof(proof));
 }

@@ -1,0 +1,98 @@
+# Saque e fraudes pelo site, num navegador de verdade (10/12/2026, por volta de 12:33 UTC)
+#
+# Site: `npm run site:build` e `npx vite preview web --port 4173` na VM, aberto no Google
+# Chrome (Windows 11) por um túnel SSH em http://localhost:4173/mandacaru/. Nenhuma chave
+# do projeto: a prova, a carteira nova e a conta descartável do relayer foram geradas no
+# navegador. O texto abaixo foi copiado da página (innerText de cada seção); os endereços
+# completos foram conferidos depois no envelope da transação (Horizon) e nas leituras do fim.
+
+## 1. Painel público (campanha 4, antes do saque pelo navegador)
+
+Campanha 4  demonstração do site
+Famílias cadastradas 100
+Saques 1
+Total pago 10,00 BRLt
+Saldo da campanha 990,00 BRLt
+Valor por família 10,00 BRLt
+Prazo de saque 8 de fev. de 2027, 12:15 UTC
+Situação aberta
+Raiz gravada no contrato 2b75afdccd8bc6c1…da99f61e
+Raiz recalculada no seu navegador 2b75afdccd8bc6c1…da99f61e
+✓ Raiz conferida no seu navegador: 100 compromissos, 384 ms
+✓ Sem compromisso repetido; saques e total pago batem com os cadastros
+
+## 2. Sacar como uma família de teste (botão "Gerar a prova e sacar")
+
+Família nº 5, compromisso 520729f105ef6f5b…: ainda não sacou nesta campanha
+✓ Criar uma carteira nova para receber
+  GCQ7PR2KT7HGQIDH56NAFQSIANXJW6YBSAIPL7JPCJDYCMPCF36G2GPL
+✓ Baixar a lista publicada e montar o caminho na árvore
+  folha 5 de 100; a raiz confere com a do contrato
+✓ Baixar o circuito (main.wasm e chave de prova)
+  4,5 MB, conferidos pelo sha256
+✓ Gerar a prova Groth16 no seu navegador
+  prova gerada em 1,1 s
+✓ Criar uma conta descartável que faz o papel do relayer (friendbot)
+  GCSBS5MGPCSNES6K6MRRJJ7PD5EASG7LSX7F57RIQGO3M2N6Q2ZCNWEH
+✓ Simular e enviar o saque (claim)
+  b6451769b1…6a6717
+✓ Conferir o saldo da carteira nova
+  10,00 BRLt
+
+✓ Pronto: a carteira nova recebeu 10,00 BRLt sem assinar nada. A transação mostra o relayer, a carteira, o nullifier e a prova; não mostra qual das 100 famílias sacou.
+
+O que sai do seu navegador
+  Campanha 4
+  Destinatário (a carteira nova) GCQ7PR2KT7…6G2GPL
+  Nullifier desta campanha 347e1477908b…57eafd
+  Prova (pontos a, b e c) a 04dbefaf1e4d… b 135727845a56… c 196052e4778e…
+  Quem assina e paga a taxa: a conta descartável do relayer
+O que nunca sai
+  Os dois segredos da credencial (nullifierKey e secret)
+  Qual família é, e a posição dela na lista
+  O caminho na árvore usado na prova
+  A chave secreta da carteira nova (fica só nesta aba)
+
+Transação: b6451769b13b18c6083a5d326208a2b582bbbb54d5ed84ea932b744f3b6a6717
+  https://stellar.expert/explorer/testnet/tx/b6451769b13b18c6083a5d326208a2b582bbbb54d5ed84ea932b744f3b6a6717
+  envelope (docs/evidencias/horizon/b6451769...json): source GCSBS5MG...NWEH, contrato
+  CCRAI5HH...DT6J, função claim, campanha 4, destinatário GCQ7PR2K...2GPL,
+  nullifier 347e1477908b770684ac01b60611b7fe2e9987845961ec0095dc55f51157eafd
+
+## 3. Tentar fraudar (só simulação)
+
+(a) Sacar de novo com a mesma credencial
+Usa o seu saque da seção 2. b6451769…6717
+✓ Recusado pelo contrato: AlreadyClaimed (#7)
+Nada mudou: nullifier gasto antes sim, depois sim; saldo de quem receberia 10,00 BRLt.
+
+Para (b) e (c), uma prova válida que ainda não foi usada
+✓ Prova válida pronta (família nº 92, 0,7 s). Ela não foi enviada.
+
+(b) Trocar o destinatário de uma prova válida
+Controle: o pacote original, sem fraude, seria aceito.
+Carteira do ladrão: GCUEROSIJ4…YYWGXZ
+✓ Recusado pelo contrato: InvalidProof (#8)
+Nada mudou: nullifier gasto antes não, depois não; saldo de quem receberia 0,00 BRLt.
+
+(c) Adulterar a prova
+Controle: o pacote original, sem fraude, seria aceito.
+✓ Recusado pelo contrato: InvalidProof (#8)
+Nada mudou: nullifier gasto antes não, depois não; saldo de quem receberia 0,00 BRLt.
+
+## 4. Também conferido no navegador
+
+- Seletor PT/EN: em inglês, lang="en", título "Mandacaru: emergency aid with zero-knowledge proofs".
+- Largura de celular (360 px, num iframe da própria página): scrollWidth = clientWidth = 341, nenhum elemento passa da borda.
+- Console: nenhum erro nem exceção.
+- Depois do saque, o campo da credencial passou a conferir o número enquanto se digita (antes,
+  só ao sair do campo, e o primeiro clique em "Gerar a prova e sacar" se perdia). Com o site
+  reconstruído, digitando no campo: 37 → "Família nº 37 …: ainda não sacou nesta campanha",
+  botão habilitado; 5 → "Família nº 5 …: já sacou nesta campanha: escolha outra", botão
+  desabilitado; o foco e o número digitado continuam no campo; console sem erros.
+
+## 5. Leituras independentes, depois (VM, scripts/lib/stellar.ts)
+
+token.balance(GCQ7PR2KT7HGQIDH56NAFQSIANXJW6YBSAIPL7JPCJDYCMPCF36G2GPL) = 10,00 BRLt
+aid.is_spent(4, 347e1477...57eafd) = true
+aid.stats(4): 2 de 100 saques, 20,00 BRLt pagos, saldo 980,00 BRLt

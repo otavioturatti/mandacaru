@@ -30,10 +30,15 @@
     "attack:replay": "tsx scripts/attack/replay.ts",
     "attack:alias": "tsx scripts/attack/alias.ts",
     "attack:failed-tx": "tsx scripts/attack/failed-tx.ts",
-    "typecheck": "tsc -p .",
+    "typecheck": "tsc -p . && tsc -p web",
     "attack:cli": "bash scripts/attack/ctg-cli.sh",
     "check:wasm": "tsx scripts/check-deployed-wasm.ts",
-    "demo": "tsx scripts/demo.ts"
+    "demo": "tsx scripts/demo.ts",
+    "site:dev": "vite web",
+    "site:build": "vite build web",
+    "site:preview": "vite preview web",
+    "site:credentials": "tsx scripts/site/export-credentials.ts",
+    "site:e2e": "tsx scripts/site/e2e-testnet.ts"
   },
   "devDependencies": {
     "@caatinga/cli": "3.14.1",
@@ -41,9 +46,12 @@
     "@caatinga/zk": "3.14.1",
     "@stellar/stellar-sdk": "16.0.1",
     "@types/node": "26.6.11",
+    "buffer": "6.0.3",
+    "circom_runtime": "0.1.28",
     "snarkjs": "0.7.5",
     "tsx": "4.23.15",
     "typescript": "7.0.2",
+    "vite": "8.4.2",
     "vitest": "5.1.2"
   }
 }

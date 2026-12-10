@@ -1,4 +1,6 @@
 # Estado da cerimônia, lido por ferramentas/runner.sh (chave=valor, nunca executado).
 FASE=2
-VEZ=local
-ENTRADA=fase2/claim_0001.zkey
+VEZ=github
+ENTRADA=fase2/claim_0002.zkey
+SAIDA=fase2/claim_0003.zkey
+NOME=Mandacaru claim v3 fase 2, 3 de 3: runner do GitHub Actions

@@ -103,3 +103,16 @@ Registro de cada passo, na ordem em que aconteceu. Horários em UTC. Os registro
 - Contribution Hash: `f632f861 7511964a ebb66080 1a69e4f3 0f95bdef 62e1cf4b 268e6acd 6098794e 0924f515 69a4fd85 a96357d9 8438064e 53303e16 e0560a62 31e65f91 4556f05a`.
 - Conferência: `zkey verify` da entrada e da saída contra o r1cs e o ptau final, `ZKey Ok!`.
 - Registro: `registros/claim_0001.zkey.log`.
+- Commits: `1853cd9` (setup) e `ce64303` (contribuição). Run do Actions que conferiu `claim_0001.zkey`: https://github.com/otavioturatti/mandacaru/actions/runs/48644640102 (sucesso).
+
+### Passo 2.2: contribuição 2 de 3, computador local dos autores
+
+- Onde: computador local dos autores, Windows 11 (MINGW64, Git Bash), node v22.17.0. `claim_0001.zkey`, `main.r1cs` e `pot14_final.ptau` foram trazidos da VM por `scp` (sha256 conferidos na chegada) e o resultado foi levado de volta por `scp`.
+- Quando: 2026-12-10T20:51:12Z a 20:52:34Z.
+- Nome gravado no arquivo: `Mandacaru claim v3 fase 2, 2 de 3: computador local dos autores`.
+- Entropia: 64 bytes de `/dev/urandom` do Git Bash (gerador criptográfico do Windows), pelo pipe ao snarkjs, não impressos nem gravados.
+- Entrada: `fase2/claim_0001.zkey`, sha256 `8e3a932c309979dd1a46a9581799c4ba50e4b3f120a83a24b89398226cfaeae6`.
+- Saída: `fase2/claim_0002.zkey`, sha256 `d7fb7d6dff489a694aa95fc7fa517f36406b6d0e210a8e50781568b61ca0ee26`.
+- Contribution Hash: `a9fa86ef adb12c1a 396d4764 510d8947 caa0ad80 2d9873ff b001171b d9204dc4 bcb38b2e 2abd1ce1 6f0448c2 d116e2c6 3a20d10e d69c7f8b 4314cf86 addd531e`.
+- Conferência: `zkey verify` da entrada e da saída, `ZKey Ok!`.
+- Registro: `registros/claim_0002.zkey.log`.

@@ -1,0 +1,27 @@
+$ npm run familia:prove -- --family 24 --campaign 2
+✓ Prova gerada em 2.6 s
+  destinatário: GAQS2DBQ2JCQL4UMBABEUIX2Y4FY4RT3EXUAQU4EY7HFOPH2CE7JQPAP
+  nullifier desta campanha: 5e64e26671098cfd...
+  pacote para o relayer: .secrets/claims/campanha-2-5e64e2667109.json
+
+$ npm run attack:cli -- .secrets/claims/campanha-2-1c2b870feb18.json .secrets/claims/campanha-2-5e64e2667109.json
+
+▶ Replay: o mesmo saque enviado de novo
+  ✓ ctg read --expect (antes): campanha com 2 saques, nullifier gasto=true, GCD26D3I... com "3000000000"
+  ✓ ctg invoke recusado pelo contrato: Error(Contract, #7) AlreadyClaimed (exit 1)
+  ✓ ctg read --expect (depois): campanha com 2 saques, nullifier gasto=true, GCD26D3I... com "3000000000"
+
+▶ Nullifier + R: o mesmo número módulo R (issue #339 do Caatinga)
+  ✓ ctg read --expect (antes): campanha com 2 saques, nullifier gasto=true, GCD26D3I... com "3000000000"
+  ✓ ctg invoke recusado pelo contrato: Error(Contract, #5) NonCanonicalNullifier (exit 1)
+  ✓ ctg read --expect (depois): campanha com 2 saques, nullifier gasto=true, GCD26D3I... com "3000000000"
+
+controle: ctg read aid.claim com o destinatário original seria aceito
+
+▶ Relayer desonesto: prova intacta, destinatário trocado pelo endereço do relayer
+  ✓ ctg read --expect (antes): campanha com 2 saques, nullifier gasto=false, GB6XUE5F... com "0"
+  ✓ ctg invoke recusado pelo contrato: Error(Contract, #8) InvalidProof (exit 1)
+  ✓ ctg read --expect (depois): campanha com 2 saques, nullifier gasto=false, GB6XUE5F... com "0"
+
+✓ Todos os ataques foram recusados e o estado não mudou.
+EXIT 0

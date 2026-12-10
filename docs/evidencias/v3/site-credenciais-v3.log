@@ -1,0 +1,5 @@
+$ npm run site:credentials:v3 -- --spent .secrets/claims/campanha-4-06c76b30fabd.json --hash 1386a5af1f5932b3ab5fced202da59e11c1da99a4998dc249ab3595520bbc841
+✓ 100 credenciais (70 elegíveis) da campanha 4 em web/public/demo/v3/credenciais-campanha-4.json
+  conferidos contra o contrato: cadastro na mesma ordem, raiz da abertura, critérios, e nenhuma família do site nas campanhas 1 a 3
+✓ pacote de um saque já feito em web/public/demo/v3/saque-ja-feito.json
+EXIT 0

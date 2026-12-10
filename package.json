@@ -32,6 +32,7 @@
     "attack:failed-tx": "tsx scripts/attack/failed-tx.ts",
     "attack:not-eligible": "tsx scripts/attack/not-eligible.ts",
     "attack:cross-campaign": "tsx scripts/attack/cross-campaign.ts",
+    "attack:late-family": "tsx scripts/attack/late-family.ts",
     "typecheck": "tsc -p . && tsc -p web",
     "attack:cli": "bash scripts/attack/ctg-cli.sh",
     "check:wasm": "tsx scripts/check-deployed-wasm.ts",

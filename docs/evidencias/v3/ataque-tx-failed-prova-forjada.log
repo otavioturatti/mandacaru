@@ -1,0 +1,8 @@
+$ npm run attack:failed-tx -- --campaign 1
+antes:  nullifier gasto: false, saldo de GBQVANDL...: 0,00 BRLt
+status no ledger: FAILED  https://stellar.expert/explorer/testnet/tx/c12643e37d6babcd9789c0d13d9004b9cf9869e381902c5de0b43c97973c8345
+resultado da operação: invokeHostFunctionTrapped
+erros nos eventos de diagnóstico: contrato #8
+depois: nullifier gasto: false, saldo de GBQVANDL...: 0,00 BRLt
+✓ transação FAILED no ledger com InvalidProof (#8), nada pago, e a família continua podendo sacar
+EXIT 0

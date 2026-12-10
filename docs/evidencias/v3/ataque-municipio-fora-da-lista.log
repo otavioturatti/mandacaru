@@ -1,0 +1,12 @@
+$ npm run attack:not-eligible -- --reason municipio --campaign 1
+Campanha 1: Canoas/RS, Eldorado do Sul/RS, São Leopoldo/RS, Porto Alegre/RS; renda até R$ 800,00
+Família 13 do cadastro (folha 12 da árvore da campanha): Novo Hamburgo/RS, renda R$ 400,00 por pessoa
+
+✓ com os atributos verdadeiros (Novo Hamburgo/RS, R$ 400,00): o witness falhou, nenhuma prova gerada
+    Assert Failed no circuito: AssertInList, criteria.circom:20: prod[n - 1] === 0;
+    Assert Failed no circuito: AidClaim, main.circom:82: inList.list[i] <== municipios[i];
+✓ mentindo o município (Canoas/RS): o witness falhou, nenhuma prova gerada
+    Assert Failed no circuito: AidClaim, main.circom:62: root === merkle.root;
+
+✓ Sem prova, não há saque: nada foi enviado à rede, e a campanha não mudou
+EXIT 0

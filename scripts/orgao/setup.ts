@@ -4,10 +4,11 @@
 //   3. cadastra o lote 2 (essas famílias não entram nas campanhas 1 e 2);
 //   4. abre a campanha 3 (Reconstrução RS), que já vê os dois lotes;
 //   com --site, ainda 5. cadastra as 100 famílias do site e 6. abre a campanha 4.
-// Em cada campanha, o órgão doa o que falta para pagar o teto de saques. Pode rodar de
-// novo: retoma de onde parou e confere o que já está na rede.
+// Em cada campanha, o órgão doa o que falta para pagar o teto de saques (com --no-fund,
+// não doa: um doador pode doar antes, e a próxima rodada completa). Pode rodar de novo:
+// retoma de onde parou e confere o que já está na rede.
 //
-//   npm run orgao:setup -- [--site] [--days 60] [--batch 32]
+//   npm run orgao:setup -- [--site] [--no-fund] [--days 60] [--batch 32]
 //
 // Campanhas e lotes: scripts/lib/demo-v3.ts. Segredos: .secrets/registry-v3.json.
 import { Keypair } from "@stellar/stellar-sdk";
@@ -23,6 +24,7 @@ import { brl, clientFor, ContractCallError, contractId, identity, invoke, keypai
 import { buildTree } from "../lib/tree.ts";
 
 const SITE = process.argv.includes("--site");
+const NO_FUND = process.argv.includes("--no-fund");
 const DAYS = intFlag("days", 0);
 const BATCH = positiveIntFlag("batch", 32);
 
@@ -148,7 +150,8 @@ async function openCampaign(c: CampaignDef): Promise<void> {
   );
 
   const missing = missingFunds(s, await ledgerTime());
-  if (missing > 0n) {
+  if (missing > 0n && NO_FUND) console.log(`  faltam ${brl(missing)} para o teto; --no-fund: o órgão não doa agora`);
+  if (missing > 0n && !NO_FUND) {
     const have = await read<bigint>(token, "balance", { id: orgao.publicKey() });
     if (have < missing) {
       const { hash } = await invoke(token, "mint", { to: orgao.publicKey(), amount: missing - have });

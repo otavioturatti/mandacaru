@@ -19,3 +19,18 @@ Registro de cada passo, na ordem em que aconteceu. Horários em UTC. Os registro
 - Comando: `snarkjs powersoftau new bls12-381 14 fase1/pot14_0000.ptau` (determinístico, sem entropia; o runner confere recriando o arquivo).
 - Saída: `fase1/pot14_0000.ptau`, sha256 `07c098825f787f7c45e503034ba2cc5bc22a3a870a17a9690dcac08288800135`.
 - Registro: `registros/pot14_0000.ptau.log`.
+- Commit: `a529dbe` (abre a cerimônia: workflow, ferramentas, `fase2/main.r1cs` e este arquivo).
+- Run do Actions que conferiu o arquivo recriando-o: https://github.com/otavioturatti/mandacaru/actions/runs/48640086428 (sucesso).
+
+### Passo 1.1: contribuição 1 de 3, VM dos autores
+
+- Onde: VM dos autores no Google Cloud (região southamerica-east1), Linux x86_64, node v22.23.5.
+- Quando: 2026-12-10T20:27:50Z a 20:28:50Z.
+- Nome gravado no arquivo: `Mandacaru claim v3, fase 1, contribuidor 1 de 3: VM dos autores no Google Cloud`.
+- Entropia: 64 bytes de `/dev/urandom`, passados pelo pipe ao snarkjs (`ferramentas/comum.sh`), não impressos nem gravados.
+- Entrada: `fase1/pot14_0000.ptau`, sha256 `07c098825f787f7c45e503034ba2cc5bc22a3a870a17a9690dcac08288800135`.
+- Saída: `fase1/pot14_0001.ptau`, sha256 `b09ed4a194e62f504b2b2250a9f5fb857e82983af8f4b4fbb5c6074822335919`.
+- Contribution Response Hash: `93c6bc25 265603e8 c02b0751 61b2b4b9 34413bad 41d4f64e fca973d5 a1dd8c56 a870a786 8896f0e0 f162a72e cd16214f e14831ba 79441eec f1037203 ab77d7d1`.
+- Next Challenge Hash: `3b2fe1ac 32118801 a81e686e 06d93dbc 27855fca ba352b65 374977f9 8db57ab7 1129e2a6 cc6ba798 107f8291 d807b664 935db568 1971e671 c7395c8d 2fcd156d`.
+- Conferência: `powersoftau verify` da entrada (recriada) e da saída, `Powers of Tau Ok!`.
+- Registro: `registros/pot14_0001.ptau.log`.

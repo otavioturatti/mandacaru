@@ -96,13 +96,13 @@ O detalhe de cada item está em [`docs/DEMO_E_SITE.md`](docs/DEMO_E_SITE.md#demo
 
 <https://otavioturatti.github.io/mandacaru/>, em português e inglês, roda a v3 sobre a campanha 4, só com a RPC pública da testnet e o friendbot (nenhuma chave do projeto, nenhum servidor nosso). O visitante escolhe uma das 100 famílias de demonstração, confere no próprio navegador o município e a renda dela contra as regras, gera a prova e saca 10 BRLt para uma carteira nova, por um relayer descartável. Quatro fraudes vão ao contrato em simulação e são recusadas; na quinta, uma família fora da regra nem gera a prova. O campo de flores é o cadastro lido do contrato, e "Confira você mesmo" recalcula as raízes e os hashes dos critérios.
 
-**As 100 credenciais de demonstração são públicas, de propósito** ([`web/public/demo/v3/`](web/public/demo/v3/)), e por isso este aid da testnet é só de demonstração: qualquer pessoa vê quais delas já sacaram e, como o cadastro só cresce, elas valem em qualquer campanha deste aid aberta depois cujas regras cumpram. Das 100, 70 se encaixam na campanha 4, e cada uma saca uma vez; quando acabarem, o site avisa. As famílias dos lotes 1 e 2 têm os segredos fora do repositório.
+**As 100 credenciais de demonstração são públicas, de propósito** ([`web/public/demo/v3/`](web/public/demo/v3/)), e por isso este aid da testnet é só de demonstração: qualquer pessoa vê quais delas já sacaram e, como o cadastro só cresce, elas valem em qualquer campanha deste aid aberta depois cujas regras cumpram. Das 100, 70 se encaixam na campanha 4, e cada uma saca uma vez; quando acabarem, o site passa ao modo de reserva, só em simulação. As famílias dos lotes 1 e 2 têm os segredos fora do repositório.
 
 Passo a passo, comandos e o que cada tela mostra: [`docs/DEMO_E_SITE.md`](docs/DEMO_E_SITE.md#site-de-demonstração).
 
 ### Hashes dos arquivos do site
 
-O navegador confere o sha256 de cada arquivo do circuito antes de usar (`web/vite.config.ts`). Os dois primeiros são versionados; o `hash2.wasm` sai de `npm run circuit:hash2` (circom 2.1.9).
+O navegador compara cada arquivo com o sha256 gravado no build (`web/vite.config.ts`): pega download corrompido, não servidor comprometido; a âncora é o build reproduzível. Os dois primeiros são versionados; o `hash2.wasm` sai de `npm run circuit:hash2` (circom 2.1.9).
 
 | Arquivo no site | Origem | sha256 |
 |---|---|---|

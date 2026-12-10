@@ -81,8 +81,8 @@ describe("sistema de restrições do claim v3 (main.r1cs)", () => {
     expect(unsatisfied(r1cs, forged).length).toBeGreaterThan(0);
   });
 
-  // Condição necessária, não prova de unicidade (o Picus não rodou): mudar só um
-  // sinal público no witness honesto, mantendo todo o resto, quebra alguma restrição.
+  // Condição necessária, não prova de unicidade (essa é a do Picus, em tests/circuit/picus/):
+  // mudar só um sinal público no witness honesto, mantendo todo o resto, quebra alguma restrição.
   it.each(PUBLIC_SIGNAL_ORDER_V3.map((n) => `main.${n}`))("mudar só %s no witness honesto viola alguma restrição", (name) => {
     const wire = sym.get(name);
     expect(wire).toBeGreaterThan(0);

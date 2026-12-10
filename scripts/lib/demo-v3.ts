@@ -238,11 +238,12 @@ export function familyAttributes(n: number): FamilyAttributes & { lote: LoteName
  * forjada do demo.ts), que nunca sacam. Uma fraude enviada à rede (transação FAILED)
  * publica o nullifier da família naquela campanha e uma carteira; se a família sacasse
  * depois com outra carteira, as duas ficariam ligadas a ela. Foi o que aconteceu na testnet
- * em 10/12 com a família 2 (FAILED 52458d35 e saque 05ace88b; docs/THREAT_MODEL.md, seção
- * 0). A 3 (Canoas, R$ 800) se encaixa nas campanhas 1 e 3, e o nullifier dela na campanha 1
- * já está nas duas FAILED da prova forjada (c12643e3 e 75128ddb); a 15 (Crateús, R$ 150) se
- * encaixa na 2. O familia:prove recusa estas famílias, e a escolha de famílias livres as
- * pula. Cada uma ocupa uma vaga do teto que nunca é usada (a sobra volta ao órgão no prazo).
+ * em 10/12 com a família 2, na primeira implantação da v3 (FAILED 52458d35 e saque 05ace88b;
+ * docs/THREAT_MODEL.md, seção 0). A 3 (Canoas, R$ 800) se encaixa nas campanhas 1 e 3, e o
+ * nullifier dela na campanha 1 está nas três FAILED da implantação atual (bda1d3a6, 54382728
+ * e 40edad5e) e nas duas da prova forjada da primeira (c12643e3 e 75128ddb); a 15 (Crateús,
+ * R$ 150) se encaixa na 2. O familia:prove recusa estas famílias, e a escolha de famílias
+ * livres as pula. Cada uma ocupa uma vaga do teto que nunca é usada (a sobra volta ao órgão no prazo).
  */
 export const ATTACK_FAMILIES: readonly number[] = [3, 15];
 

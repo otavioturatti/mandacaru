@@ -16,9 +16,9 @@ npm run verify-root   # recalcula da rede as raízes e os hashes dos critérios 
 
 **Na rede** (v3, testnet):
 
-- Saque válido, pago a uma carteira criada na hora: [`a554e678...`](https://stellar.expert/explorer/testnet/tx/a554e678032d9c00e9a23351ad8132f604ddf2305efcec947f4379ddac3c5cab)
-- Prova válida da campanha 1 levada à campanha 3, recusada numa transação FAILED (`InvalidProof`, #8): [`52458d35...`](https://stellar.expert/explorer/testnet/tx/52458d357f2f69f116531b350fb2ffb1fcc5dcd8ef093b2a146f17b60996ebd3)
-- Prova forjada bem formada, recusada numa FAILED: [`c12643e3...`](https://stellar.expert/explorer/testnet/tx/c12643e37d6babcd9789c0d13d9004b9cf9869e381902c5de0b43c97973c8345)
+- Saque válido, pago a uma carteira criada na hora: [`4806a852...`](https://stellar.expert/explorer/testnet/tx/4806a852ce2effec6ab9ee3aa169b62cb0b2dd97cf70a538ff754b075d556e50)
+- Prova válida da campanha 1 levada à campanha 3, recusada numa transação FAILED (`InvalidProof`, #8): [`bda1d3a6...`](https://stellar.expert/explorer/testnet/tx/bda1d3a65d4fbbeb1e5565fc5b322974bb8f2bbc45af66e0e9e86b77ceb73168)
+- Prova forjada bem formada, recusada numa FAILED: [`54382728...`](https://stellar.expert/explorer/testnet/tx/543827287ab797af41750a56debb0bfda1dc89acb9b50feb61c12d9514da67f4)
 
 Todas as transações estão em [`docs/DEMO_TXS.md`](docs/DEMO_TXS.md); cada requisito da trilha e onde conferi-lo, em [`docs/REQUISITOS.md`](docs/REQUISITOS.md).
 
@@ -33,7 +33,7 @@ Todas as transações estão em [`docs/DEMO_TXS.md`](docs/DEMO_TXS.md); cada req
 Mandacaru pays emergency aid on Stellar without linking each payment to a family. The agency keeps one registry, and each leaf hides a family's secrets, its municipality (IBGE code) and its income per person. Each campaign opens with criteria (up to 8 municipalities and a maximum income), and an eligible family claims once per campaign, to a fresh wallet, with a Groth16 proof (Circom, BLS12-381, 6,772 constraints, 5 public signals) that reveals neither the family, nor its municipality, nor its income. A relayer submits the claim but cannot redirect it.
 
 - **Check it with no key:** `npm ci && npm test`, then `npm run check:wasm` (the WASM you compile is byte for byte what testnet runs, and the deployed `aid` calls exactly that verifier and token; no contract has `upgrade`) and `npm run verify-root`.
-- **On-chain (v3):** valid claim [`a554e678...`](https://stellar.expert/explorer/testnet/tx/a554e678032d9c00e9a23351ad8132f604ddf2305efcec947f4379ddac3c5cab); FAILED [`52458d35...`](https://stellar.expert/explorer/testnet/tx/52458d357f2f69f116531b350fb2ffb1fcc5dcd8ef093b2a146f17b60996ebd3), a valid proof for campaign 1 sent to campaign 3; FAILED [`c12643e3...`](https://stellar.expert/explorer/testnet/tx/c12643e37d6babcd9789c0d13d9004b9cf9869e381902c5de0b43c97973c8345), a forged proof. Contracts: [token](https://stellar.expert/explorer/testnet/contract/CBGFYIYQ7LU7WPURJYLIZ7MGSA46DZEB4VDJNXFQPCF4B5IHAS7RW4GP), [verifier](https://stellar.expert/explorer/testnet/contract/CARTMNTQQZ4LL2C26QIENVUHXEP3A53MOFATM3GNWXGQNIRSW2RQRA5A), [aid](https://stellar.expert/explorer/testnet/contract/CANNMRP6YNTNG4T5DDKJHMRAILRH2V7ZGGOOUTZCDCLADHTLY6EAY7UP).
+- **On-chain (v3):** valid claim [`4806a852...`](https://stellar.expert/explorer/testnet/tx/4806a852ce2effec6ab9ee3aa169b62cb0b2dd97cf70a538ff754b075d556e50); FAILED [`bda1d3a6...`](https://stellar.expert/explorer/testnet/tx/bda1d3a65d4fbbeb1e5565fc5b322974bb8f2bbc45af66e0e9e86b77ceb73168), a valid proof for campaign 1 sent to campaign 3; FAILED [`54382728...`](https://stellar.expert/explorer/testnet/tx/543827287ab797af41750a56debb0bfda1dc89acb9b50feb61c12d9514da67f4), a forged proof. Contracts: [token](https://stellar.expert/explorer/testnet/contract/CB7QYBIMURDI2P7L3CNFB75IJY3BCIMSJYTCZWTTQSN74K4CJMXRFS5J), [verifier](https://stellar.expert/explorer/testnet/contract/CDAALTLOWTGTFE6QAESTETBCKYLKZAEROEX2JYLKXCZD4F75PX25PIQR), [aid](https://stellar.expert/explorer/testnet/contract/CBVD3HSJCQAIZCZS2HT4MQPR42E42HVIWGCPMV2PEDIEDA7KPYIVQBJB).
 - **Website:** https://otavioturatti.github.io/mandacaru/ (Portuguese and English). **Video** (2:55, narrated in Portuguese, recorded on version 2): https://youtu.be/VRml7zuX2MY
 - **Keys from an MPC ceremony:** two phases, three contributions each (one by an ephemeral GitHub Actions runner), plus a Stellar mainnet ledger hash as beacon ([log](docs/evidencias/v3/cerimonia-mpc.log)); `ctg zk verify-ceremony` checks them.
 - **Built with Caatinga:** `ctg zk init --minimal`, `ctg zk import-ceremony`, `ctg zk build claim --embed-vk`, `ctg deploy`, `ctg smoke` with a real proof, `ctg invoke`, and `ctg regression` and `ctg ci run` in CI. Our fix from the [friction log](docs/FRICTION_LOG.md), [PR #383](https://github.com/Dione-b/caatinga/pull/383), was merged into Caatinga on Dec 10, 2026.
@@ -85,13 +85,13 @@ O circuito `claim` tem 6.772 restrições, árvore de profundidade 16 (até 65.5
 
 ## Demo na testnet
 
-Grafo da v3 implantado em 10/12 com `ctg deploy`: token `CBGFYIYQ...W4GP`, verifier `CARTMNTQ...RA5A`, aid `CANNMRP6...Y7UP` (links na [seção em inglês](#for-judges-english)).
+Grafo da v3 implantado em 10/12 com `ctg deploy`, num clone limpo do repositório que seguiu este README do passo 1 ao 4 ([log](docs/evidencias/v3/clone-limpo.log)): token `CB7QYBIM...FS5J`, verifier `CDAALTLO...PIQR` (VK da cerimônia MPC), aid `CBVD3HSJ...QBJB` (links na [seção em inglês](#for-judges-english)).
 
 - **Cadastro:** 142 famílias sintéticas em três lotes (32, 10 e as 100 do site), com códigos IBGE reais. Os oito municípios da campanha 2 estão na lista oficial do Semiárido ([`semiarido-ibge-2022.log`](docs/evidencias/v3/semiarido-ibge-2022.log)).
 - **Quatro campanhas sobre o mesmo cadastro:** 1, Enchente RS (4 municípios, renda até R$ 800); 2, Seca no sertão (8 municípios do Ceará, da Paraíba e de Pernambuco, até R$ 600); 3, Reconstrução RS, aberta depois do lote 2 (8 municípios, até R$ 1.000); 4, a do site (6 municípios, até R$ 500).
-- **Sete saques**, cada um para uma carteira criada na hora: a família 1 sacou nas campanhas 1 e 3, com nullifiers que não se ligam; a família 37, cadastrada depois da abertura das campanhas 1 e 2, sacou só na 3; um saque foi enviado só com `ctg invoke` ([`f427f3b4...`](https://stellar.expert/explorer/testnet/tx/f427f3b4ba27a00a03cf67d4f967bcc66ed6c8f3679c0dbb8855c56096043d26)).
+- **Sete saques pelos scripts e um pelo código do site**, cada um para uma carteira criada na hora: a família 1 sacou nas campanhas 1 e 3, com nullifiers que não se ligam; a família 37, cadastrada depois da abertura das campanhas 1 e 2, sacou só na 3; um saque foi enviado só com `ctg invoke` ([`b3675b98...`](https://stellar.expert/explorer/testnet/tx/b3675b984d58c891aa6737574980cd46779fa673d980abf23a561e2b3a209950)).
 - **Recusas:** as duas FAILED do [Comece aqui](#comece-aqui); na simulação, replay, `nullifier + R`, destinatário trocado, prova adulterada e família cadastrada depois da abertura, pelos scripts (as três primeiras também pela CLI do Caatinga). Família fora da lista ou acima da renda não gera nem o witness.
-- Contratos, cadastro e campanhas renovados até cerca de junho de 2027 (`npm run orgao:extend`). Os grafos da v2 (7/12) e da v1 (5/12, tag `v1-testnet`) continuam na testnet.
+- Contratos, cadastro e campanhas renovados até cerca de junho de 2027 (`npm run orgao:extend`). Continuam na testnet, como histórico, a primeira implantação da v3 (10/12, com a chave de desenvolvimento, descartada), a v2 (7/12) e a v1 (5/12, tag `v1-testnet`).
 
 O detalhe de cada item está em [`docs/DEMO_E_SITE.md`](docs/DEMO_E_SITE.md#demo-na-testnet), os links de cada transação em [`docs/DEMO_TXS.md`](docs/DEMO_TXS.md) e as saídas em [`docs/evidencias/v3/`](docs/evidencias/v3/).
 
@@ -168,7 +168,7 @@ npx ctg deploy --network testnet --source orgao --force --no-sync-env   # grafo 
 npx ctg smoke --network testnet --source relayer
 ```
 
-Os scripts usam as identidades `orgao`, `relayer` e `doador`; para usar outras, defina `MANDACARU_ORGAO`, `MANDACARU_RELAYER` e `MANDACARU_DOADOR` (o grafo da v3 linkado acima usou `orgao3`, `relayer3` e `doador3`).
+Os scripts usam as identidades `orgao`, `relayer` e `doador`; para usar outras, defina `MANDACARU_ORGAO`, `MANDACARU_RELAYER` e `MANDACARU_DOADOR` (o grafo da v3 linkado acima usou essas mesmas, criadas assim num HOME vazio: [`docs/evidencias/v3/clone-limpo.log`](docs/evidencias/v3/clone-limpo.log)).
 
 ### 4. Cadastro, campanhas, saques e ataques
 
@@ -193,7 +193,7 @@ O projeto nasceu de `ctg zk init --minimal` (commit `7736cd7`), e cada etapa pas
 
 - **Do circuito à prova:** `ctg zk build claim --embed-vk` compila o circuito e embute no verifier a VK da cerimônia MPC importada pelo `ctg zk import-ceremony`; `ctg estimate verify claim` previu o custo da verificação; a família prova com `proveCircuit` e `serializeProof` do `@caatinga/zk` (`scripts/lib/proof.ts`).
 - **Deploy e conferência:** `ctg build` e `ctg deploy` do grafo (`dependsOn`, `deployArgs`, `postDeployRead`); `ctg smoke`, em que o verifier implantado aceita uma prova real e a recusa com o destinatário trocado; `ctg zk invoke`, `ctg inspect`, `ctg status` e `ctg doctor`.
-- **Saque e ataques pela CLI:** `ctg invoke aid.claim` entre `ctg read --expect` ([`f427f3b4...`](https://stellar.expert/explorer/testnet/tx/f427f3b4ba27a00a03cf67d4f967bcc66ed6c8f3679c0dbb8855c56096043d26)).
+- **Saque e ataques pela CLI:** `ctg invoke aid.claim` entre `ctg read --expect` ([`b3675b98...`](https://stellar.expert/explorer/testnet/tx/b3675b984d58c891aa6737574980cd46779fa673d980abf23a561e2b3a209950)).
 - **CI:** `ctg regression` e `ctg ci run` a cada push na `main` e em cada pull request, com uma identidade descartável do friendbot.
 
 O `@stellar/stellar-sdk` entra nos scripts em Node, que simulam e enviam no mesmo processo (o mesmo saque também sai só com `ctg invoke`); na renovação de TTL, porque não há `ctg extend` (issue #359); e na conferência do código implantado, que o `ctg inspect` não faz na rede (`npm run check:wasm`). Tabela completa: [`docs/USO_DO_CAATINGA.md`](docs/USO_DO_CAATINGA.md); tempos, custos e comandos que não usamos: [`docs/METRICS.md`](docs/METRICS.md). Do [friction log](docs/FRICTION_LOG.md) saiu o [PR #383](https://github.com/Dione-b/caatinga/pull/383) (`ctg smoke` sem `--source`, com testes), mesclado no Caatinga em 10/12/2026, a issue [#384](https://github.com/Dione-b/caatinga/issues/384) e os nossos números de TTL na [#359](https://github.com/Dione-b/caatinga/issues/359#issuecomment-7441953389).
@@ -227,7 +227,7 @@ O detalhe está no [modelo de ameaças](docs/THREAT_MODEL.md).
 - **Capacidade e validade:** até 65.536 famílias no cadastro; na testnet, exercitado com 142, e os lotes de 32 usaram cerca de 10% do limite de instruções de uma transação. A renovação de TTL do `orgao:extend` cobre contratos, árvore, páginas do cadastro, campanhas e saldo, mas não as marcas de folha cadastrada nem os nullifiers gastos (120 dias; arquivados, não são apagados).
 - **Campanhas em sequência:** o contrato não tem contador de campanhas. O `verify-root`, o site e a trava do `site:credentials:v3` leem de 1 em diante e param no primeiro id que falta, e o `orgao:setup` recusa abrir a campanha N sem a N - 1; uma campanha aberta fora da sequência por `ctg invoke` direto não seria vista.
 - **O aid da v3 na testnet é só de demonstração**, por causa das credenciais públicas do [site](#site-de-demonstração); na campanha 4, as 10 famílias elegíveis com segredo privado ficam escondidas só entre elas. Um uso real teria um aid próprio, sem credenciais publicadas; os scripts recusam abrir campanha com folhas públicas na raiz sem `--demonstracao`.
-- **Uma fraude da demo ligou duas carteiras a uma família:** foi enviada à rede com o nullifier de uma família que depois sacou (famílias sintéticas; seção 0 do modelo de ameaças). As fraudes agora usam famílias reservadas, que nunca sacam.
+- **Uma fraude da demo ligou duas carteiras a uma família**, na primeira implantação da v3: foi enviada à rede com o nullifier de uma família que depois sacou (famílias sintéticas; seção 0 do modelo de ameaças). As fraudes agora usam famílias reservadas, que nunca sacam, e a implantação atual seguiu essa regra.
 - **Testnet apenas, sem auditoria.**
 
 ## Estrutura

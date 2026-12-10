@@ -48,3 +48,21 @@ Registro de cada passo, na ordem em que aconteceu. Horários em UTC. Os registro
 - Next Challenge Hash: `b15f45a9 513ebf8e d240625b 89621f96 7c7bc1d7 0f9b35f1 a1c9f8f6 6bf0de3c 8f9e0fe7 e4dd52d0 1f6c8b0e 8133d7cb ac7c958a 1aefc64c a59e0aa2 196dce28`.
 - Conferência: `powersoftau verify` da entrada e da saída, `Powers of Tau Ok!`.
 - Registro: `registros/pot14_0002.ptau.log`.
+- Commit: `10b3ca5` (também passa a vez ao GitHub no `ESTADO`).
+
+### Passo 1.3: contribuição 3 de 3, runner efêmero do GitHub Actions
+
+- Onde: runner hospedado pelo GitHub (imagem ubuntu24 20261129.29.1, Linux x86_64), node v22.23.5. Run: https://github.com/otavioturatti/mandacaru/actions/runs/48640744292, disparado pelo push do commit `10b3ca5`.
+- Quando: 2026-12-10T20:30:51Z a 20:31:14Z.
+- Nome gravado no arquivo: `Mandacaru claim v3, fase 1, contribuidor 3 de 3: runner do GitHub Actions`.
+- Entropia: 64 bytes de `/dev/urandom` do runner, passados pelo pipe ao snarkjs, não impressos nem gravados; o runner foi destruído no fim do job.
+- Entrada: `fase1/pot14_0002.ptau`, sha256 `6a6356f348334e696c96ad28bab284983ed60e9b8d7a69e9fc293a5858839b6a` (conferida pelo runner antes de contribuir).
+- Saída: `fase1/pot14_0003.ptau`, sha256 `f5294b7a0d5053f4041e7c59e943e7a3abff0b82d8bb2b120407dadcf7ee5412`.
+- Contribution Response Hash: `32fc02d1 5d9572f0 a8e82a82 e154aa7d dacd6458 bb15cf05 8a6eb9ab c51b2b61 f1874034 ca29eafa 42950338 e9a783cd 5052215a ebd68fc1 10a1102b fbc08cc9`.
+- Next Challenge Hash: `6dc18371 d5b754a2 fc82aab5 0e5a5330 e589f6a4 bad180a3 4efbe73e e88280f1 ec019036 accd4331 438b73c4 911aa4a7 e35443ce 5e2cea2a 3dbfe3aa b79cc1c8`.
+- Commit: `7f9a9b2`, autor `github-actions[bot]`, empurrado pelo próprio runner com o `GITHUB_TOKEN` do job.
+- Registro: `registros/pot14_0003.ptau.log`.
+
+### Passo 1.4: anúncio do beacon da fase 1
+
+- Depois da última contribuição da fase (commit `7f9a9b2`), os autores anunciaram o ledger **65928808** da rede principal da Stellar em `anuncios/fase1.md`, às 2026-12-10T20:31:51Z, quando o último ledger fechado era o 65928688 (120 ledgers antes, cerca de 10 minutos).

@@ -1,6 +1,6 @@
 # Métricas de uso do Caatinga
 
-Medições feitas em 5/12/2026 (v1), 7/12/2026 (v2) e 10/12/2026 (v3), numa VM Ubuntu 24.04 x86_64 (8 vCPU, 31 GB) no Google Cloud, contra a testnet da Stellar. Os horários estão em UTC. As fontes estão em `docs/setup-timing.log`, `docs/evidencias/` (v1), `docs/evidencias/v2/`, `docs/evidencias/v3/` e no histórico do git. As seções "Versão 3" e "Versão 2" reúnem o que mudou com cada uma; o resto vale para todas ou está marcado como v1.
+Medições feitas em 5/12/2026 (v1), 7/12/2026 (v2) e 10/12/2026 (v3), numa VM Ubuntu 24.04 x86_64 (8 vCPU, 31 GB) no Google Cloud, contra a testnet da Stellar. Os horários estão em UTC. As fontes estão em `docs/setup-timing.log`, `docs/evidencias/` (v1), `docs/evidencias/v2/`, `docs/evidencias/v3/` (a implantação atual da v3), `docs/evidencias/v3-chave-dev/` (a primeira, com a chave de desenvolvimento) e no histórico do git. As seções "Versão 3" e "Versão 2" reúnem o que mudou com cada uma; o resto vale para todas ou está marcado como v1.
 
 ## Versões
 

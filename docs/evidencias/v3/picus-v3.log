@@ -1,0 +1,626 @@
+# Picus (Veridise), verificação formal de unicidade do circuito claim v3 no campo escalar do BLS12-381
+# Rodado em 10/12/2026 na VM de desenvolvimento, com os mesmos passos do job picus do CI
+# (branch r3-ci, a partir da main 4afd2ff; o circuito é o da main).
+#
+# Ferramentas
+#   Picus        https://github.com/Veridise/Picus, commit 138b151d3a388e5b6c040c163e0a1db04f2ceda6
+#                (2024-03-14, o último da branch padrão, main, em 10/12/2026), com tests/circuit/picus/picus-campo-do-r1cs.patch
+#   cvc5         1.5.0, cvc5-Linux-x86_64-static-gpl.zip, sha256
+#                7370dd741feec8afb042ea250c7b24f0672f3341b51ebe9f35fb630cb3c33914; a build gpl é a que
+#                traz o CoCoA ("cocoa: yes" em cvc5 --show-config), necessário para corpos finitos (QF_FF)
+#   Racket       8.10 [cs], pacote racket 8.10+dfsg1-2ubuntu1 do Ubuntu 24.04
+#   rosette      373c8c35e4a7667f38fce10cf0b74ae17de07f1d (https://github.com/emina/rosette)
+#   graph        9d77ab184e26f4f3c917c7bd49eda2e980a24fae (https://github.com/stchang/graph, path=graph)
+#   csv-reading  069af9ad8bec03781a7cc96eb70dfce64bd71daa (checksum do catálogo do Racket)
+#   dependências trazidas pelo catálogo: rfc6455 e3a87e91, mcfly e670b083, overeasy f7cff9a1, graph-test 9d77ab18
+#   circom       2.1.9, sha256 e5575829252d763b7818049df9de2ef9304df834697de77fa63ce7babc23c967
+#
+# O que o Picus prova aqui: no modo --strong, dados os sinais de entrada do main (privados e
+# públicos, mais o fio constante), TODO sinal do witness, saída ou intermediário, tem um valor
+# só. É a ausência de sinais sub-restritos. Não prova que o circuito exprime a relação certa:
+# ver os mutantes "seguros" da seção 3.
+
+## 1. O Picus sem alteração lê o R1CS do BLS12-381 no campo errado
+
+O leitor de R1CS do Picus (picus/r1cs/r1cs-grammar.rkt) reduz cada coeficiente com
+(modulo x config:p) enquanto lê o arquivo, e o config:p ainda é o primo do BN254: o picus.rkt
+só chama config:set-p! com o primo do cabeçalho depois da leitura. Os coeficientes maiores que o
+primo do BN254 (os negativos, como -1 = r - 1) viram outros números, e o Picus verifica outro
+sistema de restrições. Exemplo, no Num2Bits(16): r - 1 vira (r - 1) mod p_BN254.
+
+  r (BLS12-381)       = 52435875175126190479447740508185965837690552500527637822603658699938581184513
+  p (BN254)           = 21888242871839275222246405745257275088548364400416034343698204186575808495617
+  (r - 1) mod p_BN254 =  8659389431447640034954929017671415660593823699695569135207250326786964193278
+
+Primeiras restrições do SMT gerado para num2bits_16.r1cs pelo Picus sem o patch (--noclean):
+(assert (or (= zero (ff.add #f8659389431447640034954929017671415660593823699695569135207250326786964193278m52435875175126190479447740508185965837690552500527637822603658699938581184513 x1)) (= zero x1)))
+(assert (= zero (ff.add (ff.mul #f8659389431447640034954929017671415660593823699695569135207250326786964193278m52435875175126190479447740508185965837690552500527637822603658699938581184513 x1) (ff.add (ff.mul #f8659389431447640034954929017671415660593823699695569135207250326786964193277m... (cortado)
+A primeira devia ser "x1 = 0 ou x1 - 1 = 0" (a booleana): o -1 virou 8659...278. Na segunda, a soma
+ponderada, os pesos -1, -2, -4... viraram 8659...278, 8659...277, 8659...275...
+
+Rodada sem o patch, em dois dos alvos do check.sh (com --noclean, para guardar o SMT):
+=== num2bits_16.r1cs, Picus 138b151 sem o patch
+$ run-picus --solver cvc5 --strong --timeout 5000 --noclean num2bits_16.r1cs
+working directory: /var/tmp/picus17969347821796934782460
+Cannot determine whether the circuit is properly constrained
+Exiting Picus with the code 0
+(código de saída 0, 91 s)
+=== controle_sem_booleana.r1cs, Picus 138b151 sem o patch
+$ run-picus --solver cvc5 --strong --timeout 5000 --noclean controle_sem_booleana.r1cs
+working directory: /var/tmp/picus17969348721796934872614
+The circuit is underconstrained
+Counterexample:
+  inputs:
+    main.in: 0
+  first possible outputs:
+    main.out[0]: 0
+    main.out[1]: 0
+    main.out[2]: 0
+    main.out[3]: 0
+  second possible outputs:
+    main.out[0]: 1
+    main.out[1]: 0
+    main.out[2]: 0
+    main.out[3]: 29644550164588741357146875284980513063665897670147186863610629472845021168110
+  first internal variables:
+    no first internal variables
+  second internal variables:
+    no second internal variables
+Exiting Picus with the code 9
+(código de saída 9, 9 s)
+
+O contraexemplo acima não é contraexemplo do circuito de verdade: com in = 0, out[0] = 1 e
+out[1] = out[2] = 0, a restrição real (in = out[0] + 2 out[1] + 4 out[2] + 8 out[3]) pede
+out[3] = (r - 1)/8 = 6554484396890773809930967563523245729711319062565954727825457337492322648064,
+e 1 + 8 * 29644550164588741357146875284980513063665897670147186863610629472845021168110 mod r =
+27412900616205168939384040247100241158564971359066943618470400983005844606829, não zero.
+Na primeira rodada sem o patch, também: num2bits_32 e assert_less_eq_than_32 "Cannot determine"
+(163 s cada) e assert_in_list_8 "properly constrained" (3 s), este último sobre o sistema errado.
+
+A correção (tests/circuit/picus/picus-campo-do-r1cs.patch), aplicada pelo CI antes do raco make:
+diff --git a/picus/r1cs/r1cs-grammar.rkt b/picus/r1cs/r1cs-grammar.rkt
+index fdbf2ac..51b3164 100644
+--- a/picus/r1cs/r1cs-grammar.rkt
++++ b/picus/r1cs/r1cs-grammar.rkt
+@@ -390,6 +390,8 @@
+     ; find aand process header section, +12 to skip section meta zone
+     (define-values (hs-pos hs-size) (find-section fraw-sections 1))
+     (define hs0 (extract-header-section (subbytes fraw-sections (+ 12 hs-pos) (+ 12 hs-pos hs-size))))
++    ; the field must be known before the coefficients are read: F reduces them mod config:p
++    (config:set-p! (header-section-prime-number hs0))
+     (define fs0 (header-section-field-size hs0))
+     (define m0 (header-section-mconstraints hs0))
+ 
+
+Com ela, o contraexemplo do controle sem booleana (seção 2) é o do campo certo:
+out[3] = (r - 1)/8.
+
+## 2. Alvos do CI (tests/circuit/picus/check.sh), com o patch
+
+$ PICUS=.tools/Picus/run-picus CIRCOM=.tools/circom bash tests/circuit/picus/check.sh
+ok    tests/circuit/picus/num2bits_16.circom: seguro (17 restrições, 2s)
+ok    tests/circuit/picus/num2bits_32.circom: seguro (33 restrições, 3s)
+ok    tests/circuit/picus/assert_in_list_8.circom: seguro (9 restrições, 3s)
+ok    tests/circuit/picus/assert_less_eq_than_32.circom: seguro (34 restrições, 3s)
+ok    tests/circuit/picus/criteria_hash.circom: seguro (8738 restrições, 5s)
+ok    tests/circuit/picus/merkle_proof_16.circom: seguro (17508 restrições, 5s)
+ok    circuits/claim/main.circom: seguro (30763 restrições, 7s)
+ok    tests/circuit/picus/controle_sem_booleana.circom: sub-restrito (1 restrições, 3s)
+ok    tests/circuit/picus/controle_num2bits_254.circom: seguro (255 restrições, 3s)
+Picus: todos os alvos com o resultado esperado.
+
+Saída completa de cada alvo (PICUS_LOG):
+
+=== tests/circuit/picus/num2bits_16.circom (17 restrições com --O0): seguro em 2s
+$ circom tests/circuit/picus/num2bits_16.circom -p bls12381 --O0 --r1cs --sym
+$ run-picus --solver cvc5 --strong --timeout 5000 --log-level ACCOUNTING num2bits_16.r1cs
+parsing r1cs...
+configuring precondition...
+stats: started_algorithm = 1 unit
+[binary01 lemma] starting propagation
+[linear lemma] starting propagation
+[basis2 lemma] starting propagation
+[aboz lemma] starting propagation
+[bim lemma] starting propagation
+[linear lemma] starting propagation
+[basis2 lemma] starting propagation
+[aboz lemma] starting propagation
+[bim lemma] starting propagation
+stats: known_size_imm = 18 unit (Number of inferred known signals (so far))
+stats: solving_time_cpu = 0 ms (Time spent for solving (cpu))
+stats: solving_time_real = 0 ms (Time spent for solving (real))
+stats: solving_time_gc = 0 ms (Time spent for solving (gc))
+stats: finished_algorithm = 1 unit
+stats: algorithm_time_cpu = 21 ms (Time spent for main algorithm (cpu))
+stats: algorithm_time_real = 21 ms (Time spent for main algorithm (real))
+stats: algorithm_time_gc = 4 ms (Time spent for main algorithm (gc))
+stats: known_size = 18 unit (Number of inferred known signals)
+stats: finished_with_guarantee = 1 unit
+The circuit is properly constrained
+Exiting Picus with the code 8
+
+=== tests/circuit/picus/num2bits_32.circom (33 restrições com --O0): seguro em 3s
+$ circom tests/circuit/picus/num2bits_32.circom -p bls12381 --O0 --r1cs --sym
+$ run-picus --solver cvc5 --strong --timeout 5000 --log-level ACCOUNTING num2bits_32.r1cs
+parsing r1cs...
+configuring precondition...
+stats: started_algorithm = 1 unit
+[binary01 lemma] starting propagation
+[linear lemma] starting propagation
+[basis2 lemma] starting propagation
+[aboz lemma] starting propagation
+[bim lemma] starting propagation
+[linear lemma] starting propagation
+[basis2 lemma] starting propagation
+[aboz lemma] starting propagation
+[bim lemma] starting propagation
+stats: known_size_imm = 34 unit (Number of inferred known signals (so far))
+stats: solving_time_cpu = 0 ms (Time spent for solving (cpu))
+stats: solving_time_real = 0 ms (Time spent for solving (real))
+stats: solving_time_gc = 0 ms (Time spent for solving (gc))
+stats: finished_algorithm = 1 unit
+stats: algorithm_time_cpu = 23 ms (Time spent for main algorithm (cpu))
+stats: algorithm_time_real = 23 ms (Time spent for main algorithm (real))
+stats: algorithm_time_gc = 4 ms (Time spent for main algorithm (gc))
+stats: known_size = 34 unit (Number of inferred known signals)
+stats: finished_with_guarantee = 1 unit
+The circuit is properly constrained
+Exiting Picus with the code 8
+
+=== tests/circuit/picus/assert_in_list_8.circom (9 restrições com --O0): seguro em 3s
+$ circom tests/circuit/picus/assert_in_list_8.circom -p bls12381 --O0 --r1cs --sym
+$ run-picus --solver cvc5 --strong --timeout 5000 --log-level ACCOUNTING assert_in_list_8.r1cs
+parsing r1cs...
+configuring precondition...
+stats: started_algorithm = 1 unit
+[binary01 lemma] starting propagation
+[linear lemma] starting propagation
+[basis2 lemma] starting propagation
+[aboz lemma] starting propagation
+[bim lemma] starting propagation
+[linear lemma] starting propagation
+[basis2 lemma] starting propagation
+[aboz lemma] starting propagation
+[bim lemma] starting propagation
+stats: known_size_imm = 18 unit (Number of inferred known signals (so far))
+stats: solving_time_cpu = 0 ms (Time spent for solving (cpu))
+stats: solving_time_real = 0 ms (Time spent for solving (real))
+stats: solving_time_gc = 0 ms (Time spent for solving (gc))
+stats: finished_algorithm = 1 unit
+stats: algorithm_time_cpu = 22 ms (Time spent for main algorithm (cpu))
+stats: algorithm_time_real = 22 ms (Time spent for main algorithm (real))
+stats: algorithm_time_gc = 5 ms (Time spent for main algorithm (gc))
+stats: known_size = 18 unit (Number of inferred known signals)
+stats: finished_with_guarantee = 1 unit
+The circuit is properly constrained
+Exiting Picus with the code 8
+
+=== tests/circuit/picus/assert_less_eq_than_32.circom (34 restrições com --O0): seguro em 3s
+$ circom tests/circuit/picus/assert_less_eq_than_32.circom -p bls12381 --O0 --r1cs --sym
+$ run-picus --solver cvc5 --strong --timeout 5000 --log-level ACCOUNTING assert_less_eq_than_32.r1cs
+parsing r1cs...
+configuring precondition...
+stats: started_algorithm = 1 unit
+[binary01 lemma] starting propagation
+[linear lemma] starting propagation
+[basis2 lemma] starting propagation
+[aboz lemma] starting propagation
+[bim lemma] starting propagation
+[linear lemma] starting propagation
+[basis2 lemma] starting propagation
+[aboz lemma] starting propagation
+[bim lemma] starting propagation
+stats: known_size_imm = 36 unit (Number of inferred known signals (so far))
+stats: solving_time_cpu = 0 ms (Time spent for solving (cpu))
+stats: solving_time_real = 0 ms (Time spent for solving (real))
+stats: solving_time_gc = 0 ms (Time spent for solving (gc))
+stats: finished_algorithm = 1 unit
+stats: algorithm_time_cpu = 22 ms (Time spent for main algorithm (cpu))
+stats: algorithm_time_real = 22 ms (Time spent for main algorithm (real))
+stats: algorithm_time_gc = 4 ms (Time spent for main algorithm (gc))
+stats: known_size = 36 unit (Number of inferred known signals)
+stats: finished_with_guarantee = 1 unit
+The circuit is properly constrained
+Exiting Picus with the code 8
+
+=== tests/circuit/picus/criteria_hash.circom (8738 restrições com --O0): seguro em 5s
+$ circom tests/circuit/picus/criteria_hash.circom -p bls12381 --O0 --r1cs --sym
+$ run-picus --solver cvc5 --strong --timeout 5000 --log-level ACCOUNTING criteria_hash.r1cs
+parsing r1cs...
+configuring precondition...
+stats: started_algorithm = 1 unit
+[binary01 lemma] starting propagation
+[linear lemma] starting propagation
+[basis2 lemma] starting propagation
+[aboz lemma] starting propagation
+[bim lemma] starting propagation
+[linear lemma] starting propagation
+[basis2 lemma] starting propagation
+[aboz lemma] starting propagation
+[bim lemma] starting propagation
+stats: known_size_imm = 8748 unit (Number of inferred known signals (so far))
+stats: solving_time_cpu = 0 ms (Time spent for solving (cpu))
+stats: solving_time_real = 0 ms (Time spent for solving (real))
+stats: solving_time_gc = 0 ms (Time spent for solving (gc))
+stats: finished_algorithm = 1 unit
+stats: algorithm_time_cpu = 1090 ms (Time spent for main algorithm (cpu))
+stats: algorithm_time_real = 1090 ms (Time spent for main algorithm (real))
+stats: algorithm_time_gc = 231 ms (Time spent for main algorithm (gc))
+stats: known_size = 8748 unit (Number of inferred known signals)
+stats: finished_with_guarantee = 1 unit
+The circuit is properly constrained
+Exiting Picus with the code 8
+
+=== tests/circuit/picus/merkle_proof_16.circom (17508 restrições com --O0): seguro em 5s
+$ circom tests/circuit/picus/merkle_proof_16.circom -p bls12381 --O0 --r1cs --sym
+$ run-picus --solver cvc5 --strong --timeout 5000 --log-level ACCOUNTING merkle_proof_16.r1cs
+parsing r1cs...
+configuring precondition...
+stats: started_algorithm = 1 unit
+[binary01 lemma] starting propagation
+[linear lemma] starting propagation
+[basis2 lemma] starting propagation
+[aboz lemma] starting propagation
+[bim lemma] starting propagation
+[linear lemma] starting propagation
+[basis2 lemma] starting propagation
+[aboz lemma] starting propagation
+[bim lemma] starting propagation
+[linear lemma] starting propagation
+[basis2 lemma] starting propagation
+[aboz lemma] starting propagation
+[bim lemma] starting propagation
+stats: known_size_imm = 17526 unit (Number of inferred known signals (so far))
+stats: solving_time_cpu = 0 ms (Time spent for solving (cpu))
+stats: solving_time_real = 0 ms (Time spent for solving (real))
+stats: solving_time_gc = 0 ms (Time spent for solving (gc))
+stats: finished_algorithm = 1 unit
+stats: algorithm_time_cpu = 2216 ms (Time spent for main algorithm (cpu))
+stats: algorithm_time_real = 2216 ms (Time spent for main algorithm (real))
+stats: algorithm_time_gc = 432 ms (Time spent for main algorithm (gc))
+stats: known_size = 17526 unit (Number of inferred known signals)
+stats: finished_with_guarantee = 1 unit
+The circuit is properly constrained
+Exiting Picus with the code 8
+
+=== circuits/claim/main.circom (30763 restrições com --O0): seguro em 7s
+$ circom circuits/claim/main.circom -p bls12381 --O0 --r1cs --sym
+$ run-picus --solver cvc5 --strong --timeout 5000 --log-level ACCOUNTING main.r1cs
+parsing r1cs...
+configuring precondition...
+stats: started_algorithm = 1 unit
+[binary01 lemma] starting propagation
+[linear lemma] starting propagation
+[basis2 lemma] starting propagation
+[aboz lemma] starting propagation
+[bim lemma] starting propagation
+[linear lemma] starting propagation
+[basis2 lemma] starting propagation
+[aboz lemma] starting propagation
+[bim lemma] starting propagation
+[linear lemma] starting propagation
+[basis2 lemma] starting propagation
+[aboz lemma] starting propagation
+[bim lemma] starting propagation
+stats: known_size_imm = 30791 unit (Number of inferred known signals (so far))
+stats: solving_time_cpu = 0 ms (Time spent for solving (cpu))
+stats: solving_time_real = 0 ms (Time spent for solving (real))
+stats: solving_time_gc = 0 ms (Time spent for solving (gc))
+stats: finished_algorithm = 1 unit
+stats: algorithm_time_cpu = 4173 ms (Time spent for main algorithm (cpu))
+stats: algorithm_time_real = 4173 ms (Time spent for main algorithm (real))
+stats: algorithm_time_gc = 1019 ms (Time spent for main algorithm (gc))
+stats: known_size = 30791 unit (Number of inferred known signals)
+stats: finished_with_guarantee = 1 unit
+The circuit is properly constrained
+Exiting Picus with the code 8
+
+=== tests/circuit/picus/controle_sem_booleana.circom (1 restrições com --O0): sub-restrito em 3s
+$ circom tests/circuit/picus/controle_sem_booleana.circom -p bls12381 --O0 --r1cs --sym
+$ run-picus --solver cvc5 --strong --timeout 5000 --log-level ACCOUNTING controle_sem_booleana.r1cs
+parsing r1cs...
+configuring precondition...
+stats: started_algorithm = 1 unit
+[binary01 lemma] starting propagation
+[linear lemma] starting propagation
+[basis2 lemma] starting propagation
+[aboz lemma] starting propagation
+[bim lemma] starting propagation
+stats: known_size_imm = 2 unit (Number of inferred known signals (so far))
+[solver] checking 1
+working directory: /var/tmp/picus17969350471796935047419
+[solver] solving...
+[solver] sat
+stats: solving_time_cpu = 15 ms (Time spent for solving (cpu))
+stats: solving_time_real = 119 ms (Time spent for solving (real))
+stats: solving_time_gc = 0 ms (Time spent for solving (gc))
+stats: finished_algorithm = 1 unit
+stats: algorithm_time_cpu = 35 ms (Time spent for main algorithm (cpu))
+stats: algorithm_time_real = 139 ms (Time spent for main algorithm (real))
+stats: algorithm_time_gc = 4 ms (Time spent for main algorithm (gc))
+stats: known_size = 2 unit (Number of inferred known signals)
+stats: finished_with_cex = 1 unit
+The circuit is underconstrained
+Counterexample:
+  inputs:
+    main.in: 0
+  first possible outputs:
+    main.out[0]: 0
+    main.out[1]: 0
+    main.out[2]: 0
+    main.out[3]: 0
+  second possible outputs:
+    main.out[0]: 1
+    main.out[1]: 0
+    main.out[2]: 0
+    main.out[3]: 6554484396890773809930967563523245729711319062565954727825457337492322648064
+  first internal variables:
+    no first internal variables
+  second internal variables:
+    no second internal variables
+Exiting Picus with the code 9
+
+=== tests/circuit/picus/controle_num2bits_254.circom (255 restrições com --O0): seguro em 3s
+$ circom tests/circuit/picus/controle_num2bits_254.circom -p bls12381 --O0 --r1cs --sym
+$ run-picus --solver cvc5 --strong --timeout 5000 --log-level ACCOUNTING controle_num2bits_254.r1cs
+parsing r1cs...
+configuring precondition...
+stats: started_algorithm = 1 unit
+[binary01 lemma] starting propagation
+[linear lemma] starting propagation
+[basis2 lemma] starting propagation
+[aboz lemma] starting propagation
+[bim lemma] starting propagation
+[linear lemma] starting propagation
+[basis2 lemma] starting propagation
+[aboz lemma] starting propagation
+[bim lemma] starting propagation
+stats: known_size_imm = 256 unit (Number of inferred known signals (so far))
+stats: solving_time_cpu = 0 ms (Time spent for solving (cpu))
+stats: solving_time_real = 0 ms (Time spent for solving (real))
+stats: solving_time_gc = 0 ms (Time spent for solving (gc))
+stats: finished_algorithm = 1 unit
+stats: algorithm_time_cpu = 47 ms (Time spent for main algorithm (cpu))
+stats: algorithm_time_real = 47 ms (Time spent for main algorithm (real))
+stats: algorithm_time_gc = 11 ms (Time spent for main algorithm (gc))
+stats: known_size = 256 unit (Number of inferred known signals)
+stats: finished_with_guarantee = 1 unit
+The circuit is properly constrained
+Exiting Picus with the code 8
+
+No circuito inteiro, known_size = 30791 é o número de fios do R1CS com --O0 (30.791, contando o
+fio constante): todos foram determinados pelos lemas de propagação do Picus (linear, binary01,
+basis2, aboz, bim), sem consulta ao cvc5 (solving_time = 0). O basis2 aceita a decomposição em
+bits só se 2^n < primo; por isso o Num2Bits(254) passa no BLS12-381 (2^254 < r) e não no BN254
+(seção 4).
+
+## 3. Mutantes (tests/circuit/picus/mutantes.sh, fora do CI)
+
+$ PICUS=.../run-picus CIRCOM=.../circom bash tests/circuit/picus/mutantes.sh
+=== mutante sem_booleana: circuits/claim/bits.circom, sed '/out\[i\] \* (out\[i\] - 1) === 0;/d', alvo tests/circuit/picus/num2bits_16.circom
+--- circuits/claim/bits.circom	2026-12-10 19:38:19.608483905 +0000
++++ mutante/circuits/claim/bits.circom	2026-12-10 20:24:59.812061907 +0000
+@@ -10,7 +10,6 @@
+     var weight = 1;
+     for (var i = 0; i < n; i++) {
+         out[i] <-- (in >> i) & 1;
+-        out[i] * (out[i] - 1) === 0;
+         acc += out[i] * weight;
+         weight += weight;
+     }
+working directory: /var/tmp/picus17969343031796934303124
+The circuit is underconstrained
+Counterexample:
+  inputs:
+    main.in: 0
+  first possible outputs:
+    main.out[0]: 0
+    main.out[1]: 0
+    main.out[2]: 0
+    main.out[3]: 0
+    main.out[4]: 0
+    main.out[5]: 0
+    main.out[6]: 0
+    main.out[7]: 0
+    main.out[8]: 0
+    main.out[9]: 0
+    main.out[10]: 0
+    main.out[11]: 0
+    main.out[12]: 0
+    main.out[13]: 0
+    main.out[14]: 0
+    main.out[15]: 0
+  second possible outputs:
+    main.out[0]: 0
+    main.out[1]: 0
+    main.out[2]: 0
+    main.out[3]: 0
+    main.out[4]: 0
+    main.out[5]: 0
+    main.out[6]: 0
+    main.out[7]: 0
+    main.out[8]: 0
+    main.out[9]: 0
+    main.out[10]: 0
+    main.out[11]: 0
+    main.out[12]: 0
+    main.out[13]: 0
+    main.out[14]: 52435875175126190479447740508185965837690552500527637822603658699938581184511
+    main.out[15]: 1
+  first internal variables:
+    no first internal variables
+  second internal variables:
+    no second internal variables
+Exiting Picus with the code 9
+ok    mutante sem_booleana: sub-restrito em 4s
+
+=== mutante sem_soma_dos_bits: circuits/claim/bits.circom, sed '/acc === in;/d', alvo tests/circuit/picus/num2bits_16.circom
+--- circuits/claim/bits.circom	2026-12-10 19:38:19.608483905 +0000
++++ mutante/circuits/claim/bits.circom	2026-12-10 20:25:03.630591531 +0000
+@@ -14,5 +14,4 @@
+         acc += out[i] * weight;
+         weight += weight;
+     }
+-    acc === in;
+ }
+working directory: /var/tmp/picus17969343071796934307617
+The circuit is underconstrained
+Counterexample:
+  inputs:
+    main.in: 0
+  first possible outputs:
+    main.out[0]: 0
+    main.out[1]: 0
+    main.out[2]: 0
+    main.out[3]: 0
+    main.out[4]: 0
+    main.out[5]: 0
+    main.out[6]: 0
+    main.out[7]: 0
+    main.out[8]: 0
+    main.out[9]: 0
+    main.out[10]: 0
+    main.out[11]: 0
+    main.out[12]: 0
+    main.out[13]: 0
+    main.out[14]: 0
+    main.out[15]: 0
+  second possible outputs:
+    main.out[0]: 0
+    main.out[1]: 0
+    main.out[2]: 0
+    main.out[3]: 0
+    main.out[4]: 0
+    main.out[5]: 0
+    main.out[6]: 0
+    main.out[7]: 0
+    main.out[8]: 0
+    main.out[9]: 0
+    main.out[10]: 0
+    main.out[11]: 0
+    main.out[12]: 0
+    main.out[13]: 0
+    main.out[14]: 0
+    main.out[15]: 1
+  first internal variables:
+    no first internal variables
+  second internal variables:
+    no second internal variables
+Exiting Picus with the code 9
+ok    mutante sem_soma_dos_bits: sub-restrito em 5s
+
+=== mutante produto_sem_restricao: circuits/claim/criteria.circom, sed 's/prod\[i\] <== /prod[i] <-- /', alvo tests/circuit/picus/assert_in_list_8.circom
+--- circuits/claim/criteria.circom	2026-12-10 19:38:19.608651872 +0000
++++ mutante/circuits/claim/criteria.circom	2026-12-10 20:25:08.182146098 +0000
+@@ -15,7 +15,7 @@
+     signal prod[n];
+     prod[0] <== value - list[0];
+     for (var i = 1; i < n; i++) {
+-        prod[i] <== prod[i - 1] * (value - list[i]);
++        prod[i] <-- prod[i - 1] * (value - list[i]);
+     }
+     prod[n - 1] === 0;
+ }
+working directory: /var/tmp/picus17969343111796934311959
+The circuit is underconstrained
+Counterexample:
+  inputs:
+    main.value: 0
+    main.list[0]: 0
+    main.list[1]: 0
+    main.list[2]: 0
+    main.list[3]: 0
+    main.list[4]: 0
+    main.list[5]: 0
+    main.list[6]: 0
+    main.list[7]: 0
+  first possible outputs:
+    no first possible outputs
+  second possible outputs:
+    no second possible outputs
+  first internal variables:
+    main.prod[0]: 0
+    main.prod[1]: 0
+    main.prod[2]: 0
+    main.prod[3]: 0
+    main.prod[4]: 0
+    main.prod[5]: 0
+    main.prod[6]: 0
+    main.prod[7]: 0
+  second internal variables:
+    main.prod[0]: 0
+    main.prod[1]: 0
+    main.prod[2]: 0
+    main.prod[3]: 0
+    main.prod[4]: 0
+    main.prod[5]: 0
+    main.prod[6]: 1
+    main.prod[7]: 0
+Exiting Picus with the code 9
+ok    mutante produto_sem_restricao: sub-restrito em 4s
+
+=== mutante sem_conferir_a_raiz: circuits/claim/main.circom, sed '/root === merkle.root;/d', alvo circuits/claim/main.circom
+--- circuits/claim/main.circom	2026-12-10 19:38:19.608651872 +0000
++++ mutante/circuits/claim/main.circom	2026-12-10 20:25:12.313863561 +0000
+@@ -59,7 +59,6 @@
+     for (var i = 0; i < depth; i++) {
+         merkle.siblings[i] <== pathSiblings[i];
+     }
+-    root === merkle.root;
+ 
+     component nullifier = Poseidon255(2);
+     nullifier.in[0] <== nullifierKey;
+The circuit is properly constrained
+Exiting Picus with the code 8
+ok    mutante sem_conferir_a_raiz: seguro em 13s
+
+=== mutante sem_faixa_da_renda: circuits/claim/main.circom, sed '/rendaBits/d', alvo circuits/claim/main.circom
+--- circuits/claim/main.circom	2026-12-10 19:38:19.608651872 +0000
++++ mutante/circuits/claim/main.circom	2026-12-10 20:25:25.886533544 +0000
+@@ -84,8 +84,6 @@
+ 
+     // renda e rendaMax em [0, 2^32) e renda <= rendaMax. As faixas são necessárias para a
+     // comparação valer (ver AssertLessEqThan em criteria.circom).
+-    component rendaBits = Num2Bits(32);
+-    rendaBits.in <== renda;
+     component rendaMaxBits = Num2Bits(32);
+     rendaMaxBits.in <== rendaMax;
+     component rendaLeq = AssertLessEqThan(32);
+The circuit is properly constrained
+Exiting Picus with the code 8
+ok    mutante sem_faixa_da_renda: seguro em 13s
+
+Todos os mutantes com o resultado esperado.
+exit=0
+
+Os dois últimos mutantes quebrariam G1 (sem a raiz, qualquer árvore serve; sem a faixa da renda,
+uma renda "negativa" passa pela comparação), e o Picus diz "seguro" para eles. Unicidade não
+substitui os testes de witness e do R1CS (tests/circuit/claim.test.ts e r1cs.test.ts).
+
+## 4. Controle do primo no BN254 (fora do CI)
+
+$ circom tests/circuit/picus/controle_num2bits_254.circom -p bn128 --O0 --r1cs --sym
+$ run-picus --solver cvc5 --strong controle_num2bits_254.r1cs
+working directory: /var/tmp/picus17969333511796933351345
+Cannot determine whether the circuit is properly constrained
+Exiting Picus with the code 0
+1284.52 s
+exit=0
+
+No BN254, 2^254 > p, e o Num2Bits(254) é de fato sub-restrito (in e in + p cabem em 254 bits
+para in pequeno). O Picus não acha o contraexemplo em 21 minutos (254 consultas com teto de
+5 s cada), mas também não diz "seguro", ao contrário do mesmo circuito no BLS12-381.
+
+## 5. O que não concluiu
+
+- R1CS implantado (.artifacts/zk/claim/main.r1cs, o que o circom gera com o --O2 padrão, 6.772
+  restrições). Primeira tentativa: parou em 104 s com "No space left on device" (o disco da VM é
+  compartilhado e estava cheio; o Picus tinha escrito 489 MB em /var/tmp). Segunda: com o
+  --O2 a propagação não fecha e sobram consultas ao cvc5, cada uma num arquivo SMT de 98 MB;
+  paramos à mão depois de uns 4 minutos e meio, com 1,5 GB em /var/tmp e sem resultado.
+  O verificado é o mesmo código compilado com --O0; a ponte para o --O2 é o simplificador do
+  circom 2.1.9.
+- Mutante sem a booleana do Num2Bits aplicado ao circuito inteiro (em vez do Num2Bits isolado):
+  o Picus não concluiu em 10 minutos (1,1 GB em /var/tmp), e paramos. No template isolado, o
+  mesmo mutante dá "sub-restrito" em 4 s (seção 3).
+- zkFuzz: não tentado.

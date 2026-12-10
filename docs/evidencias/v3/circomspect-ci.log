@@ -1,0 +1,400 @@
+# circomspect 0.9.0 (Trail of Bits), curva BLS12_381, templates próprios do circuito claim v3
+# Rodado em 10/12/2026 na VM de desenvolvimento, com os mesmos passos do job circomspect do CI
+# (branch r3-ci, a partir da main 4afd2ff; o circuito é o da main).
+# Instalação: circomspect-0.9.0.crate do crates.io, sha256
+# beee59fd44580659565f9a3b26d2f492f8fb38fb2f38142b2322e80ee547a03f (o mesmo do índice do crates.io),
+# cargo +1.100.1 install --locked --path circomspect-0.9.0 (Cargo.lock do pacote, com o checksum de
+# cada dependência). O binário compilado aqui tem sha256 1a3af81b74d47878009a5925e9dc46164f8b4308f7658f082f325530e2334a8b;
+# ele muda com o caminho de compilação, por isso o que se fixa é o pacote.
+
+$ CIRCOMSPECT=.../circomspect-0.9.0/bin/circomspect bash tests/circuit/circomspect/check.sh
+circomspect: 45 achados (43 note, 2 warning), iguais aos de tests/circuit/circomspect/esperado.txt e todos justificados em docs/evidencias/v3/circomspect-ci.md.
+
+# Saída em texto da mesma rodada. A ordem dos templates muda a cada execução do circomspect;
+# o que o CI compara é o resumo do SARIF, em tests/circuit/circomspect/esperado.txt, e cada
+# achado é justificado em docs/evidencias/v3/circomspect-ci.md.
+
+$ circomspect -c BLS12_381 -l INFO -s achados.sarif circuits/claim/main.circom circuits/claim/criteria.circom circuits/claim/merkle_proof.circom circuits/claim/bits.circom
+circomspect: analyzing template 'AidClaim'
+note: Field element arithmetic could overflow, which may produce unexpected results.
+   ┌─ circuits/claim/main.circom:59:32
+   │
+59 │     for (var i = 0; i < depth; i++) {
+   │                                ^^^ Field element arithmetic here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Field element arithmetic could overflow, which may produce unexpected results.
+   ┌─ circuits/claim/main.circom:72:38
+   │
+72 │     for (var i = 0; i < nMunicipios; i++) {
+   │                                      ^^^ Field element arithmetic here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Field element arithmetic could overflow, which may produce unexpected results.
+   ┌─ circuits/claim/main.circom:81:38
+   │
+81 │     for (var i = 0; i < nMunicipios; i++) {
+   │                                      ^^^ Field element arithmetic here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Field element arithmetic could overflow, which may produce unexpected results.
+    ┌─ circuits/claim/main.circom:101:21
+    │
+101 │     recipientSq <== recipientHash * recipientHash;
+    │                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Field element arithmetic here.
+    │
+    = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Comparisons with field elements greater than `p/2` may produce unexpected results.
+   ┌─ circuits/claim/main.circom:59:21
+   │
+59 │     for (var i = 0; i < depth; i++) {
+   │                     ^^^^^^^^^ Field element comparison here.
+   │
+   = Field elements are always normalized to the interval `(-p/2, p/2]` before they are compared.
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-comparison.
+
+note: Comparisons with field elements greater than `p/2` may produce unexpected results.
+   ┌─ circuits/claim/main.circom:72:21
+   │
+72 │     for (var i = 0; i < nMunicipios; i++) {
+   │                     ^^^^^^^^^^^^^^^ Field element comparison here.
+   │
+   = Field elements are always normalized to the interval `(-p/2, p/2]` before they are compared.
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-comparison.
+
+note: Comparisons with field elements greater than `p/2` may produce unexpected results.
+   ┌─ circuits/claim/main.circom:81:21
+   │
+81 │     for (var i = 0; i < nMunicipios; i++) {
+   │                     ^^^^^^^^^^^^^^^ Field element comparison here.
+   │
+   = Field elements are always normalized to the interval `(-p/2, p/2]` before they are compared.
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-comparison.
+
+warning: Intermediate signals should typically occur in at least two separate constraints.
+    ┌─ circuits/claim/main.circom:100:5
+    │
+100 │     signal recipientSq;
+    │     ^^^^^^^^^^^^^^^^^^ The intermediate signal `recipientSq` is declared here.
+101 │     recipientSq <== recipientHash * recipientHash;
+    │     --------------------------------------------- The intermediate signal `recipientSq` is constrained here.
+    │
+    = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#under-constrained-signal.
+
+circomspect: analyzing template 'ListRoot'
+note: Field element arithmetic could overflow, which may produce unexpected results.
+   ┌─ circuits/claim/criteria.circom:40:13
+   │
+40 │     var n = 1 << levels;
+   │             ^^^^^^^^^^^ Field element arithmetic here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Field element arithmetic could overflow, which may produce unexpected results.
+   ┌─ circuits/claim/criteria.circom:44:17
+   │
+44 │     component h[n - 1];
+   │                 ^^^^^ Field element arithmetic here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Field element arithmetic could overflow, which may produce unexpected results.
+   ┌─ circuits/claim/criteria.circom:45:25
+   │
+45 │     for (var i = 0; i < n / 2; i++) {
+   │                         ^^^^^ Field element arithmetic here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Field element arithmetic could overflow, which may produce unexpected results.
+   ┌─ circuits/claim/criteria.circom:47:31
+   │
+47 │         h[i].in[0] <== leaves[2 * i];
+   │                               ^^^^^ Field element arithmetic here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Field element arithmetic could overflow, which may produce unexpected results.
+   ┌─ circuits/claim/criteria.circom:48:31
+   │
+48 │         h[i].in[1] <== leaves[2 * i + 1];
+   │                               ^^^^^^^^^ Field element arithmetic here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Field element arithmetic could overflow, which may produce unexpected results.
+   ┌─ circuits/claim/criteria.circom:45:32
+   │
+45 │     for (var i = 0; i < n / 2; i++) {
+   │                                ^^^ Field element arithmetic here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Field element arithmetic could overflow, which may produce unexpected results.
+   ┌─ circuits/claim/criteria.circom:50:18
+   │
+50 │     for (var i = n / 2; i < n - 1; i++) {
+   │                  ^^^^^ Field element arithmetic here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Field element arithmetic could overflow, which may produce unexpected results.
+   ┌─ circuits/claim/criteria.circom:50:29
+   │
+50 │     for (var i = n / 2; i < n - 1; i++) {
+   │                             ^^^^^ Field element arithmetic here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Field element arithmetic could overflow, which may produce unexpected results.
+   ┌─ circuits/claim/criteria.circom:52:26
+   │
+52 │         h[i].in[0] <== h[2 * (i - n / 2)].out;
+   │                          ^^^^^^^^^^^^^^^ Field element arithmetic here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Field element arithmetic could overflow, which may produce unexpected results.
+   ┌─ circuits/claim/criteria.circom:53:26
+   │
+53 │         h[i].in[1] <== h[2 * (i - n / 2) + 1].out;
+   │                          ^^^^^^^^^^^^^^^^^^^ Field element arithmetic here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Field element arithmetic could overflow, which may produce unexpected results.
+   ┌─ circuits/claim/criteria.circom:50:36
+   │
+50 │     for (var i = n / 2; i < n - 1; i++) {
+   │                                    ^^^ Field element arithmetic here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Field element arithmetic could overflow, which may produce unexpected results.
+   ┌─ circuits/claim/criteria.circom:55:16
+   │
+55 │     root <== h[n - 2].out;
+   │                ^^^^^ Field element arithmetic here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Comparisons with field elements greater than `p/2` may produce unexpected results.
+   ┌─ circuits/claim/criteria.circom:45:21
+   │
+45 │     for (var i = 0; i < n / 2; i++) {
+   │                     ^^^^^^^^^ Field element comparison here.
+   │
+   = Field elements are always normalized to the interval `(-p/2, p/2]` before they are compared.
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-comparison.
+
+note: Comparisons with field elements greater than `p/2` may produce unexpected results.
+   ┌─ circuits/claim/criteria.circom:50:25
+   │
+50 │     for (var i = n / 2; i < n - 1; i++) {
+   │                         ^^^^^^^^^ Field element comparison here.
+   │
+   = Field elements are always normalized to the interval `(-p/2, p/2]` before they are compared.
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-comparison.
+
+circomspect: analyzing template 'MerkleProof'
+note: Field element arithmetic could overflow, which may produce unexpected results.
+   ┌─ circuits/claim/merkle_proof.circom:20:16
+   │
+20 │     signal cur[depth + 1];
+   │                ^^^^^^^^^ Field element arithmetic here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Field element arithmetic could overflow, which may produce unexpected results.
+   ┌─ circuits/claim/merkle_proof.circom:25:21
+   │
+25 │         swap[i] <== bits.out[i] * (siblings[i] - cur[i]);
+   │                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Field element arithmetic here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Field element arithmetic could overflow, which may produce unexpected results.
+   ┌─ circuits/claim/merkle_proof.circom:27:30
+   │
+27 │         hashers[i].in[0] <== cur[i] + swap[i];
+   │                              ^^^^^^^^^^^^^^^^ Field element arithmetic here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Field element arithmetic could overflow, which may produce unexpected results.
+   ┌─ circuits/claim/merkle_proof.circom:28:30
+   │
+28 │         hashers[i].in[1] <== siblings[i] - swap[i];
+   │                              ^^^^^^^^^^^^^^^^^^^^^ Field element arithmetic here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Field element arithmetic could overflow, which may produce unexpected results.
+   ┌─ circuits/claim/merkle_proof.circom:29:13
+   │
+29 │         cur[i + 1] <== hashers[i].out;
+   │             ^^^^^ Field element arithmetic here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Field element arithmetic could overflow, which may produce unexpected results.
+   ┌─ circuits/claim/merkle_proof.circom:23:32
+   │
+23 │     for (var i = 0; i < depth; i++) {
+   │                                ^^^ Field element arithmetic here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Comparisons with field elements greater than `p/2` may produce unexpected results.
+   ┌─ circuits/claim/merkle_proof.circom:23:21
+   │
+23 │     for (var i = 0; i < depth; i++) {
+   │                     ^^^^^^^^^ Field element comparison here.
+   │
+   = Field elements are always normalized to the interval `(-p/2, p/2]` before they are compared.
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-comparison.
+
+circomspect: analyzing template 'AssertInList'
+note: Field element arithmetic could overflow, which may produce unexpected results.
+   ┌─ circuits/claim/criteria.circom:16:17
+   │
+16 │     prod[0] <== value - list[0];
+   │                 ^^^^^^^^^^^^^^^ Field element arithmetic here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Field element arithmetic could overflow, which may produce unexpected results.
+   ┌─ circuits/claim/criteria.circom:18:21
+   │
+18 │         prod[i] <== prod[i - 1] * (value - list[i]);
+   │                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Field element arithmetic here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Field element arithmetic could overflow, which may produce unexpected results.
+   ┌─ circuits/claim/criteria.circom:17:28
+   │
+17 │     for (var i = 1; i < n; i++) {
+   │                            ^^^ Field element arithmetic here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Field element arithmetic could overflow, which may produce unexpected results.
+   ┌─ circuits/claim/criteria.circom:20:10
+   │
+20 │     prod[n - 1] === 0;
+   │          ^^^^^ Field element arithmetic here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Comparisons with field elements greater than `p/2` may produce unexpected results.
+   ┌─ circuits/claim/criteria.circom:17:21
+   │
+17 │     for (var i = 1; i < n; i++) {
+   │                     ^^^^^ Field element comparison here.
+   │
+   = Field elements are always normalized to the interval `(-p/2, p/2]` before they are compared.
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-comparison.
+
+circomspect: analyzing template 'CriteriaHash'
+note: Field element arithmetic could overflow, which may produce unexpected results.
+   ┌─ circuits/claim/criteria.circom:66:28
+   │
+66 │     for (var i = 0; i < 8; i++) {
+   │                            ^^^ Field element arithmetic here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Comparisons with field elements greater than `p/2` may produce unexpected results.
+   ┌─ circuits/claim/criteria.circom:66:21
+   │
+66 │     for (var i = 0; i < 8; i++) {
+   │                     ^^^^^ Field element comparison here.
+   │
+   = Field elements are always normalized to the interval `(-p/2, p/2]` before they are compared.
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-comparison.
+
+circomspect: analyzing template 'AssertLessEqThan'
+note: Field element arithmetic could overflow, which may produce unexpected results.
+   ┌─ circuits/claim/criteria.circom:34:17
+   │
+34 │     diff.in <== in[1] - in[0];
+   │                 ^^^^^^^^^^^^^ Field element arithmetic here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Comparisons with field elements greater than `p/2` may produce unexpected results.
+   ┌─ circuits/claim/criteria.circom:30:12
+   │
+30 │     assert(n <= 252);
+   │            ^^^^^^^^ Field element comparison here.
+   │
+   = Field elements are always normalized to the interval `(-p/2, p/2]` before they are compared.
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-comparison.
+
+circomspect: analyzing template 'Num2Bits'
+warning: Using the signal assignment operator `<--` does not constrain the assigned signal.
+   ┌─ circuits/claim/bits.circom:12:9
+   │
+12 │         out[i] <-- (in >> i) & 1;
+   │         ^^^^^^^^^^^^^^^^^^^^^^^^ The assigned signal `out[i]` is not constrained here.
+13 │         out[i] * (out[i] - 1) === 0;
+   │         ---------------------------- The signal `out[i]` is constrained here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#signal-assignment.
+
+note: Field element arithmetic could overflow, which may produce unexpected results.
+   ┌─ circuits/claim/bits.circom:12:21
+   │
+12 │         out[i] <-- (in >> i) & 1;
+   │                     ^^^^^^^ Field element arithmetic here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Field element arithmetic could overflow, which may produce unexpected results.
+   ┌─ circuits/claim/bits.circom:13:9
+   │
+13 │         out[i] * (out[i] - 1) === 0;
+   │         ^^^^^^^^^^^^^^^^^^^^^ Field element arithmetic here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Field element arithmetic could overflow, which may produce unexpected results.
+   ┌─ circuits/claim/bits.circom:14:9
+   │
+14 │         acc += out[i] * weight;
+   │         ^^^^^^^^^^^^^^^^^^^^^^ Field element arithmetic here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Field element arithmetic could overflow, which may produce unexpected results.
+   ┌─ circuits/claim/bits.circom:15:9
+   │
+15 │         weight += weight;
+   │         ^^^^^^^^^^^^^^^^ Field element arithmetic here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Field element arithmetic could overflow, which may produce unexpected results.
+   ┌─ circuits/claim/bits.circom:11:28
+   │
+11 │     for (var i = 0; i < n; i++) {
+   │                            ^^^ Field element arithmetic here.
+   │
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-arithmetic.
+
+note: Comparisons with field elements greater than `p/2` may produce unexpected results.
+   ┌─ circuits/claim/bits.circom:11:21
+   │
+11 │     for (var i = 0; i < n; i++) {
+   │                     ^^^^^ Field element comparison here.
+   │
+   = Field elements are always normalized to the interval `(-p/2, p/2]` before they are compared.
+   = For more details, see https://github.com/trailofbits/circomspect/blob/main/doc/analysis_passes.md#field-element-comparison.
+
+circomspect: Result written to `/tmp/tmp.VwnpNH175b/achados.sarif`.
+circomspect: 45 issues found.

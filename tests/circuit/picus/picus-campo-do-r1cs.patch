@@ -1,0 +1,13 @@
+diff --git a/picus/r1cs/r1cs-grammar.rkt b/picus/r1cs/r1cs-grammar.rkt
+index fdbf2ac..51b3164 100644
+--- a/picus/r1cs/r1cs-grammar.rkt
++++ b/picus/r1cs/r1cs-grammar.rkt
+@@ -390,6 +390,8 @@
+     ; find aand process header section, +12 to skip section meta zone
+     (define-values (hs-pos hs-size) (find-section fraw-sections 1))
+     (define hs0 (extract-header-section (subbytes fraw-sections (+ 12 hs-pos) (+ 12 hs-pos hs-size))))
++    ; the field must be known before the coefficients are read: F reduces them mod config:p
++    (config:set-p! (header-section-prime-number hs0))
+     (define fs0 (header-section-field-size hs0))
+     (define m0 (header-section-mconstraints hs0))
+ 

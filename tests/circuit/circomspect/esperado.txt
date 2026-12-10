@@ -1,0 +1,55 @@
+# circomspect -c BLS12_381 -l INFO circuits/claim/main.circom circuits/claim/criteria.circom circuits/claim/merkle_proof.circom circuits/claim/bits.circom
+# templates analisados:
+#   AidClaim
+#   AssertInList
+#   AssertLessEqThan
+#   CriteriaHash
+#   ListRoot
+#   MerkleProof
+#   Num2Bits
+circuits/claim/bits.circom:11:21 note CS0003 Comparisons with field elements greater than `p/2` may produce unexpected results. [Field element comparison here.]
+circuits/claim/bits.circom:11:28 note CS0004 Field element arithmetic could overflow, which may produce unexpected results. [Field element arithmetic here.]
+circuits/claim/bits.circom:12:9 warning CS0005 Using the signal assignment operator `<--` does not constrain the assigned signal. [The assigned signal `out[i]` is not constrained here.]
+circuits/claim/bits.circom:12:21 note CS0004 Field element arithmetic could overflow, which may produce unexpected results. [Field element arithmetic here.]
+circuits/claim/bits.circom:13:9 note CS0004 Field element arithmetic could overflow, which may produce unexpected results. [Field element arithmetic here.]
+circuits/claim/bits.circom:14:9 note CS0004 Field element arithmetic could overflow, which may produce unexpected results. [Field element arithmetic here.]
+circuits/claim/bits.circom:15:9 note CS0004 Field element arithmetic could overflow, which may produce unexpected results. [Field element arithmetic here.]
+circuits/claim/criteria.circom:16:17 note CS0004 Field element arithmetic could overflow, which may produce unexpected results. [Field element arithmetic here.]
+circuits/claim/criteria.circom:17:21 note CS0003 Comparisons with field elements greater than `p/2` may produce unexpected results. [Field element comparison here.]
+circuits/claim/criteria.circom:17:28 note CS0004 Field element arithmetic could overflow, which may produce unexpected results. [Field element arithmetic here.]
+circuits/claim/criteria.circom:18:21 note CS0004 Field element arithmetic could overflow, which may produce unexpected results. [Field element arithmetic here.]
+circuits/claim/criteria.circom:20:10 note CS0004 Field element arithmetic could overflow, which may produce unexpected results. [Field element arithmetic here.]
+circuits/claim/criteria.circom:30:12 note CS0003 Comparisons with field elements greater than `p/2` may produce unexpected results. [Field element comparison here.]
+circuits/claim/criteria.circom:34:17 note CS0004 Field element arithmetic could overflow, which may produce unexpected results. [Field element arithmetic here.]
+circuits/claim/criteria.circom:40:13 note CS0004 Field element arithmetic could overflow, which may produce unexpected results. [Field element arithmetic here.]
+circuits/claim/criteria.circom:44:17 note CS0004 Field element arithmetic could overflow, which may produce unexpected results. [Field element arithmetic here.]
+circuits/claim/criteria.circom:45:21 note CS0003 Comparisons with field elements greater than `p/2` may produce unexpected results. [Field element comparison here.]
+circuits/claim/criteria.circom:45:25 note CS0004 Field element arithmetic could overflow, which may produce unexpected results. [Field element arithmetic here.]
+circuits/claim/criteria.circom:45:32 note CS0004 Field element arithmetic could overflow, which may produce unexpected results. [Field element arithmetic here.]
+circuits/claim/criteria.circom:47:31 note CS0004 Field element arithmetic could overflow, which may produce unexpected results. [Field element arithmetic here.]
+circuits/claim/criteria.circom:48:31 note CS0004 Field element arithmetic could overflow, which may produce unexpected results. [Field element arithmetic here.]
+circuits/claim/criteria.circom:50:18 note CS0004 Field element arithmetic could overflow, which may produce unexpected results. [Field element arithmetic here.]
+circuits/claim/criteria.circom:50:25 note CS0003 Comparisons with field elements greater than `p/2` may produce unexpected results. [Field element comparison here.]
+circuits/claim/criteria.circom:50:29 note CS0004 Field element arithmetic could overflow, which may produce unexpected results. [Field element arithmetic here.]
+circuits/claim/criteria.circom:50:36 note CS0004 Field element arithmetic could overflow, which may produce unexpected results. [Field element arithmetic here.]
+circuits/claim/criteria.circom:52:26 note CS0004 Field element arithmetic could overflow, which may produce unexpected results. [Field element arithmetic here.]
+circuits/claim/criteria.circom:53:26 note CS0004 Field element arithmetic could overflow, which may produce unexpected results. [Field element arithmetic here.]
+circuits/claim/criteria.circom:55:16 note CS0004 Field element arithmetic could overflow, which may produce unexpected results. [Field element arithmetic here.]
+circuits/claim/criteria.circom:66:21 note CS0003 Comparisons with field elements greater than `p/2` may produce unexpected results. [Field element comparison here.]
+circuits/claim/criteria.circom:66:28 note CS0004 Field element arithmetic could overflow, which may produce unexpected results. [Field element arithmetic here.]
+circuits/claim/main.circom:59:21 note CS0003 Comparisons with field elements greater than `p/2` may produce unexpected results. [Field element comparison here.]
+circuits/claim/main.circom:59:32 note CS0004 Field element arithmetic could overflow, which may produce unexpected results. [Field element arithmetic here.]
+circuits/claim/main.circom:72:21 note CS0003 Comparisons with field elements greater than `p/2` may produce unexpected results. [Field element comparison here.]
+circuits/claim/main.circom:72:38 note CS0004 Field element arithmetic could overflow, which may produce unexpected results. [Field element arithmetic here.]
+circuits/claim/main.circom:81:21 note CS0003 Comparisons with field elements greater than `p/2` may produce unexpected results. [Field element comparison here.]
+circuits/claim/main.circom:81:38 note CS0004 Field element arithmetic could overflow, which may produce unexpected results. [Field element arithmetic here.]
+circuits/claim/main.circom:100:5 warning CS0017 Intermediate signals should typically occur in at least two separate constraints. [The intermediate signal `recipientSq` is declared here.]
+circuits/claim/main.circom:101:21 note CS0004 Field element arithmetic could overflow, which may produce unexpected results. [Field element arithmetic here.]
+circuits/claim/merkle_proof.circom:20:16 note CS0004 Field element arithmetic could overflow, which may produce unexpected results. [Field element arithmetic here.]
+circuits/claim/merkle_proof.circom:23:21 note CS0003 Comparisons with field elements greater than `p/2` may produce unexpected results. [Field element comparison here.]
+circuits/claim/merkle_proof.circom:23:32 note CS0004 Field element arithmetic could overflow, which may produce unexpected results. [Field element arithmetic here.]
+circuits/claim/merkle_proof.circom:25:21 note CS0004 Field element arithmetic could overflow, which may produce unexpected results. [Field element arithmetic here.]
+circuits/claim/merkle_proof.circom:27:30 note CS0004 Field element arithmetic could overflow, which may produce unexpected results. [Field element arithmetic here.]
+circuits/claim/merkle_proof.circom:28:30 note CS0004 Field element arithmetic could overflow, which may produce unexpected results. [Field element arithmetic here.]
+circuits/claim/merkle_proof.circom:29:13 note CS0004 Field element arithmetic could overflow, which may produce unexpected results. [Field element arithmetic here.]
+total: 45 achados (43 note, 2 warning)

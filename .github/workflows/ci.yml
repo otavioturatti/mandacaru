@@ -47,6 +47,108 @@ jobs:
       - name: shellcheck dos scripts que usam só a CLI do Caatinga
         run: shellcheck scripts/attack/ctg-cli.sh scripts/relayer/submit-ctg.sh
 
+  # Análise estática dos templates próprios do circuito. O resumo da saída fica em
+  # tests/circuit/circomspect/esperado.txt, e cada achado tem justificativa em
+  # docs/evidencias/v3/circomspect-ci.md; achado novo, sumido ou sem justificativa
+  # faz o job falhar.
+  circomspect:
+    name: Circuito, análise estática (circomspect)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        id: cache-circomspect
+        with:
+          path: .tools/circomspect-0.9.0
+          key: circomspect-0.9.0-beee59fd-rust-1.100.1-${{ runner.os }}
+
+      # O circomspect não publica binário de release. O pacote do crates.io tem o
+      # Cargo.lock, com o checksum de cada dependência; o sha256 conferido aqui é o
+      # do próprio pacote, o mesmo que o índice do crates.io registra.
+      - name: circomspect 0.9.0 (pacote do crates.io com sha256 conferido, Rust 1.100.1)
+        if: steps.cache-circomspect.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL -o /tmp/circomspect-0.9.0.crate https://static.crates.io/crates/circomspect/circomspect-0.9.0.crate
+          echo "beee59fd44580659565f9a3b26d2f492f8fb38fb2f38142b2322e80ee547a03f  /tmp/circomspect-0.9.0.crate" | sha256sum -c -
+          tar -xzf /tmp/circomspect-0.9.0.crate -C /tmp
+          rustup toolchain install 1.100.1 --profile minimal
+          cargo +1.100.1 install --locked --path /tmp/circomspect-0.9.0 --root .tools/circomspect-0.9.0
+
+      - name: circomspect nos templates próprios, com a saída igual à versionada
+        env:
+          CIRCOMSPECT: ${{ github.workspace }}/.tools/circomspect-0.9.0/bin/circomspect
+        run: bash tests/circuit/circomspect/check.sh
+
+      - name: shellcheck dos scripts de análise do circuito
+        run: shellcheck tests/circuit/circomspect/check.sh tests/circuit/picus/check.sh tests/circuit/picus/mutantes.sh
+
+  # Verificação formal de unicidade: dados os sinais de entrada, todo sinal do witness é
+  # único (nenhum sinal sub-restrito), no campo escalar do BLS12-381. Alvos: cada template
+  # próprio e o circuito inteiro, compilados com --O0; mais dois controles da ferramenta.
+  # Resultados e limites em docs/evidencias/v3/picus-v3.log e no THREAT_MODEL, G1.
+  picus:
+    name: Circuito, unicidade (Picus)
+    runs-on: ubuntu-24.04
+    env:
+      CIRCOM: ${{ github.workspace }}/.tools/circom
+      PICUS: ${{ github.workspace }}/.tools/Picus/run-picus
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: circom 2.1.9 (mesmo binário e SHA-256 que o Caatinga fixa)
+        run: |
+          mkdir -p .tools
+          curl -fsSL -o .tools/circom https://github.com/iden3/circom/releases/download/v2.1.9/circom-linux-amd64
+          echo "e5575829252d763b7818049df9de2ef9304df834697de77fa63ce7babc23c967  .tools/circom" | sha256sum -c -
+          chmod +x .tools/circom
+
+      # A build "gpl" é a que traz o CoCoA, de que o cvc5 precisa para a teoria de corpos finitos.
+      - name: cvc5 1.5.0 (build gpl, com corpos finitos)
+        run: |
+          curl -fsSL -o /tmp/cvc5.zip https://github.com/cvc5/cvc5/releases/download/cvc5-1.5.0/cvc5-Linux-x86_64-static-gpl.zip
+          echo "7370dd741feec8afb042ea250c7b24f0672f3341b51ebe9f35fb630cb3c33914  /tmp/cvc5.zip" | sha256sum -c -
+          unzip -q /tmp/cvc5.zip -d .tools
+          echo "$PWD/.tools/cvc5-Linux-x86_64-static-gpl/bin" >> "$GITHUB_PATH"
+
+      - name: Racket 8.10 (pacote do Ubuntu 24.04)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends racket
+          racket --version
+
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        id: cache-racket
+        with:
+          path: ~/.local/share/racket
+          key: picus-racket-8.10-rosette-373c8c35-graph-9d77ab18-csv-069af9ad-${{ runner.os }}
+
+      - name: Dependências do Picus em versões fixas (rosette, graph, csv-reading)
+        if: steps.cache-racket.outputs.cache-hit != 'true'
+        run: |
+          raco pkg install --batch --auto --no-docs --name rosette "https://github.com/emina/rosette.git#373c8c35e4a7667f38fce10cf0b74ae17de07f1d"
+          raco pkg install --batch --auto --no-docs --name graph "https://github.com/stchang/graph.git?path=graph#9d77ab184e26f4f3c917c7bd49eda2e980a24fae"
+          raco pkg install --batch --auto --no-docs --name csv-reading --checksum 069af9ad8bec03781a7cc96eb70dfce64bd71daa "https://www.neilvandyke.org/racket/csv-reading.zip"
+
+      # O patch faz o Picus ler os coeficientes do R1CS no campo do próprio arquivo; sem
+      # ele, lê módulo o primo do BN254 e verifica outro sistema de restrições.
+      - name: Picus 138b151 com a correção do campo do R1CS
+        run: |
+          git init -q .tools/Picus
+          git -C .tools/Picus fetch -q --depth 1 https://github.com/Veridise/Picus.git 138b151d3a388e5b6c040c163e0a1db04f2ceda6
+          git -C .tools/Picus checkout -q FETCH_HEAD
+          git -C .tools/Picus apply "$PWD/tests/circuit/picus/picus-campo-do-r1cs.patch"
+          raco make .tools/Picus/picus.rkt
+          raco pkg show -l -u --all
+
+      - name: Unicidade dos templates próprios e do circuito inteiro (BLS12-381)
+        timeout-minutes: 15
+        run: bash tests/circuit/picus/check.sh
+
   contratos:
     name: Contratos (Rust)
     runs-on: ubuntu-24.04

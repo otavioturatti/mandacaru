@@ -77,8 +77,8 @@ Registro de cada passo, na ordem em que aconteceu. Horários em UTC. Os registro
 - Beacon: `fase1/pot14_beacon.ptau`, sha256 `e0afd830c855d29a8d89ca63473325f3256fa1eb7295fd1626f6d873c52112bd`. Contribution Response Hash `d02badbb 7a07da5a 7a2c3e18 18d7082a 35ba0343 1efd60f7 4add4e84 d4f8e06b 98f94a7c 0c4a7d20 f090f7a9 1c2ad201 6256ab77 221528fa 2ddadf4e e85a768b`; Next Challenge Hash `74c14030 bed16694 cd13336b 26d2ce89 8bf5b70a 8401b5c3 d59797b5 22ebcb1f c399719e eb172726 4a3de552 d6f3d773 8d575d67 611722a9 5abd1ebe 669c50eb`.
 - **Ptau final:** `fase1/pot14_final.ptau`, 28.320.124 bytes, sha256 **`b24775b0a5d5a0582f7b0de4e424a0647db51f0ead0f2bfccf5b8ebc26e3fd7d`**.
 - Conferência: `snarkjs powersoftau verify fase1/pot14_final.ptau` lista as contribuições #1 a #3 e o beacon #4 (gerador `5ce51b29...9884`, 2^10 iterações) e termina em `Powers of Tau Ok!`.
-- Registro: `registros/fase1-beacon.log`. O push deste passo dispara um run em que o runner busca ele mesmo o hash do ledger, recalcula o beacon e o prepare phase2 e confere que os dois arquivos são idênticos aos publicados.
-- Commit: `d95dea3`. Run do Actions que recalcula o beacon: https://github.com/otavioturatti/mandacaru/actions/runs/48644094867.
+- Registro: `registros/fase1-beacon.log`.
+- Commit: `d95dea3`. No run https://github.com/otavioturatti/mandacaru/actions/runs/48644094867 (sucesso), disparado por esse push, o runner buscou ele mesmo o hash do ledger 65928808 no Horizon, recalculou o beacon e o prepare phase2 e obteve `pot14_beacon.ptau` e `pot14_final.ptau` idênticos byte a byte aos publicados (mesmos sha256); depois rodou `powersoftau verify` no final, `Powers of Tau Ok!`.
 
 ## Fase 2 (chave do circuito)
 
@@ -116,3 +116,19 @@ Registro de cada passo, na ordem em que aconteceu. Horários em UTC. Os registro
 - Contribution Hash: `a9fa86ef adb12c1a 396d4764 510d8947 caa0ad80 2d9873ff b001171b d9204dc4 bcb38b2e 2abd1ce1 6f0448c2 d116e2c6 3a20d10e d69c7f8b 4314cf86 addd531e`.
 - Conferência: `zkey verify` da entrada e da saída, `ZKey Ok!`.
 - Registro: `registros/claim_0002.zkey.log`.
+
+### Passo 2.3: contribuição 3 de 3, runner efêmero do GitHub Actions
+
+- Onde: runner hospedado pelo GitHub (imagem ubuntu24 20261129.29.1, Linux x86_64), node v22.23.5. Run: https://github.com/otavioturatti/mandacaru/actions/runs/48645002406, disparado pelo push do commit `385614d`.
+- Quando: 2026-12-10T20:53:10Z a 20:54:07Z.
+- Nome gravado no arquivo: `Mandacaru claim v3 fase 2, 3 de 3: runner do GitHub Actions`.
+- Entropia: 64 bytes de `/dev/urandom` do runner, pelo pipe ao snarkjs, não impressos nem gravados; o runner foi destruído no fim do job.
+- Entrada: `fase2/claim_0002.zkey`, sha256 `d7fb7d6dff489a694aa95fc7fa517f36406b6d0e210a8e50781568b61ca0ee26` (conferida pelo runner antes de contribuir).
+- Saída: `fase2/claim_0003.zkey`, sha256 `f2f6184a391b8e67b68c2a1ddd5f7780f3bcdde382ad21e8de145b3b6225ab30`.
+- Contribution Hash: `c8b6fcb9 cb6f5b06 ca88df8f 586fe57c 27d99929 a258482a 0c1ee50a b3ddd843 979806ad 3fa1b7f8 3fc86d53 7574bf65 1de8bd25 825653ef f8b94704 384ad9ac`.
+- Commit: `8599916`, autor `github-actions[bot]`, empurrado pelo próprio runner com o `GITHUB_TOKEN` do job.
+- Registro: `registros/claim_0003.zkey.log`.
+
+### Passo 2.4: anúncio do beacon da fase 2
+
+- Depois da última contribuição da fase (commit `8599916`), os autores anunciaram o ledger **65929084** da rede principal da Stellar em `anuncios/fase2.md`, às 2026-12-10T20:54:50Z, quando o último ledger fechado era o 65928964 (120 ledgers antes, cerca de 10 minutos).

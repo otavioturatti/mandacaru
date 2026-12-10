@@ -1,0 +1,18 @@
+$ npm run tx:costs -- 4a37cf01103e32c58a656fe0db78854bc62c7525af182f34963bfbca62d4e010 c711f4eda581208d2343ee2865f53359c26b0b3af24b305d35a0e71d0f08f2d7 5759ad09087c21793818d75a7fb67e2383b025398f2406174e9da65fed51f5b1 6a6d6ba08f89556795d3da48ea367f349dbf560d7e26947dc0e53269d7d4d570 05f214194fca291a50c581f9f2dbe3b004573c90a6149ca76a94f8f907f4ebcd 4ef8b47c6f9781be20b418153f20c2f96af9cf9e3dbe444cc0649256e9a5f071 113b5391cd9a1ab4369985168e570258a8bf39dec5743fefb88e87881d49d728 041569b8d9d8ad114fcc257837df14d5a35a2e875af1611e0c3e8a4810d6a0cf c72da966fffa5f23905748ede565d5c9fbbaa8d2673bf5d6ba1aeec6fa0fb450 a554e678032d9c00e9a23351ad8132f604ddf2305efcec947f4379ddac3c5cab 1386a5af1f5932b3ab5fced202da59e11c1da99a4998dc249ab3595520bbc841 f427f3b4ba27a00a03cf67d4f967bcc66ed6c8f3679c0dbb8855c56096043d26 52458d357f2f69f116531b350fb2ffb1fcc5dcd8ef093b2a146f17b60996ebd3 c12643e37d6babcd9789c0d13d9004b9cf9869e381902c5de0b43c97973c8345 acadef135a854e63bb949481b39daff2b556e6e1d2841f786a3d7d4c3a1c8d62
+hash              status   instruções (% do limite)   footprint só leitura/escrita   bytes escritos (% do limite)   taxa (XLM)
+4a37cf01103e32c5  SUCCESS    39.824.834 (10.0%)            2 / 34                6.104 (4.6%)              2.5162
+c711f4eda581208d  SUCCESS    11.850.249 (3.0%)            2 / 12                3.648 (2.8%)              0.6768
+5759ad09087c2179  SUCCESS    41.023.455 (10.3%)            2 / 34                7.616 (5.8%)              2.1683
+6a6d6ba08f895567  SUCCESS     6.059.025 (1.5%)            2 / 6                 6.480 (4.9%)              0.2717
+05f214194fca291a  SUCCESS    22.497.222 (5.6%)            3 / 1                   536 (0.4%)              0.2213
+4ef8b47c6f9781be  SUCCESS    22.512.051 (5.6%)            3 / 1                   568 (0.4%)              0.2345
+113b5391cd9a1ab4  SUCCESS    26.811.958 (6.7%)            3 / 1                   568 (0.4%)              0.2346
+041569b8d9d8ad11  SUCCESS    26.802.998 (6.7%)            3 / 1                   552 (0.4%)              0.2284
+c72da966fffa5f23  SUCCESS     1.497.650 (0.4%)            4 / 3                   828 (0.6%)              0.0158
+a554e678032d9c00  SUCCESS    62.338.757 (15.6%)            6 / 4                   964 (0.7%)              0.0742
+1386a5af1f5932b3  SUCCESS    62.340.352 (15.6%)            6 / 4                   980 (0.7%)              0.0742
+f427f3b4ba27a00a  SUCCESS    62.341.948 (15.6%)            6 / 4                   996 (0.8%)              0.0742
+52458d357f2f69f1  FAILED     74.806.509 (18.7%)            6 / 4                   964 (0.7%)              0.0032
+c12643e37d6babcd  FAILED     62.338.757 (15.6%)            6 / 4                   964 (0.7%)              0.0028
+acadef135a854e63  SUCCESS             0 (0.0%)           13 / 0                     0 (0.0%)              148.6086
+EXIT 0

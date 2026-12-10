@@ -40,13 +40,19 @@ const pt = {
     "Você faz o papel de uma das {total} famílias de demonstração do cadastro: {fit} se encaixam nas regras da campanha {campaign} e {out} não. As credenciais delas são públicas de propósito, com dinheiro de teste. Como o cadastro só cresce, elas valem em qualquer campanha deste aid aberta depois delas; por isso, este aid da testnet é só de demonstração. Numa campanha de verdade, os segredos ficam no celular da família.",
   "claim.credential.label": "Credencial (1 a {total})",
   "claim.credential.random": "Sortear uma que se encaixa e ainda não sacou",
+  "claim.credential.randomSpent": "Sortear uma que se encaixa e já sacou",
   "claim.credential.loading": "Carregando as credenciais de demonstração…",
   "claim.credential.picking": "Procurando uma credencial que se encaixa e ainda não sacou…",
+  "claim.credential.pickingSpent": "Procurando uma credencial que se encaixa e já sacou…",
   "claim.credential.checking": "Conferindo a credencial nº {family}…",
   "claim.credential.free": "A credencial nº {family} se encaixa nas regras e ainda não sacou.",
   "claim.credential.onlyOne":
     "A credencial nº {family} é a única que se encaixa e ainda não sacou: ela continua escolhida, e o saque dela segue possível.",
-  "claim.credential.spent": "A credencial nº {family} já sacou. Escolha outra.",
+  "claim.credential.spent": "A credencial nº {family} já sacou. Escolha outra, ou demonstre com ela no modo de reserva, sem gastar nada.",
+  "claim.credential.reserveSpent":
+    "A credencial nº {family} já sacou. No modo de reserva, ela mostra a prova aceita pelo verifier e a recusa do aid, sem gastar nada.",
+  "claim.credential.reserveFree": "A credencial nº {family} ainda não sacou. No modo de reserva nada é enviado, e ela continua livre.",
+  "claim.credential.autoReserve": "O modo de reserva ligou sozinho e escolheu a credencial nº {family}, que já sacou.",
   "claim.credential.outside": "A credencial nº {family} não se encaixa: {reason}. O circuito não deixa gerar a prova.",
   "claim.credential.outsideLink": "Ver essa tentativa",
   "reason.municipio": "o município não está na lista",
@@ -59,6 +65,11 @@ const pt = {
   "claim.again": "Sacar com outra credencial",
   "claim.running": "Sacando…",
   "claim.steps": "Etapas do saque",
+  "claim.reserve.start": "Gerar a prova e simular",
+  "claim.reserve.again": "Simular com outra credencial",
+  "claim.reserve.running": "Simulando…",
+  "claim.reserve.error": "A simulação não terminou: {message}",
+  "claim.steps.reserve": "Etapas da simulação",
   "step.wallet": "Criar uma carteira nova",
   "step.tree": "Montar o caminho até a raiz",
   "step.circuit": "Baixar o circuito",
@@ -66,6 +77,8 @@ const pt = {
   "step.relayer": "Criar o relayer descartável",
   "step.submit": "Enviar o saque",
   "step.balance": "Conferir o saldo",
+  "step.verify": "Simular a verificação no verifier",
+  "step.aidSim": "Simular o saque no aid",
   "step.status.waiting": "aguardando",
   "step.status.running": "em andamento",
   "step.status.done": "feito",
@@ -76,6 +89,10 @@ const pt = {
   "step.detail.relayer": "conta nova, paga pelo friendbot",
   "step.detail.submit": "aceito pelo contrato",
   "step.detail.balance": "{amount} na carteira nova",
+  "step.detail.verify.true": "true: a prova confere",
+  "step.detail.verify.false": "false: a prova não confere",
+  "step.detail.aidSim.refused": "recusado: {name} (erro {code})",
+  "step.detail.aidSim.accepted": "aceitaria; nada foi enviado",
 
   "browser.title": "Só no seu navegador",
   "browser.flower.mine": "A flor em destaque é a da credencial nº {family}. Numa campanha real, só a família saberia qual é; aqui a credencial é pública.",
@@ -97,6 +114,7 @@ const pt = {
   "browser.wallet": "Carteira nova",
   "browser.wallet.note": "A chave secreta dela fica só nesta aba.",
   "browser.wallet.waiting": "criada no primeiro passo",
+  "browser.wallet.reserveNote": "No modo de reserva, ela só serve de destinatário na prova: nada é enviado a ela.",
   "browser.climb.title": "O caminho da sua folha até a raiz",
   "browser.climb.text":
     "Seu navegador sobe os 16 níveis da árvore do cadastro, da sua folha até a raiz que a campanha gravou na abertura. A prova afirma esse caminho sem mostrá-lo.",
@@ -118,6 +136,12 @@ const pt = {
   "network.relayer": "Enviado por",
   "network.tx": "Transação",
   "network.balance": "Saldo da carteira nova",
+  "network.reserve":
+    "No modo de reserva, nada disto é enviado: a chamada é só simulada no RPC, que vê a prova e o nullifier como numa tentativa de saque.",
+  "network.verifier": "Verifier (simulação)",
+  "network.aid": "Aid (simulação)",
+  "network.aid.accepted": "aceitaria o saque",
+  "network.aid.refused": "recusa: {name} (erro {code})",
   "network.waiting": "ainda não",
   "network.relayer.note": "conta descartável, criada agora",
   "network.criteria.note":
@@ -126,6 +150,28 @@ const pt = {
   "claim.viewTx": "Ver a transação no stellar.expert",
   "claim.error": "O saque não terminou: {message}",
   "claim.dissolved": "A prova saiu. Sua flor voltou para o meio das outras.",
+
+  "reserve.toggle": "Demonstrar sem gastar credencial",
+  "reserve.toggle.hint": "Só simulação: nada é enviado à rede, nada é cobrado, e nenhuma credencial é gasta.",
+  "reserve.title": "Modo de reserva",
+  "reserve.reason.chosen": "Ligado por você.",
+  "reserve.reason.url": "Ligado pelo endereço da página (?reserva=1).",
+  "reserve.reason.exhausted": "Por isso o modo de reserva ligou sozinho.",
+  "reserve.what":
+    "O site usa uma credencial que já sacou, gera a prova de verdade no seu navegador e pede ao verifier, em simulação, que a confira com os 5 sinais públicos que o aid montaria. Depois simula o saque no aid.",
+  "reserve.proves":
+    "O que isto prova: o verifier implantado aceita a prova gerada aqui (true) para a raiz e as regras gravadas na campanha {campaign}, e o aid recusa a credencial que já sacou (AlreadyClaimed, erro 7), antes de olhar a prova.",
+  "reserve.notProves":
+    "O que não prova: que um saque novo seria pago. Isso só uma credencial livre mostraria, e aqui nenhum dinheiro se move.",
+  "reserve.announce.on": "Modo de reserva ligado: o saque e três fraudes passam a ser só simulados, e nada é enviado.",
+  "reserve.announce.off": "Modo de reserva desligado: o saque volta a ser enviado de verdade, na testnet.",
+  "reserve.done.refused7":
+    "A prova gerada no seu navegador é válida: o verifier devolveu true. O aid recusa esta credencial porque ela já sacou (AlreadyClaimed, erro 7). É a trava de saque repetido: o contrato guarda cada nullifier usado e confere isso antes de olhar a prova.",
+  "reserve.done.accepted":
+    "A prova é válida (o verifier devolveu true), e o aid aceitaria este saque. Como foi só simulação, nada foi pago, e a credencial continua livre.",
+  "reserve.done.other": "A prova é válida (o verifier devolveu true), mas o aid recusaria por outro motivo: {reason}",
+  "reserve.done.invalid": "O verifier devolveu false para a prova gerada aqui. Isso não deveria acontecer.",
+  "reserve.done.nothing": "Nada foi enviado nem cobrado: o saldo da campanha e os nullifiers gastos continuam como estavam.",
 
   "attacks.title": "Tente enganar o contrato",
   "attacks.lead":
@@ -168,12 +214,29 @@ const pt = {
   "attacks.cross.failed":
     "Isso já foi enviado de verdade, sem simulação, da campanha 1 para a 3: a transação ficou gravada como FAILED.",
   "attacks.valid.needed": "Antes, o site gera uma prova válida de outra família que se encaixa, e não a envia.",
+  "attacks.valid.neededReserve": "Antes, o site gera uma prova válida de uma família que já sacou, e não a envia.",
   "attacks.valid.making": "Gerando uma prova válida de outra família…",
   "attacks.valid.ready": "Parte de uma prova válida da credencial nº {family}, gerada em {seconds} s e não enviada.",
+  "attacks.valid.readySpent": "Parte de uma prova válida da credencial nº {family}, que já sacou, gerada em {seconds} s e não enviada.",
   "attacks.valid.none":
-    "Não há credencial livre para a prova de controle: as {fit} credenciais de demonstração que se encaixam já sacaram. Sem uma prova válida ainda não usada, esta fraude não tem de onde partir.",
+    "Não há credencial livre para a prova de controle: as {fit} credenciais de demonstração que se encaixam já sacaram.",
   "attacks.valid.onlySelected":
-    "A única credencial livre que se encaixa é a nº {family}, a escolhida para o seu saque. A prova de controle precisa ser de outra credencial, e não sobrou nenhuma.",
+    "A única credencial livre que se encaixa é a nº {family}, a escolhida para o seu saque, e a prova de controle precisa ser de outra. Por isso esta fraude partiu da prova de uma credencial que já sacou e foi direto ao verifier, em simulação.",
+  "attacks.reserve.note":
+    "A troca de carteira, a prova adulterada e a prova de outra campanha vão direto ao verifier, em simulação. O site monta os 5 sinais públicos como o aid montaria e troca só o que a fraude troca. Isso prova que a conta do Groth16 recusa a fraude, mesmo com a prova de uma credencial que já sacou. Não passa pelo aid: as travas que ele confere antes da prova (campanha fechada, prazo, teto, saldo e nullifier gasto) ficam de fora. No aid, um false do verifier vira InvalidProof (erro 8).",
+  "attacks.verifier.control.ok": "Sem a fraude, o verifier aceita a mesma prova com os sinais que o aid montaria (true).",
+  "attacks.verifier.control.bad":
+    "Sem a fraude, o verifier devolveu false: a prova de partida não confere, e esta tentativa não prova nada.",
+  "attacks.verifier.changed": "Sinais públicos que a fraude trocou: {names}.",
+  "attacks.verifier.sameSignals": "Os 5 sinais públicos são os mesmos do controle; o que muda é a prova.",
+  "attacks.verifier.unchanged": "Nada foi enviado: o verifier não guarda estado, e a simulação só faz a conta.",
+  "attacks.verifier.accepted": "O verifier devolveu true. Isso não deveria acontecer.",
+  "attacks.swap.whyVerifier":
+    "O aid calcularia o recipientHash a partir da carteira do ladrão. A prova foi feita para outra carteira, então, com esse sinal, a conta do Groth16 não fecha.",
+  "attacks.forged.whyVerifier":
+    "Com os mesmos sinais que ele aceitou no controle, o verifier recusa a prova com C no lugar de A: a conta do Groth16 não fecha.",
+  "attacks.cross.whyVerifier":
+    "Na campanha {other}, o aid montaria o escopo dela e usaria a raiz e o hash das regras que ela gravou. A prova traz os da campanha {campaign}, e a conta do Groth16 não fecha.",
   "attacks.why.controlSpent":
     "O contrato recusou pelo nullifier já gasto (AlreadyClaimed), antes de olhar a prova: a credencial da prova de controle foi sacada enquanto isso. O site descartou essa prova de controle; na próxima tentativa, gera outra.",
   "attacks.why.closed": "A campanha {target} foi fechada pelo órgão (CampaignClosed): o contrato recusa antes de olhar a prova.",
@@ -189,6 +252,7 @@ const pt = {
   "stamp.7": "Recusado: saque repetido (erro 7)",
   "stamp.8": "Recusado: prova inválida (erro 8)",
   "stamp.other": "Recusado: {name} (erro {code})",
+  "stamp.false": "Recusado pelo verifier: false",
   "stamp.noProof.municipio": "Sem prova: município fora da lista",
   "stamp.noProof.renda": "Sem prova: renda acima do limite",
   "attacks.accepted": "Aceito. Isso não deveria acontecer.",
@@ -317,13 +381,19 @@ const en: Record<Key, string> = {
     "You play one of the {total} demo families in the registry: {fit} meet the rules of campaign {campaign} and {out} do not. Their credentials are public on purpose, with test money. Since the registry only grows, they work in any campaign of this aid opened after them; that is why this testnet aid is for demonstration only. In a real campaign, the secrets stay on the family's phone.",
   "claim.credential.label": "Credential (1 to {total})",
   "claim.credential.random": "Pick one that fits and has not claimed",
+  "claim.credential.randomSpent": "Pick one that fits and has already claimed",
   "claim.credential.loading": "Loading the demo credentials…",
   "claim.credential.picking": "Looking for a credential that fits and has not claimed yet…",
+  "claim.credential.pickingSpent": "Looking for a credential that fits and has already claimed…",
   "claim.credential.checking": "Checking credential #{family}…",
   "claim.credential.free": "Credential #{family} meets the rules and has not claimed yet.",
   "claim.credential.onlyOne":
     "Credential #{family} is the only one that fits and has not claimed yet: it stays selected, and it can still claim.",
-  "claim.credential.spent": "Credential #{family} has already claimed. Pick another one.",
+  "claim.credential.spent": "Credential #{family} has already claimed. Pick another one, or demonstrate with it in reserve mode, without spending anything.",
+  "claim.credential.reserveSpent":
+    "Credential #{family} has already claimed. In reserve mode, it shows the proof accepted by the verifier and the aid's refusal, without spending anything.",
+  "claim.credential.reserveFree": "Credential #{family} has not claimed yet. In reserve mode nothing is sent, and it stays free.",
+  "claim.credential.autoReserve": "Reserve mode turned on by itself and picked credential #{family}, which has already claimed.",
   "claim.credential.outside":
     "Credential #{family} does not fit: {reason}. The circuit does not let it generate the proof.",
   "claim.credential.outsideLink": "See that attempt",
@@ -337,6 +407,11 @@ const en: Record<Key, string> = {
   "claim.again": "Claim with another credential",
   "claim.running": "Claiming…",
   "claim.steps": "Claim steps",
+  "claim.reserve.start": "Generate the proof and simulate",
+  "claim.reserve.again": "Simulate with another credential",
+  "claim.reserve.running": "Simulating…",
+  "claim.reserve.error": "The simulation did not finish: {message}",
+  "claim.steps.reserve": "Simulation steps",
   "step.wallet": "Create a fresh wallet",
   "step.tree": "Build the path to the root",
   "step.circuit": "Download the circuit",
@@ -344,6 +419,8 @@ const en: Record<Key, string> = {
   "step.relayer": "Create the throwaway relayer",
   "step.submit": "Send the claim",
   "step.balance": "Check the balance",
+  "step.verify": "Simulate the verifier check",
+  "step.aidSim": "Simulate the claim in the aid",
   "step.status.waiting": "waiting",
   "step.status.running": "running",
   "step.status.done": "done",
@@ -354,6 +431,10 @@ const en: Record<Key, string> = {
   "step.detail.relayer": "new account, funded by friendbot",
   "step.detail.submit": "accepted by the contract",
   "step.detail.balance": "{amount} in the fresh wallet",
+  "step.detail.verify.true": "true: the proof checks out",
+  "step.detail.verify.false": "false: the proof does not check out",
+  "step.detail.aidSim.refused": "refused: {name} (error {code})",
+  "step.detail.aidSim.accepted": "would accept; nothing was sent",
 
   "browser.title": "Only in your browser",
   "browser.flower.mine": "The highlighted flower belongs to credential #{family}. In a real campaign only the family would know which one it is; here the credential is public.",
@@ -375,6 +456,7 @@ const en: Record<Key, string> = {
   "browser.wallet": "Fresh wallet",
   "browser.wallet.note": "Its secret key stays in this tab only.",
   "browser.wallet.waiting": "created in the first step",
+  "browser.wallet.reserveNote": "In reserve mode, it is only the recipient in the proof: nothing is sent to it.",
   "browser.climb.title": "The path from your leaf to the root",
   "browser.climb.text":
     "Your browser climbs the 16 levels of the registry tree, from your leaf to the root the campaign stored when it opened. The proof states this path without showing it.",
@@ -396,6 +478,12 @@ const en: Record<Key, string> = {
   "network.relayer": "Sent by",
   "network.tx": "Transaction",
   "network.balance": "Fresh wallet balance",
+  "network.reserve":
+    "In reserve mode, none of this is sent: the call is only simulated on the RPC, which sees the proof and the nullifier as in a claim attempt.",
+  "network.verifier": "Verifier (simulation)",
+  "network.aid": "Aid (simulation)",
+  "network.aid.accepted": "would accept the claim",
+  "network.aid.refused": "refuses: {name} (error {code})",
   "network.waiting": "not yet",
   "network.relayer.note": "throwaway account, created just now",
   "network.criteria.note":
@@ -404,6 +492,28 @@ const en: Record<Key, string> = {
   "claim.viewTx": "See the transaction on stellar.expert",
   "claim.error": "The claim did not finish: {message}",
   "claim.dissolved": "The proof is out. Your flower went back among the others.",
+
+  "reserve.toggle": "Demonstrate without spending a credential",
+  "reserve.toggle.hint": "Simulation only: nothing is sent to the network, nothing is charged, and no credential is spent.",
+  "reserve.title": "Reserve mode",
+  "reserve.reason.chosen": "Turned on by you.",
+  "reserve.reason.url": "Turned on by the page address (?reserva=1).",
+  "reserve.reason.exhausted": "So reserve mode turned on by itself.",
+  "reserve.what":
+    "The site uses a credential that has already claimed, generates the real proof in your browser and asks the verifier, in simulation, to check it against the 5 public signals the aid would build. Then it simulates the claim in the aid.",
+  "reserve.proves":
+    "What this proves: the deployed verifier accepts the proof generated here (true) for the root and rules stored in campaign {campaign}, and the aid refuses the credential that has already claimed (AlreadyClaimed, error 7), before looking at the proof.",
+  "reserve.notProves":
+    "What it does not prove: that a new claim would be paid. Only a free credential would show that, and no money moves here.",
+  "reserve.announce.on": "Reserve mode on: the claim and three attacks are now only simulated, and nothing is sent.",
+  "reserve.announce.off": "Reserve mode off: the claim is sent for real again, on testnet.",
+  "reserve.done.refused7":
+    "The proof generated in your browser is valid: the verifier returned true. The aid refuses this credential because it has already claimed (AlreadyClaimed, error 7). That is the repeated-claim lock: the contract stores every used nullifier and checks it before looking at the proof.",
+  "reserve.done.accepted":
+    "The proof is valid (the verifier returned true), and the aid would accept this claim. Since it was only a simulation, nothing was paid, and the credential stays free.",
+  "reserve.done.other": "The proof is valid (the verifier returned true), but the aid would refuse for another reason: {reason}",
+  "reserve.done.invalid": "The verifier returned false for the proof generated here. This should not happen.",
+  "reserve.done.nothing": "Nothing was sent or charged: the campaign balance and the spent nullifiers are as they were.",
 
   "attacks.title": "Try to fool the contract",
   "attacks.lead":
@@ -446,12 +556,28 @@ const en: Record<Key, string> = {
   "attacks.cross.failed":
     "This was already sent for real, without simulation, from campaign 1 to campaign 3: the transaction was recorded as FAILED.",
   "attacks.valid.needed": "First, the site generates a valid proof for another family that fits, and does not send it.",
+  "attacks.valid.neededReserve": "First, the site generates a valid proof for a family that has already claimed, and does not send it.",
   "attacks.valid.making": "Generating a valid proof for another family…",
   "attacks.valid.ready": "Starts from a valid proof for credential #{family}, generated in {seconds} s and not sent.",
-  "attacks.valid.none":
-    "There is no free credential for the control proof: all {fit} demo credentials that fit have already claimed. Without a valid, unused proof, this attack has nothing to start from.",
+  "attacks.valid.readySpent": "Starts from a valid proof for credential #{family}, which has already claimed, generated in {seconds} s and not sent.",
+  "attacks.valid.none": "There is no free credential for the control proof: all {fit} demo credentials that fit have already claimed.",
   "attacks.valid.onlySelected":
-    "The only free credential that fits is #{family}, the one chosen for your claim. The control proof must come from another credential, and none is left.",
+    "The only free credential that fits is #{family}, the one chosen for your claim, and the control proof must come from another one. So this attack started from the proof of a credential that has already claimed and went straight to the verifier, in simulation.",
+  "attacks.reserve.note":
+    "The wallet swap, the tampered proof and the other campaign's proof go straight to the verifier, in simulation. The site builds the 5 public signals as the aid would and changes only what the attack changes. This proves the Groth16 equation rejects the attack, even with the proof of a credential that has already claimed. It does not go through the aid: the checks it makes before the proof (closed campaign, deadline, cap, balance and spent nullifier) are left out. In the aid, a false from the verifier becomes InvalidProof (error 8).",
+  "attacks.verifier.control.ok": "Without the attack, the verifier accepts the same proof with the signals the aid would build (true).",
+  "attacks.verifier.control.bad":
+    "Without the attack, the verifier returned false: the starting proof does not check out, and this attempt proves nothing.",
+  "attacks.verifier.changed": "Public signals the attack changed: {names}.",
+  "attacks.verifier.sameSignals": "The 5 public signals are the same as in the control; what changes is the proof.",
+  "attacks.verifier.unchanged": "Nothing was sent: the verifier keeps no state, and the simulation only does the math.",
+  "attacks.verifier.accepted": "The verifier returned true. This should not happen.",
+  "attacks.swap.whyVerifier":
+    "The aid would compute the recipientHash from the thief's wallet. The proof was made for another wallet, so with that signal the Groth16 equation does not hold.",
+  "attacks.forged.whyVerifier":
+    "With the same signals it accepted in the control, the verifier refuses the proof with C in place of A: the Groth16 equation does not hold.",
+  "attacks.cross.whyVerifier":
+    "In campaign {other}, the aid would build its scope and use the root and rules hash it stored. The proof carries those of campaign {campaign}, and the Groth16 equation does not hold.",
   "attacks.why.controlSpent":
     "The contract refused on the already spent nullifier (AlreadyClaimed), before looking at the proof: the control proof's credential was claimed in the meantime. The site dropped that control proof; the next try generates another one.",
   "attacks.why.closed": "Campaign {target} was closed by the agency (CampaignClosed): the contract refuses before looking at the proof.",
@@ -467,6 +593,7 @@ const en: Record<Key, string> = {
   "stamp.7": "Refused: repeated claim (error 7)",
   "stamp.8": "Refused: invalid proof (error 8)",
   "stamp.other": "Refused: {name} (error {code})",
+  "stamp.false": "Refused by the verifier: false",
   "stamp.noProof.municipio": "No proof: municipality not on the list",
   "stamp.noProof.renda": "No proof: income above the limit",
   "attacks.accepted": "Accepted. This should not happen.",

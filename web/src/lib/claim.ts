@@ -150,7 +150,12 @@ export async function climb(hash2: Poseidon["poseidon2"], leaf: bigint, siblings
   return nodes;
 }
 
-export type StepId = "wallet" | "tree" | "circuit" | "prove" | "relayer" | "submit" | "balance";
+/**
+ * Os passos do saque. Os quatro primeiros são comuns; depois, o saque de verdade segue por
+ * "relayer", "submit" e "balance", e o modo de reserva (lib/reserve.ts) por "verify" (o
+ * verifier, em simulação) e "aidSim" (o claim no aid, em simulação).
+ */
+export type StepId = "wallet" | "tree" | "circuit" | "prove" | "relayer" | "submit" | "balance" | "verify" | "aidSim";
 export type StepEvent = {
   id: StepId;
   status: "running" | "done";

@@ -22,7 +22,7 @@ use soroban_sdk::{
 
 pub mod criteria;
 pub mod tree;
-pub use criteria::MAX_MUNICIPIOS;
+pub use criteria::{MAX_MUNICIPIO, MAX_MUNICIPIOS, MIN_MUNICIPIO};
 use tree::{Hasher, Tree, DEPTH};
 
 /// Ordem do campo escalar do BLS12-381, big-endian.
@@ -69,7 +69,8 @@ pub enum AidError {
     AllClaimed = 16,
     InsufficientFunds = 17,
     ClaimWindowOpen = 18,
-    /// Campanha sem município ou com mais de `MAX_MUNICIPIOS`.
+    /// Campanha sem município, com mais de `MAX_MUNICIPIOS`, ou com um código fora de
+    /// `MIN_MUNICIPIO` a `MAX_MUNICIPIO` (código IBGE de 7 dígitos).
     InvalidMunicipios = 19,
     /// `max_claims` zero ou maior que o total do cadastro na abertura.
     InvalidMaxClaims = 20,
@@ -318,7 +319,8 @@ impl Aid {
     }
 
     /// Abre a campanha: valor por família, prazo de saque, teto de saques e critérios
-    /// (1 a 8 códigos IBGE de município e a renda mensal máxima por pessoa, em centavos).
+    /// (1 a 8 códigos IBGE de município, de 7 dígitos, e a renda mensal máxima por pessoa,
+    /// em centavos).
     /// Grava a raiz e o total do cadastro neste momento (famílias cadastradas depois não
     /// entram nesta campanha) e o hash dos critérios, os dois calculados aqui com o
     /// Poseidon. Devolve a situação da campanha recém-aberta.
@@ -341,7 +343,7 @@ impl Aid {
         if claim_until <= env.ledger().timestamp() {
             return Err(AidError::InvalidDeadline);
         }
-        if municipios.is_empty() || municipios.len() > MAX_MUNICIPIOS {
+        if !criteria::valid_municipios(&municipios) {
             return Err(AidError::InvalidMunicipios);
         }
         let tree = load_tree(&env);
@@ -542,10 +544,7 @@ impl Aid {
 }
 
 mod test;
-// Da fixture da v2 os testes usam só o escopo e o hash do destinatário (mesmas fórmulas
-// na v3); a prova real e a lista da v2 ficam sem uso até chegar a fixture da v3.
 #[cfg(test)]
-#[allow(dead_code)]
 mod test_fixtures;
 mod tree_test;
 #[cfg(test)]

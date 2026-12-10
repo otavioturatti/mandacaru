@@ -1,5 +1,5 @@
-//! Critérios de uma campanha: os municípios atendidos (códigos IBGE de 7 dígitos, de 1
-//! a 8) e a renda mensal máxima por pessoa, em centavos. A prova recebe só o hash deles,
+//! Critérios de uma campanha: os municípios atendidos (de 1 a 8 códigos IBGE, de 7
+//! dígitos) e a renda mensal máxima por pessoa, em centavos. A prova recebe só o hash deles,
 //! o 5º sinal público, calculado aqui com o mesmo Poseidon da árvore e do circuito:
 //!
 //! - a lista é completada até 8 municípios repetindo o último;
@@ -11,6 +11,17 @@ use soroban_sdk::{Env, Vec, U256};
 
 /// Máximo de municípios por campanha: as folhas da árvore dos critérios no circuito.
 pub const MAX_MUNICIPIOS: u32 = 8;
+
+/// Menor e maior código IBGE de município (7 dígitos).
+pub const MIN_MUNICIPIO: u32 = 1_000_000;
+pub const MAX_MUNICIPIO: u32 = 9_999_999;
+
+/// A lista tem de 1 a `MAX_MUNICIPIOS` municípios, todos com código de 7 dígitos.
+pub fn valid_municipios(municipios: &Vec<u32>) -> bool {
+    !municipios.is_empty()
+        && municipios.len() <= MAX_MUNICIPIOS
+        && municipios.iter().all(|m| (MIN_MUNICIPIO..=MAX_MUNICIPIO).contains(&m))
+}
 
 /// Hash dos critérios. Quem chama garante de 1 a `MAX_MUNICIPIOS` municípios.
 pub fn criteria_hash(env: &Env, h: &mut Hasher, municipios: &Vec<u32>, renda_max: u32) -> U256 {

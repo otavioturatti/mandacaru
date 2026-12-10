@@ -5,7 +5,8 @@ use crate::test_fixtures as fx;
 use crate::tree::DEPTH;
 use crate::tree_vectors::{LEAVES, ROOTS};
 use crate::{
-    Aid, AidClient, AidError, CampaignStats, Proof, RegistryStats, MAX_ENROLLED, MAX_MUNICIPIOS, PAGE_SIZE, R_BYTES,
+    Aid, AidClient, AidError, CampaignStats, Proof, RegistryStats, MAX_ENROLLED, MAX_MUNICIPIO, MAX_MUNICIPIOS,
+    MIN_MUNICIPIO, PAGE_SIZE, R_BYTES,
 };
 use core::cell::{Cell, RefCell};
 use soroban_poseidon::poseidon_hash;
@@ -17,7 +18,11 @@ use soroban_sdk::{
 };
 use std::collections::BTreeMap;
 
-// O token BRLt compilado para WASM.
+// Os contratos de verdade, compilados para WASM: o verifier com a VK v3 (5 sinais
+// públicos) embutida pelo `ctg zk build claim --embed-vk` e o token BRLt.
+mod verifier_wasm {
+    soroban_sdk::contractimport!(file = "../verifier/target/wasm32v1-none/release/verifier.wasm");
+}
 mod token_wasm {
     soroban_sdk::contractimport!(file = "../token/target/wasm32v1-none/release/token.wasm");
 }
@@ -28,12 +33,12 @@ mod aid_wasm {
     soroban_sdk::contractimport!(file = "target/wasm32v1-none/release/aid.wasm");
 }
 
-/// Verifier de teste, no lugar do Groth16 enquanto a chave e as provas reais da v3 não
-/// chegam. Uma "prova" aqui é só um identificador: `accept` a torna válida para
-/// exatamente uma lista de sinais públicos, e `verify_proof_embedded` devolve true só
-/// se receber essa prova com essa lista, inteira e na mesma ordem (como o verifier de
-/// verdade, ele vê os sinais já como `Fr`, reduzidos módulo R). Assim os testes
-/// conferem a lógica do aid e os 5 sinais que ele monta, sem depender da cerimônia.
+/// Verifier de teste, para a lógica que as provas reais não alcançam (critérios
+/// trocados, falha do verifier, famílias sintéticas). Uma "prova" aqui é só um
+/// identificador: `accept` a torna válida para exatamente uma lista de sinais públicos, e
+/// `verify_proof_embedded` devolve true só se receber essa prova com essa lista, inteira e
+/// na mesma ordem (como o verifier de verdade, ele vê os sinais já como `Fr`, reduzidos
+/// módulo R).
 mod mock {
     use crate::Proof;
     use soroban_sdk::{contract, contractimpl, contracttype, crypto::bls12_381::Bls12381Fr as Fr, Env, Vec, U256};
@@ -57,8 +62,7 @@ mod mock {
             env.storage().instance().set(&Key::Accepts(proof), &signals);
         }
 
-        /// Faz o verifier falhar ao receber `proof`, como o de verdade falha com um
-        /// ponto fora da curva (em vez de devolver false).
+        /// Faz o verifier falhar ao receber `proof` (em vez de devolver false).
         pub fn trap_on(env: Env, proof: Proof) {
             env.storage().instance().set(&Key::Traps(proof), &true);
         }
@@ -91,10 +95,19 @@ mod mock {
 }
 
 const AMOUNT: i128 = 5_000_000_000; // 500 BRLt com 7 casas
-const ID: u32 = fx::CAMPAIGN_ID;
 const DAY: u64 = 86_400;
 const T0: u64 = 1_765_000_000; // "agora" nos testes
 const UNTIL: u64 = T0 + 30 * DAY; // prazo de saque das campanhas dos testes
+
+// As duas campanhas das provas reais (test_fixtures.rs, gerado por scripts/export-fixtures.ts).
+const A: u32 = fx::CAMPAIGN_A;
+const B: u32 = fx::CAMPAIGN_B;
+/// As provas reais que valem na campanha delas (a CLAIM_A_FAMILY_5_LATE não vale).
+const VALID_CLAIMS: [&fx::ClaimFixture; 4] =
+    [&fx::CLAIM_A_FAMILY_0, &fx::CLAIM_B_FAMILY_0, &fx::CLAIM_A_FAMILY_1, &fx::CLAIM_B_FAMILY_4];
+
+/// Campanha dos testes com o verifier de teste.
+const ID: u32 = 1;
 
 // Códigos IBGE de 7 dígitos, conferidos na API de localidades do IBGE
 // (servicodados.ibge.gov.br/api/v1/localidades/municipios/{id}) em 10/12/2026.
@@ -127,13 +140,9 @@ const SECA: Criteria = Criteria {
     renda_max: 60_000,
 };
 const SO_CANOAS: Criteria = Criteria { municipios: &[CANOAS], renda_max: 150_000 };
-/// Os cinco municípios das famílias do teste, com renda folgada: as seis se encaixam.
-const AMPLA: Criteria = Criteria {
-    municipios: &[CANOAS, PORTO_ALEGRE, PETROLINA, FORTALEZA, MOSSORO],
-    renda_max: 150_000,
-};
 
-/// Família sintética: os dois segredos dela e os atributos que o órgão cadastra.
+/// Família sintética dos testes com o verifier de teste: os dois segredos dela e os
+/// atributos que o órgão cadastra.
 struct Family {
     nullifier_key: u32,
     secret: u32,
@@ -142,17 +151,17 @@ struct Family {
 }
 
 const FAMILIES: [Family; 6] = [
-    // Enchente, Só Canoas e Ampla.
+    // Enchente e Só Canoas.
     Family { nullifier_key: 1_001, secret: 2_001, municipio: CANOAS, renda: 50_000 },
-    // Enchente (renda no limite) e Ampla.
+    // Enchente (renda no limite).
     Family { nullifier_key: 1_002, secret: 2_002, municipio: PORTO_ALEGRE, renda: 80_000 },
-    // Seca e Ampla.
+    // Seca.
     Family { nullifier_key: 1_003, secret: 2_003, municipio: PETROLINA, renda: 30_000 },
-    // Só Canoas e Ampla (renda acima da Enchente).
+    // Só Canoas (renda acima da Enchente).
     Family { nullifier_key: 1_004, secret: 2_004, municipio: CANOAS, renda: 120_000 },
-    // Só Ampla.
+    // Nenhuma.
     Family { nullifier_key: 1_005, secret: 2_005, municipio: FORTALEZA, renda: 10_000 },
-    // Seca (renda no limite) e Ampla.
+    // Seca (renda no limite).
     Family { nullifier_key: 1_006, secret: 2_006, municipio: MOSSORO, renda: 60_000 },
 ];
 
@@ -162,6 +171,14 @@ fn fits(f: &Family, c: &Criteria) -> bool {
 
 fn u256(env: &Env, b: &[u8; 32]) -> U256 {
     U256::from_be_bytes(env, &Bytes::from_array(env, b))
+}
+
+fn u256s(env: &Env, xs: &[[u8; 32]]) -> Vec<U256> {
+    let mut v = Vec::new(env);
+    for x in xs {
+        v.push_back(u256(env, x));
+    }
+    v
 }
 
 /// P2(a, b), direto do soroban_poseidon (sem o Hasher do contrato).
@@ -218,36 +235,64 @@ fn municipios(env: &Env, ms: &[u32]) -> Vec<u32> {
     v
 }
 
+/// Prova real da fixture, no formato do contrato.
+fn proof_of(env: &Env, c: &fx::ClaimFixture) -> Proof {
+    Proof {
+        a: G1Affine::from_array(env, &c.proof_a),
+        b: G2Affine::from_array(env, &c.proof_b),
+        c: G1Affine::from_array(env, &c.proof_c),
+    }
+}
+
+/// Os 5 sinais públicos da prova real, como o verifier os recebe.
+fn signals_of(env: &Env, c: &fx::ClaimFixture) -> Vec<Fr> {
+    let mut v = Vec::new(env);
+    for s in c.pub_signals.iter() {
+        v.push_back(Fr::from_u256(u256(env, s)));
+    }
+    v
+}
+
 struct Ctx {
     env: Env,
     aid: Address,
     token: Address,
     verifier: Address,
     admin: Address,
-    /// Folhas cadastradas pelo teste, na ordem.
+    /// Folhas cadastradas pelos testes com o verifier de teste, na ordem.
     leaves: RefCell<std::vec::Vec<U256>>,
-    /// Campanhas abertas pelo teste: quantas folhas havia na abertura e os critérios.
+    /// Campanhas abertas por esses testes: quantas folhas havia na abertura e os critérios.
     campaigns: RefCell<BTreeMap<u32, (usize, &'static Criteria)>>,
     proofs: Cell<u32>,
 }
 
+/// Aid nativo com o verifier real (WASM, VK v3): para as provas reais.
+fn setup_real() -> Ctx {
+    setup_on(Aid, true)
+}
+
+/// Igual ao setup_real(), com o aid em WASM.
+fn setup_real_wasm() -> Ctx {
+    setup_on(aid_wasm::WASM, true)
+}
+
+/// Aid nativo com o verifier de teste.
 fn setup() -> Ctx {
-    setup_on(Aid)
+    setup_on(Aid, false)
 }
 
-/// Igual ao setup(), com o aid em WASM.
-fn setup_wasm() -> Ctx {
-    setup_on(aid_wasm::WASM)
-}
-
-fn setup_on<C: soroban_sdk::testutils::Register>(contract: C) -> Ctx {
+fn setup_on<C: soroban_sdk::testutils::Register>(contract: C, real_verifier: bool) -> Ctx {
     let env = Env::default();
     env.mock_all_auths();
     env.ledger().set_timestamp(T0);
     let admin = Address::generate(&env);
-    let verifier = env.register(mock::MockVerifier, ());
+    let verifier = if real_verifier {
+        env.register(verifier_wasm::WASM, ())
+    } else {
+        env.register(mock::MockVerifier, ())
+    };
     let token = env.register(token_wasm::WASM, (admin.clone(),));
-    // Endereço fixo: o scope do fixture (calculado em TypeScript) é o deste endereço.
+    // Endereço fixo: o escopo das provas da fixture é o deste endereço.
     let aid = Address::from_str(&env, fx::AID_ID);
     env.register_at(&aid, contract, (admin.clone(), verifier.clone(), token.clone()));
     Ctx {
@@ -262,7 +307,8 @@ fn setup_on<C: soroban_sdk::testutils::Register>(contract: C) -> Ctx {
     }
 }
 
-/// Cadastro com as 6 famílias e a campanha ID ("Enchente RS", teto 2) aberta e financiada.
+/// Verifier de teste, cadastro com as 6 famílias sintéticas e a campanha ID ("Enchente
+/// RS", teto 2) aberta e financiada.
 fn ready() -> Ctx {
     let t = setup();
     t.enroll_all();
@@ -277,12 +323,60 @@ impl Ctx {
     fn token(&self) -> token_wasm::Client<'_> {
         token_wasm::Client::new(&self.env, &self.token)
     }
+    /// Só nos testes com o verifier de teste.
     fn verifier(&self) -> mock::MockVerifierClient<'_> {
         mock::MockVerifierClient::new(&self.env, &self.verifier)
     }
     fn r(&self) -> U256 {
         u256(&self.env, &R_BYTES)
     }
+
+    // ---------------------------------------------- provas reais (test_fixtures.rs)
+
+    /// Cenário das provas reais, sem doações: enroll(LEAVES_1), abre A, enroll(LEAVES_2),
+    /// abre B. Cada campanha tem teto igual ao cadastro na abertura.
+    fn open_fixture(&self) -> (CampaignStats, CampaignStats) {
+        let env = &self.env;
+        self.aid().enroll(&u256s(env, &fx::LEAVES_1));
+        let a = self.open_a(fx::ENROLLED_AT_A);
+        self.aid().enroll(&u256s(env, &fx::LEAVES_2));
+        let b = self.aid().open_campaign(
+            &B,
+            &AMOUNT,
+            &UNTIL,
+            &fx::ENROLLED_AT_B,
+            &municipios(env, &fx::MUNICIPIOS_B),
+            &fx::RENDA_MAX_B,
+        );
+        (a, b)
+    }
+    fn open_a(&self, max_claims: u32) -> CampaignStats {
+        let ms = municipios(&self.env, &fx::MUNICIPIOS_A);
+        self.aid().open_campaign(&A, &AMOUNT, &UNTIL, &max_claims, &ms, &fx::RENDA_MAX_A)
+    }
+    /// O cenário das provas reais com saldo para todos os saques das duas campanhas.
+    fn open_fixture_funded(&self) {
+        self.open_fixture();
+        self.fund(A, AMOUNT * fx::ENROLLED_AT_A as i128);
+        self.fund(B, AMOUNT * fx::ENROLLED_AT_B as i128);
+    }
+    fn recipient_of(&self, c: &fx::ClaimFixture) -> Address {
+        Address::from_str(&self.env, c.recipient)
+    }
+    fn nullifier_of(&self, c: &fx::ClaimFixture) -> U256 {
+        u256(&self.env, &c.nullifier)
+    }
+    /// Envia a prova real `c`, com o destinatário e o nullifier dela, à campanha `id`.
+    fn try_send(&self, id: u32, c: &fx::ClaimFixture) -> Result<(), AidError> {
+        self.try_claim(id, &self.recipient_of(c), &self.nullifier_of(c), &proof_of(&self.env, c))
+    }
+    /// Saque com a prova real `c`, na campanha dela.
+    fn send(&self, c: &fx::ClaimFixture) {
+        self.aid().claim(&c.campaign_id, &self.recipient_of(c), &self.nullifier_of(c), &proof_of(&self.env, c));
+    }
+
+    // ---------------------------------------------- famílias sintéticas (verifier de teste)
+
     fn leaves_of(&self, families: &[usize]) -> Vec<U256> {
         let mut v = Vec::new(&self.env);
         for &f in families {
@@ -320,23 +414,16 @@ impl Ctx {
             Err(Err(e)) => panic!("erro inesperado fora do AidError: {e:?}"),
         }
     }
-    /// Um doador qualquer põe `amount` na campanha `id`.
-    fn fund(&self, id: u32, amount: i128) -> Address {
-        let donor = Address::generate(&self.env);
-        self.token().mint(&donor, &amount);
-        self.aid().fund(&id, &donor, &amount);
-        donor
-    }
     /// Raiz que a família usa na prova da campanha `id`: a do cadastro na abertura,
     /// calculada aqui pela definição da árvore.
     fn root_at_open(&self, id: u32) -> U256 {
         let (count, _) = self.campaigns.borrow()[&id];
         naive_root(&self.env, &self.leaves.borrow()[..count])
     }
-    /// O que a família `f` faria para sacar na campanha `id` para `recipient`: os sinais
-    /// públicos calculados por conta própria e uma prova que o verifier de teste aceita
-    /// para exatamente esses sinais. Só uma família cadastrada antes da abertura e dentro
-    /// dos critérios consegue (no circuito, as outras não têm witness).
+    /// O que a família sintética `f` faria para sacar na campanha `id` para `recipient`:
+    /// os sinais públicos calculados por conta própria e uma prova que o verifier de teste
+    /// aceita para exatamente esses sinais. Só uma família cadastrada antes da abertura e
+    /// dentro dos critérios consegue (no circuito, as outras não têm witness).
     fn prove(&self, f: usize, id: u32, recipient: &Address) -> (U256, Proof) {
         let (count, c) = self.campaigns.borrow()[&id];
         let leaf = leaf_of(&self.env, &FAMILIES[f]);
@@ -373,15 +460,18 @@ impl Ctx {
             c: G1Affine::from_array(&self.env, &[0u8; 96]),
         }
     }
+
+    // ---------------------------------------------- comuns
+
+    /// Um doador qualquer põe `amount` na campanha `id`.
+    fn fund(&self, id: u32, amount: i128) -> Address {
+        let donor = Address::generate(&self.env);
+        self.token().mint(&donor, &amount);
+        self.aid().fund(&id, &donor, &amount);
+        donor
+    }
     fn try_claim(&self, id: u32, recipient: &Address, nullifier: &U256, proof: &Proof) -> Result<(), AidError> {
         try_claim_on(&self.aid(), id, recipient, nullifier, proof)
-    }
-    /// Saque da família `f` na campanha `id`, para uma carteira criada na hora.
-    fn claim(&self, f: usize, id: u32) -> (Address, U256) {
-        let recipient = Address::generate(&self.env);
-        let (nullifier, proof) = self.prove(f, id, &recipient);
-        self.aid().claim(&id, &recipient, &nullifier, &proof);
-        (recipient, nullifier)
     }
     /// Folhas 1, 2, 3...: valores pequenos, distintos e canônicos.
     fn small(&self, from: u32, count: u32) -> Vec<U256> {
@@ -436,13 +526,426 @@ fn strkey(a: &Address) -> std::string::String {
     std::string::String::from_utf8(buf).unwrap()
 }
 
+// ------------------------------------------------------------------ provas reais: o cenário
+
+#[test]
+fn the_contract_reproduces_the_public_signals_of_the_real_proofs() {
+    // Raiz, escopo, hash do destinatário e hash dos critérios de cada prova real vêm do
+    // contrato. Cada um tem de bater com o sinal público da prova, na ordem do circuito v3
+    // (nullifierHash, root, scope, recipientHash, criteriaHash).
+    let t = setup_real();
+    let env = &t.env;
+    t.aid().enroll(&u256s(env, &fx::LEAVES_1));
+    let registry_a = RegistryStats { enrolled: fx::ENROLLED_AT_A, root: u256(env, &fx::ROOT_A) };
+    assert_eq!(t.aid().registry_stats(), registry_a);
+    let a = t.open_a(fx::ENROLLED_AT_A);
+    t.aid().enroll(&u256s(env, &fx::LEAVES_2));
+    let registry_b = RegistryStats { enrolled: fx::ENROLLED_AT_B, root: u256(env, &fx::ROOT_B) };
+    assert_eq!(t.aid().registry_stats(), registry_b);
+    assert_eq!(t.aid().leaves(&0), u256s(env, &fx::LEAVES));
+    let b = t.aid().open_campaign(&B, &AMOUNT, &UNTIL, &1, &municipios(env, &fx::MUNICIPIOS_B), &fx::RENDA_MAX_B);
+
+    assert_eq!((a.enrolled, a.root.clone()), (fx::ENROLLED_AT_A, u256(env, &fx::ROOT_A)));
+    assert_eq!((a.municipios.clone(), a.renda_max), (municipios(env, &fx::MUNICIPIOS_A), fx::RENDA_MAX_A));
+    assert_eq!(a.criteria_hash, u256(env, &fx::CRITERIA_HASH_A));
+    assert_eq!((b.enrolled, b.root.clone()), (fx::ENROLLED_AT_B, u256(env, &fx::ROOT_B)));
+    assert_eq!((b.municipios.clone(), b.renda_max), (municipios(env, &fx::MUNICIPIOS_B), fx::RENDA_MAX_B));
+    assert_eq!(b.criteria_hash, u256(env, &fx::CRITERIA_HASH_B));
+    // O segundo lote não mudou a campanha A.
+    assert_eq!(t.aid().stats(&A), a);
+
+    assert_eq!(t.aid().scope_of(&A), u256(env, &fx::SCOPE_A));
+    assert_eq!(t.aid().scope_of(&B), u256(env, &fx::SCOPE_B));
+    let r1 = Address::from_str(env, fx::RECIPIENT_1);
+    let r2 = Address::from_str(env, fx::RECIPIENT_2);
+    assert_eq!(t.aid().recipient_hash_of(&r1), u256(env, &fx::RECIPIENT_HASH_1));
+    assert_eq!(t.aid().recipient_hash_of(&r2), u256(env, &fx::RECIPIENT_HASH_2));
+
+    for c in VALID_CLAIMS.iter() {
+        let s = t.aid().stats(&c.campaign_id);
+        let from_contract = [
+            t.nullifier_of(c),
+            s.root,
+            t.aid().scope_of(&c.campaign_id),
+            t.aid().recipient_hash_of(&t.recipient_of(c)),
+            s.criteria_hash,
+        ];
+        for (i, expected) in from_contract.iter().enumerate() {
+            assert_eq!(&u256(env, &c.pub_signals[i]), expected, "família {}, campanha {}, sinal {i}", c.family, c.campaign_id);
+        }
+    }
+    // A prova atrasada foi feita com a raiz do cadastro inteiro, não com a gravada em A.
+    let late = &fx::CLAIM_A_FAMILY_5_LATE;
+    assert_eq!(late.campaign_id, A);
+    assert_eq!(u256(env, &late.pub_signals[1]), u256(env, &fx::ROOT_B));
+    assert_ne!(u256(env, &late.pub_signals[1]), t.aid().stats(&A).root);
+    assert_eq!(u256(env, &late.pub_signals[4]), t.aid().stats(&A).criteria_hash);
+}
+
+// ------------------------------------------------------------------ provas reais: saque
+
+#[test]
+fn claim_valid_pays_recipient_and_marks_spent() {
+    let t = setup_real();
+    t.open_fixture_funded();
+    let c = &fx::CLAIM_A_FAMILY_0;
+    let (recipient, nullifier) = (t.recipient_of(c), t.nullifier_of(c));
+    assert!(!t.aid().is_spent(&A, &nullifier));
+    t.send(c);
+    assert_eq!(t.token().balance(&recipient), AMOUNT);
+    let funded = AMOUNT * (fx::ENROLLED_AT_A + fx::ENROLLED_AT_B) as i128;
+    assert_eq!(t.token().balance(&t.aid), funded - AMOUNT);
+    assert!(t.aid().is_spent(&A, &nullifier));
+    assert_eq!(
+        t.aid().stats(&A),
+        CampaignStats {
+            enrolled: fx::ENROLLED_AT_A,
+            max_claims: fx::ENROLLED_AT_A,
+            claimed: 1,
+            paid: AMOUNT,
+            amount: AMOUNT,
+            balance: AMOUNT * (fx::ENROLLED_AT_A as i128 - 1),
+            claim_until: UNTIL,
+            root: u256(&t.env, &fx::ROOT_A),
+            municipios: municipios(&t.env, &fx::MUNICIPIOS_A),
+            renda_max: fx::RENDA_MAX_A,
+            criteria_hash: u256(&t.env, &fx::CRITERIA_HASH_A),
+            open: true,
+        }
+    );
+}
+
+#[test]
+fn every_valid_real_proof_pays_in_its_campaign() {
+    let t = setup_real();
+    t.open_fixture_funded();
+    for c in VALID_CLAIMS.iter() {
+        let before = t.token().balance(&t.recipient_of(c));
+        t.send(c);
+        assert_eq!(t.token().balance(&t.recipient_of(c)), before + AMOUNT, "família {}", c.family);
+        assert!(t.aid().is_spent(&c.campaign_id, &t.nullifier_of(c)));
+    }
+    assert_eq!(t.aid().stats(&A).claimed, 2);
+    assert_eq!(t.aid().stats(&B).claimed, 2);
+}
+
+#[test]
+fn claim_needs_no_signature_from_anyone() {
+    // O relayer só envia a transação: nem a família nem o destinatário assinam nada.
+    let t = setup_real();
+    t.open_fixture_funded();
+    t.env.set_auths(&[]);
+    t.send(&fx::CLAIM_A_FAMILY_0);
+    assert_eq!(t.token().balance(&t.recipient_of(&fx::CLAIM_A_FAMILY_0)), AMOUNT);
+}
+
+#[test]
+fn the_same_family_claims_once_in_each_campaign() {
+    // A família 0 se encaixa nas duas campanhas e tem uma prova para cada. O nullifier
+    // depende do escopo: são dois números diferentes, um saque em cada campanha, e um
+    // segundo saque em qualquer uma delas é recusado.
+    let t = setup_real();
+    t.open_fixture_funded();
+    let (ca, cb) = (&fx::CLAIM_A_FAMILY_0, &fx::CLAIM_B_FAMILY_0);
+    assert_eq!((ca.family, ca.campaign_id, cb.campaign_id), (cb.family, A, B));
+    let (na, nb) = (t.nullifier_of(ca), t.nullifier_of(cb));
+    assert_ne!(na, nb);
+    t.send(ca);
+    t.send(cb);
+    assert!(t.aid().is_spent(&A, &na) && t.aid().is_spent(&B, &nb));
+    assert!(!t.aid().is_spent(&A, &nb) && !t.aid().is_spent(&B, &na));
+    let same_wallet = t.recipient_of(ca) == t.recipient_of(cb);
+    let paid_to_a = if same_wallet { 2 * AMOUNT } else { AMOUNT };
+    assert_eq!(t.token().balance(&t.recipient_of(ca)), paid_to_a);
+    assert_eq!(t.try_send(A, ca), Err(AidError::AlreadyClaimed));
+    assert_eq!(t.try_send(B, cb), Err(AidError::AlreadyClaimed));
+    assert_eq!((t.aid().stats(&A).claimed, t.aid().stats(&B).claimed), (1, 1));
+}
+
+#[test]
+fn a_family_enrolled_after_opening_claims_only_in_the_later_campaign() {
+    // A família 5 entrou no cadastro depois da abertura de A. A prova dela com os critérios
+    // de A só pode usar a raiz do cadastro inteiro, e A guardou a raiz da abertura:
+    // recusada. A família 4, cadastrada no mesmo lote, saca na campanha B, aberta depois.
+    let t = setup_real();
+    t.open_fixture_funded();
+    let late = &fx::CLAIM_A_FAMILY_5_LATE;
+    assert_eq!(t.try_send(A, late), Err(AidError::InvalidProof));
+    assert!(!t.aid().is_spent(&A, &t.nullifier_of(late)));
+    let c4 = &fx::CLAIM_B_FAMILY_4;
+    assert_eq!(c4.campaign_id, B);
+    t.send(c4);
+    assert_eq!(t.token().balance(&t.recipient_of(c4)), AMOUNT);
+    assert_eq!(t.aid().stats(&B).claimed, 1);
+    // A prova de B da família 4 não vale em A.
+    assert_eq!(t.try_send(A, c4), Err(AidError::InvalidProof));
+    assert_eq!(t.aid().stats(&A).claimed, 0);
+}
+
+#[test]
+fn proof_for_one_campaign_fails_in_another() {
+    // A prova de A enviada a B é recusada: o escopo, a raiz e os critérios vêm de B. Vale
+    // para a família 1 (fora dos critérios de B) e para a família 0, que se encaixa em B,
+    // mas precisa de uma prova feita para B.
+    let t = setup_real();
+    t.open_fixture_funded();
+    for c in [&fx::CLAIM_A_FAMILY_1, &fx::CLAIM_A_FAMILY_0] {
+        assert_eq!(c.campaign_id, A);
+        assert_eq!(t.try_send(B, c), Err(AidError::InvalidProof), "família {}", c.family);
+        assert!(!t.aid().is_spent(&B, &t.nullifier_of(c)));
+    }
+    assert_eq!(t.aid().stats(&B).claimed, 0);
+    // Controle: na campanha para a qual foi feita, a prova paga.
+    t.send(&fx::CLAIM_A_FAMILY_1);
+    assert_eq!(t.token().balance(&t.recipient_of(&fx::CLAIM_A_FAMILY_1)), AMOUNT);
+}
+
+#[test]
+fn claim_rejects_tampered_proof() {
+    let t = setup_real();
+    t.open_fixture_funded();
+    let c = &fx::CLAIM_A_FAMILY_0;
+    let mut p = proof_of(&t.env, c);
+    p.c = p.a.clone(); // ponto válido da curva, prova errada
+    assert_eq!(t.try_claim(A, &t.recipient_of(c), &t.nullifier_of(c), &p), Err(AidError::InvalidProof));
+    assert!(!t.aid().is_spent(&A, &t.nullifier_of(c)));
+    assert_eq!(t.token().balance(&t.recipient_of(c)), 0);
+}
+
+#[test]
+fn claim_rejects_corrupted_proof_bytes() {
+    // O verifier falha com um ponto fora da curva; o aid trata a falha como prova inválida.
+    let t = setup_real();
+    t.open_fixture_funded();
+    let c = &fx::CLAIM_A_FAMILY_0;
+    let mut a = c.proof_a;
+    a[95] ^= 1; // deixa de ser ponto da curva
+    let mut p = proof_of(&t.env, c);
+    p.a = G1Affine::from_array(&t.env, &a);
+    assert_eq!(t.try_claim(A, &t.recipient_of(c), &t.nullifier_of(c), &p), Err(AidError::InvalidProof));
+    assert!(!t.aid().is_spent(&A, &t.nullifier_of(c)));
+}
+
+#[test]
+fn claim_rejects_swapped_recipient() {
+    let t = setup_real();
+    t.open_fixture_funded();
+    let c = &fx::CLAIM_A_FAMILY_0;
+    let thief = Address::generate(&t.env);
+    assert_eq!(t.try_claim(A, &thief, &t.nullifier_of(c), &proof_of(&t.env, c)), Err(AidError::InvalidProof));
+    assert_eq!(t.token().balance(&thief), 0);
+    assert!(!t.aid().is_spent(&A, &t.nullifier_of(c)));
+    // Controle: para o destinatário da prova, ela paga.
+    t.send(c);
+    assert_eq!(t.token().balance(&t.recipient_of(c)), AMOUNT);
+}
+
+#[test]
+fn claim_rejects_replay() {
+    let t = setup_real();
+    t.open_fixture_funded();
+    let c = &fx::CLAIM_A_FAMILY_0;
+    t.send(c);
+    assert_eq!(t.try_send(A, c), Err(AidError::AlreadyClaimed));
+    assert_eq!(t.token().balance(&t.recipient_of(c)), AMOUNT);
+    assert_eq!(t.aid().stats(&A).claimed, 1);
+}
+
+#[test]
+fn claim_rejects_aliased_nullifier() {
+    // n + R vira o mesmo sinal para o verifier (Fr reduz módulo R), mas seria outra chave
+    // de gasto: sem esta checagem a mesma família sacaria duas vezes.
+    let t = setup_real();
+    t.open_fixture_funded();
+    let c = &fx::CLAIM_A_FAMILY_0;
+    let (recipient, p) = (t.recipient_of(c), proof_of(&t.env, c));
+    let aliased = t.nullifier_of(c).add(&t.r());
+    assert_eq!(t.try_claim(A, &recipient, &aliased, &p), Err(AidError::NonCanonicalNullifier));
+    t.send(c);
+    assert_eq!(t.try_claim(A, &recipient, &aliased, &p), Err(AidError::NonCanonicalNullifier));
+    assert_eq!(t.token().balance(&recipient), AMOUNT);
+}
+
+#[test]
+fn verifier_accepts_nullifier_plus_r_so_the_aid_check_is_needed() {
+    // Por que a checagem do nullifier canônico é necessária, com a prova real e o WASM
+    // real do verifier: n e n + R viram o mesmo Fr, o verifier aceita a prova para os
+    // dois, mas como U256 eles são chaves de gasto diferentes. Sem a checagem, n + R seria
+    // um segundo saque da mesma família (issue #339 do Caatinga).
+    let t = setup_real();
+    let env = &t.env;
+    let c = &fx::CLAIM_A_FAMILY_0;
+    let nullifier = t.nullifier_of(c);
+    let aliased = nullifier.add(&t.r());
+    assert_ne!(aliased, nullifier);
+    assert_eq!(Fr::from_u256(aliased.clone()).to_u256(), nullifier);
+    let verifier = crate::VerifierClient::new(env, &t.verifier);
+    let p = proof_of(env, c);
+    let mut signals = signals_of(env, c);
+    assert!(verifier.verify_proof_embedded(&p, &signals));
+    signals.set(0, Fr::from_u256(aliased));
+    assert!(verifier.verify_proof_embedded(&p, &signals));
+    // Controle: o verifier não aceita qualquer coisa; com o destinatário trocado, false.
+    let mut other = signals_of(env, c);
+    other.set(3, Fr::from_u256(u256(env, &c.pub_signals[3]).add(&n(env, 1))));
+    assert!(!verifier.verify_proof_embedded(&p, &other));
+}
+
+#[test]
+fn claim_rejects_other_nullifier_with_the_same_proof() {
+    // O nullifier é sinal público: trocá-lo por outro valor do campo invalida a prova.
+    let t = setup_real();
+    t.open_fixture_funded();
+    let c = &fx::CLAIM_A_FAMILY_0;
+    let other = t.nullifier_of(c).add(&n(&t.env, 1));
+    assert_eq!(t.try_claim(A, &t.recipient_of(c), &other, &proof_of(&t.env, c)), Err(AidError::InvalidProof));
+    assert!(!t.aid().is_spent(&A, &other));
+    assert!(!t.aid().is_spent(&A, &t.nullifier_of(c)));
+    assert_eq!(t.token().balance(&t.recipient_of(c)), 0);
+}
+
+#[test]
+fn proof_for_one_aid_fails_in_another_deployment() {
+    // Outro aid, com o mesmo verifier, o mesmo token, o mesmo cadastro e os mesmos
+    // critérios, tem outro endereço, logo outro escopo: a prova feita para o primeiro não vale.
+    let t = setup_real();
+    t.open_fixture_funded();
+    let other = t.env.register(Aid, (t.admin.clone(), t.verifier.clone(), t.token.clone()));
+    let aid2 = AidClient::new(&t.env, &other);
+    aid2.enroll(&u256s(&t.env, &fx::LEAVES_1));
+    let s = aid2.open_campaign(&A, &AMOUNT, &UNTIL, &1, &municipios(&t.env, &fx::MUNICIPIOS_A), &fx::RENDA_MAX_A);
+    assert_eq!((s.root, s.criteria_hash), (u256(&t.env, &fx::ROOT_A), u256(&t.env, &fx::CRITERIA_HASH_A)));
+    let donor = Address::generate(&t.env);
+    t.token().mint(&donor, &AMOUNT);
+    aid2.fund(&A, &donor, &AMOUNT);
+    let c = &fx::CLAIM_A_FAMILY_0;
+    let (recipient, nullifier, p) = (t.recipient_of(c), t.nullifier_of(c), proof_of(&t.env, c));
+    assert_eq!(try_claim_on(&aid2, A, &recipient, &nullifier, &p), Err(AidError::InvalidProof));
+    assert!(!aid2.is_spent(&A, &nullifier));
+    assert_eq!(t.token().balance(&recipient), 0);
+    // Controle positivo: no aid para o qual a prova foi feita, ela paga.
+    t.send(c);
+    assert_eq!(t.token().balance(&recipient), AMOUNT);
+}
+
+#[test]
+fn claim_rejects_unknown_campaign() {
+    let t = setup_real();
+    t.open_fixture_funded();
+    assert_eq!(t.try_send(B + 7, &fx::CLAIM_A_FAMILY_0), Err(AidError::CampaignNotFound));
+}
+
+#[test]
+fn claim_rejects_closed_campaign() {
+    let t = setup_real();
+    t.open_fixture_funded();
+    t.aid().close_campaign(&A);
+    assert_eq!(t.try_send(A, &fx::CLAIM_A_FAMILY_0), Err(AidError::CampaignClosed));
+    assert!(!t.aid().stats(&A).open);
+}
+
+#[test]
+fn claim_without_funds_is_refused_and_keeps_nullifier_unspent() {
+    let t = setup_real();
+    t.open_fixture(); // ninguém doou ainda
+    let c = &fx::CLAIM_A_FAMILY_0;
+    assert_eq!(t.try_send(A, c), Err(AidError::InsufficientFunds));
+    assert!(!t.aid().is_spent(&A, &t.nullifier_of(c)));
+    assert_eq!(t.aid().stats(&A).claimed, 0);
+    // Depois de financiada, a mesma prova funciona.
+    t.fund(A, AMOUNT);
+    t.send(c);
+    assert_eq!(t.token().balance(&t.recipient_of(c)), AMOUNT);
+    assert_eq!(t.aid().stats(&A).balance, 0);
+}
+
+#[test]
+fn replay_without_funds_gets_insufficient_funds_and_then_already_claimed() {
+    // Família que já sacou, numa campanha sem saldo para mais um saque: recebe
+    // InsufficientFunds (#17), porque o saldo é conferido antes do nullifier. Depois de
+    // uma nova doação, recebe AlreadyClaimed (#7). Nos dois casos, nada é pago.
+    let t = setup_real();
+    t.open_fixture();
+    t.fund(A, AMOUNT); // saldo para um saque só
+    let c = &fx::CLAIM_A_FAMILY_0;
+    t.send(c);
+    assert_eq!(t.aid().stats(&A).balance, 0);
+    assert_eq!(t.try_send(A, c), Err(AidError::InsufficientFunds));
+    t.fund(A, AMOUNT);
+    assert_eq!(t.try_send(A, c), Err(AidError::AlreadyClaimed));
+    assert_eq!(t.token().balance(&t.recipient_of(c)), AMOUNT);
+    let s = t.aid().stats(&A);
+    assert_eq!((s.claimed, s.balance), (1, AMOUNT));
+}
+
+#[test]
+fn campaigns_have_separate_balances() {
+    // O contrato guarda o dinheiro da campanha A, mas a B não tem saldo: o saque nela é
+    // recusado por falta de saldo, antes até de olhar a prova.
+    let t = setup_real();
+    t.open_fixture();
+    t.fund(A, AMOUNT * 2);
+    assert_eq!(t.try_send(B, &fx::CLAIM_B_FAMILY_0), Err(AidError::InsufficientFunds));
+    assert_eq!(t.token().balance(&t.aid), AMOUNT * 2);
+    assert_eq!((t.aid().stats(&A).balance, t.aid().stats(&B).balance), (AMOUNT * 2, 0));
+}
+
+#[test]
+fn claim_until_the_deadline_and_not_after() {
+    let t = setup_real();
+    t.open_fixture_funded();
+    let c = &fx::CLAIM_A_FAMILY_0;
+    t.env.ledger().set_timestamp(UNTIL + 1);
+    assert_eq!(t.try_send(A, c), Err(AidError::ClaimWindowOver));
+    assert!(!t.aid().is_spent(&A, &t.nullifier_of(c)));
+    t.env.ledger().set_timestamp(UNTIL);
+    t.send(c);
+    assert_eq!(t.token().balance(&t.recipient_of(c)), AMOUNT);
+}
+
+#[test]
+fn closed_campaign_after_the_deadline_refuses_claim_and_fund_as_closed() {
+    // Fechada e vencida ao mesmo tempo: o saque e a doação recebem CampaignClosed (#2),
+    // e não ClaimWindowOver (#15), porque a campanha fechada é conferida primeiro.
+    let t = setup_real();
+    t.open_fixture_funded();
+    t.aid().close_campaign(&A);
+    t.env.ledger().set_timestamp(UNTIL + 1);
+    assert_eq!(t.try_send(A, &fx::CLAIM_A_FAMILY_0), Err(AidError::CampaignClosed));
+    let donor = Address::generate(&t.env);
+    t.token().mint(&donor, &AMOUNT);
+    assert_eq!(t.aid().try_fund(&A, &donor, &AMOUNT), Err(Ok(AidError::CampaignClosed)));
+    assert_eq!(t.token().balance(&donor), AMOUNT);
+}
+
+#[test]
+fn claim_is_refused_once_max_claims_were_paid() {
+    // O teto é o max_claims da abertura, não o tamanho do cadastro: com teto 1, o segundo
+    // saque é recusado (#16) antes de olhar a prova, com uma prova válida e com saldo para
+    // pagar, e também com uma prova adulterada (#16, e não #8).
+    let t = setup_real();
+    t.aid().enroll(&u256s(&t.env, &fx::LEAVES_1));
+    assert_eq!(t.open_a(1).max_claims, 1);
+    t.fund(A, AMOUNT * 2);
+    t.send(&fx::CLAIM_A_FAMILY_0);
+    let c = &fx::CLAIM_A_FAMILY_1;
+    assert_eq!(t.try_send(A, c), Err(AidError::AllClaimed));
+    let mut forged = proof_of(&t.env, c);
+    forged.c = forged.a.clone();
+    assert_eq!(t.try_claim(A, &t.recipient_of(c), &t.nullifier_of(c), &forged), Err(AidError::AllClaimed));
+    assert!(!t.aid().is_spent(&A, &t.nullifier_of(c)));
+    assert_eq!(t.token().balance(&t.recipient_of(c)), 0);
+    let s = t.aid().stats(&A);
+    assert_eq!((s.claimed, s.balance), (1, AMOUNT));
+}
+
 // ------------------------------------------------------------------ verifier de teste
 
 #[test]
 fn the_test_verifier_accepts_only_the_exact_signals_in_order() {
-    // O verifier de teste não aceita "qualquer coisa": a prova vale só para a lista
-    // exata de sinais, na ordem; trocar a ordem, tirar ou acrescentar um sinal, ou
-    // mudar a prova, dá false.
+    // O verifier de teste não aceita "qualquer coisa": a prova vale só para a lista exata
+    // de sinais, na ordem; trocar a ordem, tirar ou acrescentar um sinal, ou mudar a
+    // prova, dá false.
     let t = setup();
     let env = &t.env;
     let p = t.new_proof();
@@ -465,41 +968,10 @@ fn the_test_verifier_accepts_only_the_exact_signals_in_order() {
     assert!(!v.verify_proof_embedded(&t.new_proof(), &fr(&s)));
 }
 
-// ------------------------------------------------------------------ saque
-
-#[test]
-fn claim_valid_pays_recipient_and_marks_spent() {
-    let t = ready();
-    let recipient = Address::generate(&t.env);
-    let (nullifier, proof) = t.prove(0, ID, &recipient);
-    assert!(!t.aid().is_spent(&ID, &nullifier));
-    t.aid().claim(&ID, &recipient, &nullifier, &proof);
-    assert_eq!(t.token().balance(&recipient), AMOUNT);
-    assert_eq!(t.token().balance(&t.aid), AMOUNT);
-    assert!(t.aid().is_spent(&ID, &nullifier));
-    assert_eq!(
-        t.aid().stats(&ID),
-        CampaignStats {
-            enrolled: 6,
-            max_claims: 2,
-            claimed: 1,
-            paid: AMOUNT,
-            amount: AMOUNT,
-            balance: AMOUNT,
-            claim_until: UNTIL,
-            root: t.root_at_open(ID),
-            municipios: municipios(&t.env, ENCHENTE.municipios),
-            renda_max: ENCHENTE.renda_max,
-            criteria_hash: criteria_hash_by_nodes(&t.env, ENCHENTE.municipios, ENCHENTE.renda_max),
-            open: true,
-        }
-    );
-}
-
 #[test]
 fn claim_sends_the_five_public_signals_in_the_circuit_order() {
     // Ordem do circuito v3: nullifierHash, root, scope, recipientHash, criteriaHash. Os
-    // quatro últimos vêm do contrato; aqui cada um é calculado por fora.
+    // quatro últimos vêm do contrato; aqui cada um é calculado por fora, sem o contrato.
     let t = ready();
     let env = &t.env;
     let recipient = Address::generate(env);
@@ -519,31 +991,8 @@ fn claim_sends_the_five_public_signals_in_the_circuit_order() {
 }
 
 #[test]
-fn claim_needs_no_signature_from_anyone() {
-    // O relayer só envia a transação: nem a família nem o destinatário assinam nada.
-    let t = ready();
-    let recipient = Address::generate(&t.env);
-    let (nullifier, proof) = t.prove(0, ID, &recipient);
-    t.env.set_auths(&[]);
-    t.aid().claim(&ID, &recipient, &nullifier, &proof);
-    assert_eq!(t.token().balance(&recipient), AMOUNT);
-}
-
-#[test]
-fn claim_rejects_tampered_proof() {
-    let t = ready();
-    let recipient = Address::generate(&t.env);
-    let (nullifier, mut proof) = t.prove(0, ID, &recipient);
-    proof.c = proof.a.clone();
-    assert_eq!(t.try_claim(ID, &recipient, &nullifier, &proof), Err(AidError::InvalidProof));
-    assert!(!t.aid().is_spent(&ID, &nullifier));
-    assert_eq!(t.token().balance(&recipient), 0);
-}
-
-#[test]
 fn a_verifier_failure_counts_as_invalid_proof() {
-    // O verifier de verdade falha (em vez de devolver false) com um ponto fora da curva;
-    // o aid trata qualquer falha dele como prova inválida, sem gravar nada.
+    // Qualquer falha do verifier (pânico, trap) vira prova inválida, sem gravar nada.
     let t = ready();
     let recipient = Address::generate(&t.env);
     let (nullifier, proof) = t.prove(0, ID, &recipient);
@@ -554,98 +1003,10 @@ fn a_verifier_failure_counts_as_invalid_proof() {
 }
 
 #[test]
-fn claim_rejects_swapped_recipient() {
-    let t = ready();
-    let recipient = Address::generate(&t.env);
-    let (nullifier, proof) = t.prove(0, ID, &recipient);
-    let thief = Address::generate(&t.env);
-    assert_eq!(t.try_claim(ID, &thief, &nullifier, &proof), Err(AidError::InvalidProof));
-    assert_eq!(t.token().balance(&thief), 0);
-    assert!(!t.aid().is_spent(&ID, &nullifier));
-    // Controle: para o destinatário da prova, ela paga.
-    t.aid().claim(&ID, &recipient, &nullifier, &proof);
-    assert_eq!(t.token().balance(&recipient), AMOUNT);
-}
-
-#[test]
-fn claim_rejects_replay() {
-    let t = ready();
-    let recipient = Address::generate(&t.env);
-    let (nullifier, proof) = t.prove(0, ID, &recipient);
-    t.aid().claim(&ID, &recipient, &nullifier, &proof);
-    assert_eq!(t.try_claim(ID, &recipient, &nullifier, &proof), Err(AidError::AlreadyClaimed));
-    // Nem com uma prova nova da mesma família, para outra carteira: o nullifier é o mesmo.
-    let other = Address::generate(&t.env);
-    let (again, proof2) = t.prove(0, ID, &other);
-    assert_eq!(again, nullifier);
-    assert_eq!(t.try_claim(ID, &other, &again, &proof2), Err(AidError::AlreadyClaimed));
-    assert_eq!(t.token().balance(&recipient), AMOUNT);
-    assert_eq!(t.token().balance(&other), 0);
-    assert_eq!(t.aid().stats(&ID).claimed, 1);
-}
-
-#[test]
-fn claim_rejects_aliased_nullifier() {
-    // n + R vira o mesmo sinal para o verifier (Fr::from_u256 reduz módulo R, e o verifier
-    // do template aceita x e x + R, issue #339 do Caatinga), mas seria outra chave de
-    // gasto: sem esta checagem a mesma família sacaria duas vezes.
-    let t = ready();
-    let env = &t.env;
-    let recipient = Address::generate(env);
-    let (nullifier, proof) = t.prove(0, ID, &recipient);
-    let aliased = nullifier.add(&t.r());
-    assert_ne!(aliased, nullifier);
-    assert_eq!(Fr::from_u256(aliased.clone()).to_u256(), nullifier);
-    // O verifier aceitaria: quem barra é o aid.
-    let signals = vec![
-        env,
-        Fr::from_u256(aliased.clone()),
-        Fr::from_u256(t.root_at_open(ID)),
-        Fr::from_u256(t.aid().scope_of(&ID)),
-        Fr::from_u256(t.aid().recipient_hash_of(&recipient)),
-        Fr::from_u256(t.aid().stats(&ID).criteria_hash),
-    ];
-    assert!(t.verifier().verify_proof_embedded(&proof, &signals));
-    assert_eq!(t.try_claim(ID, &recipient, &aliased, &proof), Err(AidError::NonCanonicalNullifier));
-    t.aid().claim(&ID, &recipient, &nullifier, &proof);
-    assert_eq!(t.try_claim(ID, &recipient, &aliased, &proof), Err(AidError::NonCanonicalNullifier));
-    assert_eq!(t.token().balance(&recipient), AMOUNT);
-}
-
-#[test]
-fn claim_rejects_other_nullifier_with_the_same_proof() {
-    // O nullifier é sinal público: trocá-lo por outro valor do campo invalida a prova.
-    let t = ready();
-    let recipient = Address::generate(&t.env);
-    let (nullifier, proof) = t.prove(0, ID, &recipient);
-    let other = nullifier.add(&n(&t.env, 1));
-    assert_eq!(t.try_claim(ID, &recipient, &other, &proof), Err(AidError::InvalidProof));
-    assert!(!t.aid().is_spent(&ID, &other));
-    assert!(!t.aid().is_spent(&ID, &nullifier));
-    assert_eq!(t.token().balance(&recipient), 0);
-}
-
-#[test]
-fn proof_for_one_campaign_fails_in_another_with_the_same_registry_and_criteria() {
-    // Mesmo cadastro, mesma raiz e mesmos critérios na campanha 2: só o escopo muda, e a
-    // prova da campanha 1 não passa.
-    let t = ready();
-    let id2 = ID + 1;
-    let s2 = t.open_funded(id2, &ENCHENTE, 2);
-    let s1 = t.aid().stats(&ID);
-    assert_eq!((s2.root.clone(), s2.criteria_hash.clone()), (s1.root, s1.criteria_hash));
-    let recipient = Address::generate(&t.env);
-    let (nullifier, proof) = t.prove(0, ID, &recipient);
-    assert_eq!(t.try_claim(id2, &recipient, &nullifier, &proof), Err(AidError::InvalidProof));
-    assert!(!t.aid().is_spent(&id2, &nullifier));
-    t.aid().claim(&ID, &recipient, &nullifier, &proof);
-    assert_eq!(t.token().balance(&recipient), AMOUNT);
-}
-
-#[test]
 fn proof_with_other_criteria_fails() {
     // O hash dos critérios vem do contrato, não de quem envia: uma prova feita com uma
-    // renda máxima maior, ou com um município a mais, não passa na campanha.
+    // renda máxima maior, ou com um município a mais, não passa na campanha, mesmo com a
+    // raiz e o escopo certos.
     let t = ready();
     let recipient = Address::generate(&t.env);
     let root = t.root_at_open(ID);
@@ -657,239 +1018,6 @@ fn proof_with_other_criteria_fails() {
     assert_eq!(t.try_claim(ID, &recipient, &nullifier, &proof), Err(AidError::InvalidProof));
     assert_eq!(t.aid().stats(&ID).claimed, 0);
     assert_eq!(t.token().balance(&recipient), 0);
-}
-
-#[test]
-fn proof_for_one_aid_fails_in_another_deployment() {
-    // Outro aid, com o mesmo verifier, o mesmo token, o mesmo cadastro e os mesmos
-    // critérios, tem outro endereço, logo outro escopo: a prova feita para o primeiro não vale.
-    let t = ready();
-    let other = t.env.register(Aid, (t.admin.clone(), t.verifier.clone(), t.token.clone()));
-    let aid2 = AidClient::new(&t.env, &other);
-    aid2.enroll(&t.leaves_of(&[0, 1, 2, 3, 4, 5]));
-    let s = aid2.open_campaign(&ID, &AMOUNT, &UNTIL, &2, &municipios(&t.env, ENCHENTE.municipios), &ENCHENTE.renda_max);
-    let s1 = t.aid().stats(&ID);
-    assert_eq!((s.root, s.criteria_hash), (s1.root, s1.criteria_hash));
-    let donor = Address::generate(&t.env);
-    t.token().mint(&donor, &(AMOUNT * 2));
-    aid2.fund(&ID, &donor, &(AMOUNT * 2));
-    let recipient = Address::generate(&t.env);
-    let (nullifier, proof) = t.prove(0, ID, &recipient);
-    assert_eq!(try_claim_on(&aid2, ID, &recipient, &nullifier, &proof), Err(AidError::InvalidProof));
-    assert!(!aid2.is_spent(&ID, &nullifier));
-    assert_eq!(t.token().balance(&recipient), 0);
-    // Controle positivo: no aid para o qual a prova foi feita, ela paga.
-    t.aid().claim(&ID, &recipient, &nullifier, &proof);
-    assert_eq!(t.token().balance(&recipient), AMOUNT);
-}
-
-#[test]
-fn claim_rejects_unknown_campaign() {
-    let t = ready();
-    let recipient = Address::generate(&t.env);
-    let (nullifier, proof) = t.prove(0, ID, &recipient);
-    assert_eq!(t.try_claim(ID + 5, &recipient, &nullifier, &proof), Err(AidError::CampaignNotFound));
-}
-
-#[test]
-fn claim_rejects_closed_campaign() {
-    let t = ready();
-    let recipient = Address::generate(&t.env);
-    let (nullifier, proof) = t.prove(0, ID, &recipient);
-    t.aid().close_campaign(&ID);
-    assert_eq!(t.try_claim(ID, &recipient, &nullifier, &proof), Err(AidError::CampaignClosed));
-    assert!(!t.aid().stats(&ID).open);
-}
-
-#[test]
-fn claim_without_funds_is_refused_and_keeps_nullifier_unspent() {
-    let t = setup();
-    t.enroll_all();
-    t.open(ID, &ENCHENTE, 2); // ninguém doou ainda
-    let recipient = Address::generate(&t.env);
-    let (nullifier, proof) = t.prove(0, ID, &recipient);
-    assert_eq!(t.try_claim(ID, &recipient, &nullifier, &proof), Err(AidError::InsufficientFunds));
-    assert!(!t.aid().is_spent(&ID, &nullifier));
-    assert_eq!(t.aid().stats(&ID).claimed, 0);
-    // Depois de financiada, a mesma prova funciona.
-    t.fund(ID, AMOUNT);
-    t.aid().claim(&ID, &recipient, &nullifier, &proof);
-    assert_eq!(t.token().balance(&recipient), AMOUNT);
-    assert_eq!(t.aid().stats(&ID).balance, 0);
-}
-
-#[test]
-fn replay_without_funds_gets_insufficient_funds_and_then_already_claimed() {
-    // Família que já sacou, numa campanha sem saldo para mais um saque: recebe
-    // InsufficientFunds (#17), porque o saldo é conferido antes do nullifier. Depois de
-    // uma nova doação, recebe AlreadyClaimed (#7). Nos dois casos, nada é pago.
-    let t = setup();
-    t.enroll_all();
-    t.open(ID, &ENCHENTE, 2);
-    t.fund(ID, AMOUNT); // saldo para um saque só
-    let recipient = Address::generate(&t.env);
-    let (nullifier, proof) = t.prove(0, ID, &recipient);
-    t.aid().claim(&ID, &recipient, &nullifier, &proof);
-    assert_eq!(t.aid().stats(&ID).balance, 0);
-    assert_eq!(t.try_claim(ID, &recipient, &nullifier, &proof), Err(AidError::InsufficientFunds));
-    t.fund(ID, AMOUNT);
-    assert_eq!(t.try_claim(ID, &recipient, &nullifier, &proof), Err(AidError::AlreadyClaimed));
-    assert_eq!(t.token().balance(&recipient), AMOUNT);
-    let s = t.aid().stats(&ID);
-    assert_eq!((s.claimed, s.balance), (1, AMOUNT));
-}
-
-#[test]
-fn campaigns_have_separate_balances() {
-    // O contrato guarda o dinheiro da campanha 1, mas a campanha 2 não tem saldo:
-    // o saque nela é recusado por falta de saldo, antes até de olhar a prova.
-    let t = ready();
-    let id2 = ID + 1;
-    t.open(id2, &ENCHENTE, 2);
-    let recipient = Address::generate(&t.env);
-    let (nullifier, proof) = t.prove(0, id2, &recipient);
-    assert_eq!(t.token().balance(&t.aid), AMOUNT * 2);
-    assert_eq!(t.try_claim(id2, &recipient, &nullifier, &proof), Err(AidError::InsufficientFunds));
-    assert_eq!(t.aid().stats(&ID).balance, AMOUNT * 2);
-    assert_eq!(t.aid().stats(&id2).balance, 0);
-}
-
-#[test]
-fn claim_until_the_deadline_and_not_after() {
-    let t = ready();
-    let recipient = Address::generate(&t.env);
-    let (nullifier, proof) = t.prove(0, ID, &recipient);
-    t.env.ledger().set_timestamp(UNTIL + 1);
-    assert_eq!(t.try_claim(ID, &recipient, &nullifier, &proof), Err(AidError::ClaimWindowOver));
-    assert!(!t.aid().is_spent(&ID, &nullifier));
-    t.env.ledger().set_timestamp(UNTIL);
-    t.aid().claim(&ID, &recipient, &nullifier, &proof);
-    assert_eq!(t.token().balance(&recipient), AMOUNT);
-}
-
-#[test]
-fn closed_campaign_after_the_deadline_refuses_claim_and_fund_as_closed() {
-    // Fechada e vencida ao mesmo tempo: o saque e a doação recebem CampaignClosed (#2),
-    // e não ClaimWindowOver (#15), porque a campanha fechada é conferida primeiro.
-    let t = ready();
-    let recipient = Address::generate(&t.env);
-    let (nullifier, proof) = t.prove(0, ID, &recipient);
-    t.aid().close_campaign(&ID);
-    t.env.ledger().set_timestamp(UNTIL + 1);
-    assert_eq!(t.try_claim(ID, &recipient, &nullifier, &proof), Err(AidError::CampaignClosed));
-    assert!(!t.aid().is_spent(&ID, &nullifier));
-    let donor = Address::generate(&t.env);
-    t.token().mint(&donor, &AMOUNT);
-    assert_eq!(t.aid().try_fund(&ID, &donor, &AMOUNT), Err(Ok(AidError::CampaignClosed)));
-    assert_eq!(t.token().balance(&donor), AMOUNT);
-}
-
-#[test]
-fn claim_is_refused_once_max_claims_were_paid() {
-    // O teto é o max_claims da abertura, não o tamanho do cadastro: com 6 famílias
-    // elegíveis e teto 2, o terceiro saque é recusado (#16) antes de olhar a prova,
-    // com uma prova válida e com saldo para pagar, e também com uma prova adulterada.
-    let t = setup();
-    t.enroll_all();
-    t.open(ID, &AMPLA, 2);
-    t.fund(ID, AMOUNT * 6);
-    t.claim(0, ID);
-    t.claim(4, ID);
-    let recipient = Address::generate(&t.env);
-    let (nullifier, proof) = t.prove(2, ID, &recipient);
-    assert_eq!(t.try_claim(ID, &recipient, &nullifier, &proof), Err(AidError::AllClaimed));
-    let mut forged = proof.clone();
-    forged.c = forged.a.clone();
-    assert_eq!(t.try_claim(ID, &recipient, &nullifier, &forged), Err(AidError::AllClaimed));
-    assert!(!t.aid().is_spent(&ID, &nullifier));
-    assert_eq!(t.token().balance(&recipient), 0);
-    let s = t.aid().stats(&ID);
-    assert_eq!((s.enrolled, s.max_claims, s.claimed, s.balance), (6, 2, 2, AMOUNT * 4));
-}
-
-// ------------------------------------------------------------------ cadastro único e várias campanhas
-
-#[test]
-fn the_same_family_claims_once_in_each_campaign() {
-    // A família 0 (Canoas, R$ 500 por pessoa) se encaixa na "Enchente RS" e na campanha só
-    // de Canoas. O nullifier depende do escopo: são dois números diferentes, um saque em
-    // cada campanha, e um segundo saque em qualquer uma delas é recusado.
-    let t = setup();
-    t.enroll_all();
-    let canoas = ID + 1;
-    t.open_funded(ID, &ENCHENTE, 2);
-    t.open_funded(canoas, &SO_CANOAS, 2);
-    let (r1, n1) = t.claim(0, ID);
-    let (r2, n2) = t.claim(0, canoas);
-    assert_ne!(n1, n2);
-    assert!(t.aid().is_spent(&ID, &n1) && t.aid().is_spent(&canoas, &n2));
-    assert!(!t.aid().is_spent(&ID, &n2) && !t.aid().is_spent(&canoas, &n1));
-    assert_eq!((t.token().balance(&r1), t.token().balance(&r2)), (AMOUNT, AMOUNT));
-    for id in [ID, canoas] {
-        let again = Address::generate(&t.env);
-        let (nullifier, proof) = t.prove(0, id, &again);
-        assert_eq!(t.try_claim(id, &again, &nullifier, &proof), Err(AidError::AlreadyClaimed));
-        assert_eq!(t.aid().stats(&id).claimed, 1);
-    }
-}
-
-#[test]
-fn two_campaigns_with_different_criteria_over_the_same_registry() {
-    // "Enchente RS" e "Seca no semiárido" sobre o mesmo cadastro de 6 famílias: mesma
-    // raiz, critérios e hashes diferentes. Cada família elegível saca na sua, e a prova
-    // de uma campanha enviada para a outra é recusada.
-    let t = setup();
-    t.enroll_all();
-    let seca = ID + 1;
-    let rs = t.open_funded(ID, &ENCHENTE, 2);
-    let sa = t.open_funded(seca, &SECA, 2);
-    assert_eq!((rs.enrolled, sa.enrolled), (6, 6));
-    assert_eq!(rs.root, sa.root);
-    assert_ne!(rs.criteria_hash, sa.criteria_hash);
-    assert_eq!((sa.municipios, sa.renda_max), (municipios(&t.env, SECA.municipios), SECA.renda_max));
-    let recipient = Address::generate(&t.env);
-    let (nullifier, proof) = t.prove(2, seca, &recipient);
-    assert_eq!(t.try_claim(ID, &recipient, &nullifier, &proof), Err(AidError::InvalidProof));
-    t.aid().claim(&seca, &recipient, &nullifier, &proof);
-    t.claim(0, ID);
-    t.claim(1, ID);
-    t.claim(5, seca);
-    for id in [ID, seca] {
-        let s = t.aid().stats(&id);
-        assert_eq!((s.claimed, s.paid, s.balance), (2, AMOUNT * 2, 0));
-    }
-}
-
-#[test]
-fn families_enrolled_after_opening_do_not_change_the_campaign() {
-    // A campanha guarda a raiz e o total do cadastro de quando abriu. Famílias que entram
-    // depois mudam a raiz do cadastro, não a da campanha: não sacam nela (a prova delas só
-    // pode usar a raiz nova), mas sacam numa campanha aberta depois.
-    let t = setup();
-    assert_eq!(t.enroll(&[0, 1, 2, 3]), 4);
-    let before = t.open_funded(ID, &AMPLA, 4);
-    assert_eq!(t.enroll(&[4, 5]), 6);
-    let registry = t.aid().registry_stats();
-    assert_eq!(registry, RegistryStats { enrolled: 6, root: naive_root(&t.env, &t.leaves.borrow()) });
-    assert_eq!(t.aid().leaves(&0), t.leaves_of(&[0, 1, 2, 3, 4, 5]));
-    assert_ne!(registry.root, before.root);
-    let s = t.aid().stats(&ID);
-    assert_eq!((s.enrolled, s.max_claims), (4, 4));
-    assert_eq!(s.root, before.root);
-    assert_eq!(s.root, naive_root(&t.env, &t.leaves.borrow()[..4]));
-    // A família 5, cadastrada depois, prova com a raiz atual: recusada na campanha ID.
-    let recipient = Address::generate(&t.env);
-    let criteria_hash = criteria_hash_by_nodes(&t.env, AMPLA.municipios, AMPLA.renda_max);
-    let (nullifier, proof) = t.prove_with(5, ID, &recipient, &registry.root, &criteria_hash);
-    assert_eq!(t.try_claim(ID, &recipient, &nullifier, &proof), Err(AidError::InvalidProof));
-    // As de antes continuam sacando com a raiz da abertura.
-    t.claim(0, ID);
-    // Numa campanha aberta depois, com o cadastro de 6, a família 5 saca.
-    let id2 = ID + 1;
-    let after = t.open_funded(id2, &AMPLA, 6);
-    assert_eq!((after.enrolled, after.root), (6, registry.root));
-    t.claim(5, id2);
-    assert_eq!(t.aid().stats(&id2).claimed, 1);
 }
 
 // ------------------------------------------------------------------ cadastro
@@ -914,6 +1042,25 @@ fn registry_root_matches_the_tree_the_family_builds() {
     }
     let s = t.aid().open_campaign(&ID, &AMOUNT, &UNTIL, &1, &municipios(&t.env, &[CANOAS]), &0);
     assert_eq!((s.enrolled, s.root), (300, u256(&t.env, &ROOTS[ROOTS.len() - 1].1)));
+}
+
+#[test]
+fn families_enrolled_after_opening_do_not_change_the_campaign() {
+    // A campanha guarda a raiz e o total do cadastro de quando abriu; o cadastro segue
+    // crescendo, com a raiz nova no registry_stats e as folhas na mesma página.
+    let t = setup();
+    assert_eq!(t.enroll(&[0, 1, 2, 3]), 4);
+    let before = t.open(ID, &ENCHENTE, 4);
+    assert_eq!(t.enroll(&[4, 5]), 6);
+    let registry = t.aid().registry_stats();
+    assert_eq!(registry, RegistryStats { enrolled: 6, root: naive_root(&t.env, &t.leaves.borrow()) });
+    assert_eq!(t.aid().leaves(&0), t.leaves_of(&[0, 1, 2, 3, 4, 5]));
+    assert_ne!(registry.root, before.root);
+    let s = t.aid().stats(&ID);
+    assert_eq!((s.enrolled, s.max_claims, s.root.clone()), (4, 4, before.root));
+    assert_eq!(s.root, naive_root(&t.env, &t.leaves.borrow()[..4]));
+    let after = t.open(ID + 1, &ENCHENTE, 6);
+    assert_eq!((after.enrolled, after.root), (6, registry.root));
 }
 
 #[test]
@@ -1122,6 +1269,25 @@ fn open_rejects_zero_or_more_than_eight_municipios() {
 }
 
 #[test]
+fn open_rejects_codes_that_are_not_7_digit_ibge_codes() {
+    // Código de município fora de 1.000.000 a 9.999.999 é recusado (#19), sozinho ou no
+    // meio de uma lista válida, e nada é gravado. Os dois extremos são aceitos.
+    let t = setup();
+    t.enroll_all();
+    assert_eq!((MIN_MUNICIPIO, MAX_MUNICIPIO), (1_000_000, 9_999_999));
+    for bad in [0, 999_999, 10_000_000, u32::MAX] {
+        assert_eq!(t.try_open(ID, AMOUNT, UNTIL, 2, &[bad], 80_000), Err(AidError::InvalidMunicipios), "{bad}");
+        let mixed = [CANOAS, PORTO_ALEGRE, bad, SAO_LEOPOLDO];
+        assert_eq!(t.try_open(ID, AMOUNT, UNTIL, 2, &mixed, 80_000), Err(AidError::InvalidMunicipios), "{bad}");
+    }
+    assert_eq!(t.aid().try_stats(&ID), Err(Ok(AidError::CampaignNotFound)));
+    let edges = [MIN_MUNICIPIO, CANOAS, MAX_MUNICIPIO];
+    let s = t.try_open(ID, AMOUNT, UNTIL, 2, &edges, 80_000).unwrap();
+    assert_eq!(s.municipios, municipios(&t.env, &edges));
+    assert_eq!(s.criteria_hash, criteria_hash_by_nodes(&t.env, &edges, 80_000));
+}
+
+#[test]
 fn open_rejects_max_claims_zero_or_above_the_registry() {
     let t = setup();
     t.enroll_all();
@@ -1205,11 +1371,6 @@ fn close_twice_fails_and_unknown_campaign_has_no_stats() {
 // Hashes calculados com o Poseidon do circuito (circuits/hash2, pelo poseidon2 de
 // scripts/lib/poseidon.ts), uma implementação independente do soroban_poseidon, com a
 // mesma fórmula: lista completada até 8 repetindo o último, árvore de 8 folhas e P2(hm, rendaMax).
-/// ENCHENTE.municipios, renda máxima 80.000.
-const CRITERIA_ENCHENTE_80000: [u8; 32] = [
-    0x0b, 0xd2, 0x00, 0x96, 0x4a, 0xc5, 0x34, 0x26, 0x46, 0xb4, 0xfa, 0xcb, 0x74, 0x5d, 0x59, 0xe9,
-    0xa4, 0x31, 0x96, 0x3f, 0xdb, 0x8d, 0x1b, 0x0d, 0x23, 0x80, 0xc5, 0xb0, 0x15, 0x23, 0x5c, 0x32,
-];
 /// Só Fortaleza, renda máxima 0.
 const CRITERIA_FORTALEZA_0: [u8; 32] = [
     0x55, 0x15, 0x18, 0xff, 0xf2, 0x59, 0x5e, 0xad, 0x9d, 0x08, 0x7b, 0x30, 0x77, 0x5f, 0xbe, 0x32,
@@ -1226,10 +1387,13 @@ type CriteriaCase = (&'static [u32], u32, Option<[u8; 32]>);
 
 #[test]
 fn criteria_hash_matches_poseidon_node_by_node_and_the_circuit_values() {
+    // Os critérios das duas campanhas das provas reais (os hashes vêm do script que gerou
+    // a fixture) e outros três calculados à parte com o Poseidon do circuito.
     let t = setup();
     t.enroll_all();
-    let cases: [CriteriaCase; 5] = [
-        (ENCHENTE.municipios, 80_000, Some(CRITERIA_ENCHENTE_80000)),
+    let cases: [CriteriaCase; 6] = [
+        (&fx::MUNICIPIOS_A, fx::RENDA_MAX_A, Some(fx::CRITERIA_HASH_A)),
+        (&fx::MUNICIPIOS_B, fx::RENDA_MAX_B, Some(fx::CRITERIA_HASH_B)),
         (&[FORTALEZA], 0, Some(CRITERIA_FORTALEZA_0)),
         (SECA.municipios, u32::MAX, Some(CRITERIA_SECA_MAX)),
         (&[CANOAS, PETROLINA], 1, None),
@@ -1277,7 +1441,7 @@ const LEAF_11_22_CANOAS_50000: [u8; 32] = [
 
 #[test]
 fn leaf_formula_of_the_tests_matches_the_circuit_poseidon() {
-    // As folhas das famílias dos testes são montadas como o órgão as monta:
+    // As folhas das famílias sintéticas são montadas como o órgão as monta:
     // P2(P2(nullifierKey, secret), P2(municipio, renda)).
     let env = Env::default();
     let f = Family { nullifier_key: 11, secret: 22, municipio: CANOAS, renda: 50_000 };
@@ -1341,25 +1505,24 @@ fn fund_rejects_bad_amounts_and_campaigns_that_take_no_money() {
 #[test]
 fn reclaim_only_after_the_deadline_and_only_the_leftover() {
     use soroban_sdk::{testutils::Events as _, Event as _};
-    let t = setup();
-    t.enroll_all();
-    t.open(ID, &AMPLA, 4);
-    t.fund(ID, AMOUNT * 4);
-    t.claim(0, ID);
+    let t = setup_real();
+    t.open_fixture();
+    t.fund(A, AMOUNT * 4);
+    t.send(&fx::CLAIM_A_FAMILY_0);
     let to = Address::generate(&t.env);
     // Nem fechando a campanha o órgão pega o dinheiro antes do prazo.
-    t.aid().close_campaign(&ID);
-    assert_eq!(t.aid().try_reclaim(&ID, &to), Err(Ok(AidError::ClaimWindowOpen)));
+    t.aid().close_campaign(&A);
+    assert_eq!(t.aid().try_reclaim(&A, &to), Err(Ok(AidError::ClaimWindowOpen)));
     t.env.ledger().set_timestamp(UNTIL);
-    assert_eq!(t.aid().try_reclaim(&ID, &to), Err(Ok(AidError::ClaimWindowOpen)));
+    assert_eq!(t.aid().try_reclaim(&A, &to), Err(Ok(AidError::ClaimWindowOpen)));
     t.env.ledger().set_timestamp(UNTIL + 1);
-    assert_eq!(t.aid().reclaim(&ID, &to), AMOUNT * 3);
-    let expected = crate::Reclaimed { campaign_id: ID, to: to.clone(), amount: AMOUNT * 3 }.to_xdr(&t.env, &t.aid);
+    assert_eq!(t.aid().reclaim(&A, &to), AMOUNT * 3);
+    let expected = crate::Reclaimed { campaign_id: A, to: to.clone(), amount: AMOUNT * 3 }.to_xdr(&t.env, &t.aid);
     assert!(t.env.events().all().events().contains(&expected));
     assert_eq!(t.token().balance(&to), AMOUNT * 3);
-    assert_eq!(t.aid().stats(&ID).balance, 0);
+    assert_eq!(t.aid().stats(&A).balance, 0);
     // Uma segunda vez não há o que devolver.
-    assert_eq!(t.aid().reclaim(&ID, &to), 0);
+    assert_eq!(t.aid().reclaim(&A, &to), 0);
     assert_eq!(t.token().balance(&to), AMOUNT * 3);
     assert_eq!(t.token().balance(&t.aid), 0);
 }
@@ -1413,10 +1576,10 @@ fn nobody_can_fund_a_campaign_in_the_name_of_the_aid() {
         SorobanAuthorizedFunction, SorobanAuthorizedInvocation, SorobanCredentials,
     };
     use soroban_sdk::{IntoVal, TryFromVal};
-    let t = setup_wasm();
-    t.enroll_all();
-    t.open_funded(ID, &ENCHENTE, 2);
-    let args: Vec<soroban_sdk::Val> = (ID, t.aid.clone(), AMOUNT).into_val(&t.env);
+    let t = setup_real_wasm();
+    t.open_fixture_funded();
+    let funded = AMOUNT * fx::ENROLLED_AT_A as i128;
+    let args: Vec<soroban_sdk::Val> = (A, t.aid.clone(), AMOUNT).into_val(&t.env);
 
     t.env.set_auths(&[]);
     assert_eq!(trap_error(&t, "fund", args.clone()), "Error(Auth, InvalidAction)");
@@ -1444,8 +1607,8 @@ fn nobody_can_fund_a_campaign_in_the_name_of_the_aid() {
     let said = |text: &str| diagnostics.iter().any(|d| d.contains(text));
     assert!(said("\"trying to invoke non-existent contract function\", __check_auth]"));
     assert!(said("\"failed account authentication with error\""));
-    assert_eq!(t.aid().stats(&ID).balance, AMOUNT * 2);
-    assert_eq!(t.token().balance(&t.aid), AMOUNT * 2);
+    assert_eq!(t.aid().stats(&A).balance, funded);
+    assert_eq!(t.token().balance(&t.aid), funded + AMOUNT * fx::ENROLLED_AT_B as i128);
 }
 
 #[test]
@@ -1455,35 +1618,35 @@ fn a_failed_transfer_undoes_the_whole_claim() {
     // no armazenamento passa a ser maior do que o aid tem de fato no token (zero), e o
     // token derruba a chamada no saldo insuficiente. No WASM esse pânico vira um trap
     // sem mensagem, com o mesmo código de qualquer outro trap; por isso o teste confere
-    // nos diagnósticos que a prova passou e que o trap foi no `transfer` do token.
+    // nos diagnósticos que a prova real passou no verifier real e que o trap foi no
+    // `transfer` do token.
     use soroban_sdk::IntoVal;
-    let t = setup_wasm();
-    t.enroll_all();
-    t.open(ID, &ENCHENTE, 2);
+    let t = setup_real_wasm();
+    t.open_fixture();
     t.env.as_contract(&t.aid, || {
-        let key = crate::DataKey::Campaign(ID);
+        let key = crate::DataKey::Campaign(A);
         let mut c: CampaignStats = t.env.storage().persistent().get(&key).unwrap();
-        c.balance = AMOUNT * 2;
+        c.balance = AMOUNT * 4;
         t.env.storage().persistent().set(&key, &c);
     });
-    let recipient = Address::generate(&t.env);
-    let (nullifier, proof) = t.prove(0, ID, &recipient);
-    let args = (ID, recipient.clone(), nullifier.clone(), proof).into_val(&t.env);
+    let c = &fx::CLAIM_A_FAMILY_0;
+    let args = (A, t.recipient_of(c), t.nullifier_of(c), proof_of(&t.env, c)).into_val(&t.env);
     assert_eq!(trap_error(&t, "claim", args), "Error(WasmVm, InvalidAction)");
     let diagnostics = diagnostics(&t);
     let said = |text: &str| diagnostics.iter().any(|d| d.contains(text));
-    let (aid, token, to) = (strkey(&t.aid), strkey(&t.token), strkey(&recipient));
+    let (aid, token) = (strkey(&t.aid), strkey(&t.token));
     assert!(said("topics:[fn_return, verify_proof_embedded], data:true"));
     assert!(said(&std::format!(
         "contract:{token}, topics:[error, Error(WasmVm, InvalidAction)], data:[\"VM call trapped: UnreachableCodeReached\", transfer]"
     )));
     assert!(said(&std::format!(
-        "contract:{aid}, topics:[error, Error(WasmVm, InvalidAction)], data:[\"contract call failed\", transfer, [{aid}, {to}, {AMOUNT}]]"
+        "contract:{aid}, topics:[error, Error(WasmVm, InvalidAction)], data:[\"contract call failed\", transfer, [{aid}, {}, {AMOUNT}]]",
+        c.recipient
     )));
-    assert!(!t.aid().is_spent(&ID, &nullifier));
-    let s = t.aid().stats(&ID);
-    assert_eq!((s.claimed, s.paid, s.balance), (0, 0, AMOUNT * 2));
-    assert_eq!(t.token().balance(&recipient), 0);
+    assert!(!t.aid().is_spent(&A, &t.nullifier_of(c)));
+    let s = t.aid().stats(&A);
+    assert_eq!((s.claimed, s.paid, s.balance), (0, 0, AMOUNT * 4));
+    assert_eq!(t.token().balance(&t.recipient_of(c)), 0);
 }
 
 // ------------------------------------------------------------------ admin
@@ -1491,25 +1654,24 @@ fn a_failed_transfer_undoes_the_whole_claim() {
 #[test]
 fn only_admin_manages_campaigns() {
     // Sem a assinatura da admin, cada chamada é recusada pela autorização do host, e não
-    // por uma regra do contrato: o cadastro e a campanha estão prontos para a chamada. O
-    // aid roda em WASM para o erro exato aparecer nos diagnósticos.
+    // por uma regra do contrato: o cadastro e as campanhas estão prontos para a chamada.
+    // O aid roda em WASM para o erro exato aparecer nos diagnósticos.
     use soroban_sdk::IntoVal;
-    let t = setup_wasm();
-    t.enroll_all();
-    t.open_funded(ID, &ENCHENTE, 2); // com a assinatura simulada
+    let t = setup_real_wasm();
+    t.open_fixture_funded(); // com a assinatura simulada
     t.env.set_auths(&[]);
     let auth = "Error(Auth, InvalidAction)";
-    let other = ID + 1;
+    let other = B + 1;
     assert_eq!(trap_error(&t, "enroll", (t.small(0, 2),).into_val(&t.env)), auth);
-    assert_eq!(t.aid().registry_stats().enrolled, 6);
-    let open_args = (other, AMOUNT, UNTIL, 2u32, municipios(&t.env, SECA.municipios), SECA.renda_max);
+    assert_eq!(t.aid().registry_stats().enrolled, fx::ENROLLED_AT_B);
+    let open_args = (other, AMOUNT, UNTIL, 1u32, municipios(&t.env, &fx::MUNICIPIOS_B), fx::RENDA_MAX_B);
     assert_eq!(trap_error(&t, "open_campaign", open_args.into_val(&t.env)), auth);
     assert_eq!(t.aid().try_stats(&other), Err(Ok(AidError::CampaignNotFound)));
-    assert_eq!(trap_error(&t, "close_campaign", (ID,).into_val(&t.env)), auth);
+    assert_eq!(trap_error(&t, "close_campaign", (A,).into_val(&t.env)), auth);
     t.env.ledger().set_timestamp(UNTIL + 1);
-    assert_eq!(trap_error(&t, "reclaim", (ID, t.admin.clone()).into_val(&t.env)), auth);
-    assert!(t.aid().stats(&ID).open);
-    assert_eq!(t.aid().stats(&ID).balance, AMOUNT * 2);
+    assert_eq!(trap_error(&t, "reclaim", (A, t.admin.clone()).into_val(&t.env)), auth);
+    assert!(t.aid().stats(&A).open);
+    assert_eq!(t.aid().stats(&A).balance, AMOUNT * fx::ENROLLED_AT_A as i128);
 }
 
 #[test]
@@ -1530,22 +1692,14 @@ fn campaign_calls_require_exactly_the_admin_signature() {
 // ------------------------------------------------------------------ codificação, armazenamento e eventos
 
 #[test]
-fn scope_and_recipient_hash_match_ts_vectors() {
-    let t = setup();
-    assert_eq!(t.aid().scope_of(&ID), u256(&t.env, &fx::SCOPE));
-    let recipient = Address::from_str(&t.env, fx::RECIPIENT);
-    assert_eq!(t.aid().recipient_hash_of(&recipient), u256(&t.env, &fx::RECIPIENT_HASH));
-    assert_ne!(t.aid().scope_of(&(ID + 1)), u256(&t.env, &fx::SCOPE));
-}
-
-#[test]
 fn spent_nullifier_is_persistent_with_a_120_day_ttl() {
     // A defesa contra replay depende disto: uma entrada temporária seria apagada no
     // fim do prazo e reabriria o saque; a persistente arquivada volta como gasta.
     use soroban_sdk::testutils::storage::Persistent as _;
-    let t = ready();
-    let (_, nullifier) = t.claim(0, ID);
-    let key = crate::DataKey::Spent(ID, nullifier);
+    let t = setup_real();
+    t.open_fixture_funded();
+    t.send(&fx::CLAIM_A_FAMILY_0);
+    let key = crate::DataKey::Spent(A, t.nullifier_of(&fx::CLAIM_A_FAMILY_0));
     t.env.as_contract(&t.aid, || {
         assert!(t.env.storage().persistent().has(&key));
         assert!(!t.env.storage().temporary().has(&key));
@@ -1590,18 +1744,20 @@ fn archived_spent_nullifier_still_blocks_the_claim() {
     // Tudo o que o saque usa fica vivo por mais tempo, menos o nullifier gasto, que
     // passa do prazo de 120 dias e é arquivado. O segundo saque tem de falhar: uma
     // entrada arquivada não some (teria de ser restaurada, e volta como gasta).
-    let t = ready();
-    let recipient = Address::generate(&t.env);
-    let (nullifier, proof) = t.prove(0, ID, &recipient);
-    t.aid().claim(&ID, &recipient, &nullifier, &proof);
+    let t = setup_real();
+    t.open_fixture();
+    t.fund(A, AMOUNT * 4);
+    let c = &fx::CLAIM_A_FAMILY_0;
+    let recipient = t.recipient_of(c);
+    t.send(c);
     let long = 200 * 17_280;
     let d = t.env.deployer();
-    for c in [&t.aid, &t.verifier, &t.token] {
-        d.extend_ttl_for_contract_instance(c.clone(), long, long);
-        d.extend_ttl_for_code(c.clone(), long, long);
+    for contract in [&t.aid, &t.verifier, &t.token] {
+        d.extend_ttl_for_contract_instance(contract.clone(), long, long);
+        d.extend_ttl_for_code(contract.clone(), long, long);
     }
     t.env.as_contract(&t.aid, || {
-        t.env.storage().persistent().extend_ttl(&crate::DataKey::Campaign(ID), long, long);
+        t.env.storage().persistent().extend_ttl(&crate::DataKey::Campaign(A), long, long);
     });
     t.env.as_contract(&t.token, || {
         for who in [&t.aid, &recipient] {
@@ -1610,18 +1766,20 @@ fn archived_spent_nullifier_still_blocks_the_claim() {
     });
     t.env.ledger().with_mut(|l| l.sequence_number += 120 * 17_280 + 1);
 
-    assert_eq!(t.try_claim(ID, &recipient, &nullifier, &proof), Err(AidError::AlreadyClaimed));
+    assert_eq!(t.try_send(A, c), Err(AidError::AlreadyClaimed));
     assert_eq!(t.token().balance(&recipient), AMOUNT);
     // Controle: o resto do que o saque usa continua acessível.
-    assert_eq!(t.aid().stats(&ID).claimed, 1);
-    assert_eq!(t.token().balance(&t.aid), AMOUNT);
+    assert_eq!(t.aid().stats(&A).claimed, 1);
+    assert_eq!(t.token().balance(&t.aid), AMOUNT * 3);
 }
 
 #[test]
 fn valid_claim_publishes_the_claimed_event() {
     use soroban_sdk::{testutils::Events as _, Event as _};
-    let t = ready();
-    let (_, nullifier) = t.claim(0, ID);
-    let expected = crate::Claimed { campaign_id: ID, nullifier_hash: nullifier }.to_xdr(&t.env, &t.aid);
+    let t = setup_real();
+    t.open_fixture_funded();
+    let c = &fx::CLAIM_B_FAMILY_4;
+    t.send(c);
+    let expected = crate::Claimed { campaign_id: B, nullifier_hash: t.nullifier_of(c) }.to_xdr(&t.env, &t.aid);
     assert!(t.env.events().all().events().contains(&expected));
 }

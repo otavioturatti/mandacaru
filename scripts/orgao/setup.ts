@@ -4,11 +4,15 @@
 //   3. cadastra o lote 2 (essas famílias não entram nas campanhas 1 e 2);
 //   4. abre a campanha 3 (Reconstrução RS), que já vê os dois lotes;
 //   com --site, ainda 5. cadastra as 100 famílias do site e 6. abre a campanha 4.
+// As famílias do site têm os segredos publicados (web/public/demo/v3/). Como o cadastro só
+// cresce, depois delas toda campanha deste aid teria essas folhas na raiz: --site exige
+// --demonstracao, e nenhuma campanha abre com folhas públicas na raiz sem ele
+// (scripts/lib/open-campaign-v3.ts). Um aid com o lote do site é só de demonstração.
 // Em cada campanha, o órgão doa o que falta para pagar o teto de saques (com --no-fund,
 // não doa: um doador pode doar antes, e a próxima rodada completa). Pode rodar de novo:
 // retoma de onde parou e confere o que já está na rede.
 //
-//   npm run orgao:setup -- [--site] [--no-fund] [--days 60] [--batch 32]
+//   npm run orgao:setup -- [--site --demonstracao] [--no-fund] [--days 60] [--batch 32]
 //
 // Campanhas e lotes: scripts/lib/demo-v3.ts. Segredos: .secrets/registry-v3.json.
 import { Keypair } from "@stellar/stellar-sdk";
@@ -19,14 +23,23 @@ import { recipientHashOf, scopeOf } from "../lib/field.ts";
 import { campaignState, missingFunds } from "../lib/funding.ts";
 import { openCampaignCheckedV3, openingProblems, type OpenArgsV3 } from "../lib/open-campaign-v3.ts";
 import { criteriaHashOf, newRegistryFamily } from "../lib/registry.ts";
+import { publicDemoLeaves } from "../lib/public-leaves.ts";
 import { isPrefixOf, leavesOf, loadRegistry, registryFile, saveRegistry, type StoredFamily } from "../lib/registry-store.ts";
 import { brl, clientFor, ContractCallError, contractId, identity, invoke, keypairOf, ledgerTime, read, txLink } from "../lib/stellar.ts";
 import { buildTree } from "../lib/tree.ts";
 
 const SITE = process.argv.includes("--site");
 const NO_FUND = process.argv.includes("--no-fund");
+const DEMONSTRACAO = process.argv.includes("--demonstracao");
 const DAYS = intFlag("days", 0);
 const BATCH = positiveIntFlag("batch", 32);
+
+if (SITE && !DEMONSTRACAO) {
+  throw new Error(
+    "--site cadastra 100 famílias com os segredos publicados: depois disso, toda campanha deste aid teria " +
+      "essas folhas na raiz. Use --site --demonstracao, e só num aid de demonstração",
+  );
+}
 
 const orgao = keypairOf(identity("orgao"));
 const aidId = contractId("aid");
@@ -130,9 +143,15 @@ async function openCampaign(c: CampaignDef): Promise<void> {
       municipios: [...c.municipios],
       renda_max: c.rendaMax,
     };
+    const guard = {
+      leavesAtOpening: atOpening.map((f) => f.leaf),
+      publicLeaves: publicDemoLeaves(registry),
+      demonstracao: DEMONSTRACAO,
+    };
     const { hash } = await openCampaignCheckedV3(
       args,
       expected,
+      guard,
       (a) => read<CampaignStatsV3>(aid, "open_campaign", a),
       (a) => invoke<CampaignStatsV3>(aid, "open_campaign", a),
     );

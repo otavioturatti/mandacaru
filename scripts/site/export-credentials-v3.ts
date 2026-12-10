@@ -4,8 +4,11 @@
 //
 // É a única exceção ao sigilo das famílias, e vale só para o lote "site" do cadastro único
 // (as 100 famílias sintéticas de scripts/lib/demo-v3.ts), cadastrado depois da abertura das
-// campanhas 1 a 3: os segredos delas só valem na campanha do site, a 4, aberta depois. As
-// famílias dos lotes 1 e 2 nunca saem de .secrets/.
+// campanhas 1 a 3. O cadastro só cresce: os segredos publicados valem na campanha 4 e
+// valeriam em qualquer campanha aberta depois neste aid cujos critérios a família cumpra.
+// Por isso um aid com este lote é só de demonstração, e os scripts recusam abrir campanha
+// com essas folhas na raiz sem --demonstracao. As famílias dos lotes 1 e 2 nunca saem de
+// .secrets/.
 //
 // O arquivo traz tudo o que o navegador precisa para provar sem ler .secrets/: os contratos,
 // a campanha (municípios na ordem gravada, renda máxima, hash dos critérios, raiz e total
@@ -24,7 +27,8 @@ import { campaignDef, MUNICIPIOS, municipioName } from "../lib/demo-v3.ts";
 import { recipientHashOf, scopeOf } from "../lib/field.ts";
 import { criteriaHashOf, fitsCriteria, PUBLIC_SIGNAL_ORDER_V3 } from "../lib/registry.ts";
 import { isPrefixOf, leavesOf, loadRegistry } from "../lib/registry-store.ts";
-import { brl, clientFor, contractId, NETWORK, read } from "../lib/stellar.ts";
+import { existingCampaigns } from "../lib/public-leaves.ts";
+import { brl, clientFor, ContractCallError, contractId, NETWORK, read } from "../lib/stellar.ts";
 import { buildTree } from "../lib/tree.ts";
 
 const SITE_CAMPAIGN = 4;
@@ -39,7 +43,7 @@ const site = registry.filter((f) => f.lote === "site");
 const criteria = { municipios: s.municipios.map(Number), rendaMax: Number(s.renda_max) };
 
 // Conferências antes de publicar qualquer coisa.
-if (site.length === 0) throw new Error("o lote do site ainda não foi gerado (npm run orgao:setup -- --site)");
+if (site.length === 0) throw new Error("o lote do site ainda não foi gerado (npm run orgao:setup -- --site --demonstracao)");
 if (!isPrefixOf(registry.map((f) => f.leaf), leaves) || registry.length !== leaves.length) {
   throw new Error("as famílias salvas não são, na mesma ordem, o cadastro publicado no contrato");
 }
@@ -49,9 +53,18 @@ if ((await criteriaHashOf(criteria)) !== BigInt(s.criteria_hash)) throw new Erro
 if (criteria.municipios.join() !== def.municipios.join() || criteria.rendaMax !== def.rendaMax) {
   throw new Error(`a campanha ${SITE_CAMPAIGN} on-chain não tem os critérios de scripts/lib/demo-v3.ts`);
 }
-// Nenhuma família do site pode estar nas campanhas 1 a 3 (os segredos dela ficam públicos).
-for (let id = 1; id < SITE_CAMPAIGN; id++) {
-  const other = await read<CampaignStatsV3>(aid, "stats", { campaign_id: id });
+// Nenhuma família do site pode estar na raiz de outra campanha: os segredos publicados
+// valeriam lá também. Confere todas as campanhas que existem, antes e depois da 4.
+const campaigns = await existingCampaigns(async (id) => {
+  try {
+    return await read<CampaignStatsV3>(aid, "stats", { campaign_id: id });
+  } catch (e) {
+    if (e instanceof ContractCallError && e.errorName === "CampaignNotFound") return undefined;
+    throw e;
+  }
+});
+for (const [id, other] of campaigns) {
+  if (id === SITE_CAMPAIGN) continue;
   if (site.some((f) => leaves.slice(0, other.enrolled).includes(f.leaf))) {
     throw new Error(`há família do site na raiz da campanha ${id}: os segredos dela não podem ser publicados`);
   }
@@ -63,13 +76,17 @@ const eligible = site.filter((f) => fitsCriteria(f, criteria)).length;
 
 const file = {
   aviso:
-    `CREDENCIAIS DE DEMONSTRAÇÃO, públicas de propósito. Valem só para a campanha ${SITE_CAMPAIGN} do aid ` +
-    `${aidId} (v3) na testnet da Stellar, com dinheiro de teste. Município e renda são sintéticos. Numa ` +
-    "campanha de verdade, os segredos de cada família ficam só com ela, e município e renda só com ela e o órgão.",
+    `CREDENCIAIS DE DEMONSTRAÇÃO, públicas de propósito, para a campanha ${SITE_CAMPAIGN} do aid ${aidId} (v3) ` +
+    "na testnet da Stellar, com dinheiro de teste. O cadastro só cresce: elas valeriam também em qualquer " +
+    "campanha aberta depois neste aid cujos critérios cumpram, por isso este aid é só de demonstração. Município " +
+    "e renda são sintéticos. Num uso real, o aid seria outro, sem credenciais publicadas: os segredos de cada " +
+    "família ficam só com ela, e município e renda só com ela e o órgão.",
   notice:
-    `DEMO CREDENTIALS, public on purpose. They only work for campaign ${SITE_CAMPAIGN} of aid ${aidId} (v3) on the ` +
-    "Stellar testnet, with test money. Municipality and income are synthetic. In a real campaign, each family's " +
-    "secrets stay with that family, and municipality and income stay with the family and the agency.",
+    `DEMO CREDENTIALS, public on purpose, for campaign ${SITE_CAMPAIGN} of aid ${aidId} (v3) on the Stellar ` +
+    "testnet, with test money. The registry only grows: they would also work in any later campaign of this aid " +
+    "whose criteria they meet, so this aid is a demo only. Municipality and income are synthetic. Real use would " +
+    "take a separate aid with no published credentials: each family's secrets stay with that family, and " +
+    "municipality and income stay with the family and the agency.",
   version: 3,
   network: NETWORK.name,
   rpc_url: NETWORK.rpcUrl,
@@ -102,7 +119,7 @@ const file = {
     scope: scopeOf(aidId, SITE_CAMPAIGN).toString(),
   },
   leaves_at_opening: atOpening.map(String),
-  generated_by: "npm run orgao:setup -- --site (scripts/lib/demo-v3.ts) e npm run site:credentials:v3",
+  generated_by: "npm run orgao:setup -- --site --demonstracao (scripts/lib/demo-v3.ts) e npm run site:credentials:v3",
   eligible_families: eligible,
   credentials: site.map((f) => ({
     family: registry.indexOf(f) + 1,
@@ -130,7 +147,10 @@ mkdirSync(dir, { recursive: true });
 const out = join(dir, `credenciais-campanha-${SITE_CAMPAIGN}.json`);
 writeFileSync(out, JSON.stringify(file, null, 2) + "\n");
 console.log(`✓ ${site.length} credenciais (${eligible} elegíveis) da campanha ${SITE_CAMPAIGN} em ${out}`);
-console.log("  conferidos contra o contrato: cadastro na mesma ordem, raiz da abertura, critérios, e nenhuma família do site nas campanhas 1 a 3");
+console.log(
+  `  conferidos contra o contrato: cadastro na mesma ordem, raiz da abertura, critérios, e nenhuma família do site ` +
+    `na raiz das outras ${campaigns.length - 1} campanhas`,
+);
 
 const spent = flag("spent");
 if (spent) {

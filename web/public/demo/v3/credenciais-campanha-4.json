@@ -1,6 +1,6 @@
 {
-  "aviso": "CREDENCIAIS DE DEMONSTRAÇÃO, públicas de propósito. Valem só para a campanha 4 do aid CANNMRP6YNTNG4T5DDKJHMRAILRH2V7ZGGOOUTZCDCLADHTLY6EAY7UP (v3) na testnet da Stellar, com dinheiro de teste. Município e renda são sintéticos. Numa campanha de verdade, os segredos de cada família ficam só com ela, e município e renda só com ela e o órgão.",
-  "notice": "DEMO CREDENTIALS, public on purpose. They only work for campaign 4 of aid CANNMRP6YNTNG4T5DDKJHMRAILRH2V7ZGGOOUTZCDCLADHTLY6EAY7UP (v3) on the Stellar testnet, with test money. Municipality and income are synthetic. In a real campaign, each family's secrets stay with that family, and municipality and income stay with the family and the agency.",
+  "aviso": "CREDENCIAIS DE DEMONSTRAÇÃO, públicas de propósito, para a campanha 4 do aid CANNMRP6YNTNG4T5DDKJHMRAILRH2V7ZGGOOUTZCDCLADHTLY6EAY7UP (v3) na testnet da Stellar, com dinheiro de teste. O cadastro só cresce: elas valeriam também em qualquer campanha aberta depois neste aid cujos critérios cumpram, por isso este aid é só de demonstração. Município e renda são sintéticos. Num uso real, o aid seria outro, sem credenciais publicadas: os segredos de cada família ficam só com ela, e município e renda só com ela e o órgão.",
+  "notice": "DEMO CREDENTIALS, public on purpose, for campaign 4 of aid CANNMRP6YNTNG4T5DDKJHMRAILRH2V7ZGGOOUTZCDCLADHTLY6EAY7UP (v3) on the Stellar testnet, with test money. The registry only grows: they would also work in any later campaign of this aid whose criteria they meet, so this aid is a demo only. Municipality and income are synthetic. Real use would take a separate aid with no published credentials: each family's secrets stay with that family, and municipality and income stay with the family and the agency.",
   "version": 3,
   "network": "testnet",
   "rpc_url": "https://soroban-testnet.stellar.org",
@@ -217,7 +217,7 @@
     "31912786297476389932950225270007568879287226949455666926646706132312341410976",
     "51119007411944004320979370530105080036679815614151948572476009692943835723042"
   ],
-  "generated_by": "npm run orgao:setup -- --site (scripts/lib/demo-v3.ts) e npm run site:credentials:v3",
+  "generated_by": "npm run orgao:setup -- --site --demonstracao (scripts/lib/demo-v3.ts) e npm run site:credentials:v3",
   "eligible_families": 70,
   "credentials": [
     {

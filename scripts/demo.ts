@@ -4,11 +4,13 @@
 //
 //   npm run demo -- [--campaign 1] [--other 3] [--pause 5]
 //
-// Usa as duas primeiras famílias elegíveis do cadastro que ainda não sacaram na campanha;
-// dá para repetir a demo enquanto houver famílias livres. --other é a campanha para onde
-// a fraude 6 manda uma prova desta (pulada se ela não existir).
+// O saque usa a primeira família elegível do cadastro que ainda não sacou na campanha; dá
+// para repetir a demo enquanto houver famílias livres. As fraudes usam a família reservada
+// para elas (ATTACK_FAMILIES, scripts/lib/demo-v3.ts), que nunca saca: a prova forjada vai
+// à rede como transação FAILED com o nullifier dela. --other é a campanha para onde a
+// fraude 6 manda uma prova desta (pulada se ela não existir).
 import { setTimeout as sleep } from "node:timers/promises";
-import { forged, sendWithoutSimulation, simulateClaim, unclaimedFamily } from "./attack/common.ts";
+import { attackFamily, forged, sendWithoutSimulation, simulateClaim, unclaimedFamily } from "./attack/common.ts";
 import type { CampaignStatsV3 } from "./lib/aid-types.ts";
 import { intFlag } from "./lib/args.ts";
 import { claimArgs, type ClaimPackage } from "./lib/claim-package.ts";
@@ -55,9 +57,9 @@ console.log(
   `  critérios: ${before.municipios.map(Number).map(municipioName).join(", ")}; renda até ${reais(Number(before.renda_max))} por pessoa`,
 );
 console.log(dim("Na rede há só folhas (hashes) do cadastro, a raiz e o hash dos critérios. Nenhum nome, nenhum CPF, nenhuma renda."));
-// Antes de qualquer envio: garante duas famílias livres (o saque e a base das fraudes).
+// Antes de qualquer envio: a família do saque e a reservada para as fraudes.
 const familyA = await unclaimedFamily(CAMPAIGN, 0);
-const familyB = await unclaimedFamily(CAMPAIGN, 1);
+const familyB = await attackFamily(CAMPAIGN);
 await pause();
 
 // ------------------------------------------------------------------ saque
@@ -87,7 +89,7 @@ console.log(`    a carteira nova ${short(pkg.recipient)} recebeu ${b(brl(await b
 await pause(1.5);
 
 // ------------------------------------------------------------------ fraudes
-// Pacote válido de outra família que ainda não sacou: base das duas primeiras fraudes.
+// Pacote válido da família reservada para as fraudes (nunca saca): base das fraudes 3, 4 e 6.
 const other = await claimFor(familyB);
 const otherArgs = claimArgs(other.pkg);
 if ((await simulateClaim(otherArgs)) !== undefined) throw new Error("o pacote de controle deveria ser aceito");
@@ -100,7 +102,7 @@ if (failed.status !== "FAILED" || !failed.codes.includes("contrato #8")) {
 }
 console.log(red(`  ✗ recusada pelo contrato: InvalidProof (#8). Transação registrada como FAILED:`));
 console.log(`    ${txLink(failed.hash)}`);
-console.log(`    nada foi pago; a família dona daquela prova continua podendo sacar`);
+console.log(`    nada foi pago; o nullifier continua livre`);
 await pause();
 
 title("4.", "Fraude: o relayer troca a carteira de destino pela dele");

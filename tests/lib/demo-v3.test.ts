@@ -2,7 +2,17 @@
 // famílias que se encaixam em uma campanha, em duas e em nenhuma; a mesma família nas
 // campanhas 1 e 3; uma família do segundo lote só na 3; e o site com famílias de fora.
 import { describe, expect, it } from "vitest";
-import { CAMPAIGNS, campaignDef, eligibleCount, LOTE_ATTRIBUTES, MUNICIPIOS } from "../../scripts/lib/demo-v3.ts";
+import {
+  ATTACK_FAMILIES,
+  attackFamilyFor,
+  CAMPAIGNS,
+  campaignDef,
+  eligibleCount,
+  familyAttributes,
+  isAttackFamily,
+  LOTE_ATTRIBUTES,
+  MUNICIPIOS,
+} from "../../scripts/lib/demo-v3.ts";
 import { assertMunicipio, assertRenda, fitsCriteria, MAX_MUNICIPIOS } from "../../scripts/lib/shared/registry.ts";
 
 const all = [...LOTE_ATTRIBUTES.lote1, ...LOTE_ATTRIBUTES.lote2, ...LOTE_ATTRIBUTES.site];
@@ -53,5 +63,39 @@ describe("dados da demonstração v3", () => {
     const c4 = campaignDef(4);
     expect(site.some((a) => !c4.municipios.includes(a.municipio))).toBe(true);
     expect(site.some((a) => c4.municipios.includes(a.municipio) && a.renda > c4.rendaMax)).toBe(true);
+  });
+});
+
+describe("famílias reservadas para as fraudes (nunca sacam)", () => {
+  it("familyAttributes segue a ordem do cadastro: lote 1, lote 2, site", () => {
+    expect(familyAttributes(1)).toEqual({ ...LOTE_ATTRIBUTES.lote1[0], lote: "lote1" });
+    expect(familyAttributes(37)).toEqual({ ...LOTE_ATTRIBUTES.lote2[4], lote: "lote2" });
+    expect(familyAttributes(43)).toEqual({ ...LOTE_ATTRIBUTES.site[0], lote: "site" });
+    expect(() => familyAttributes(143)).toThrow(/não há família 143/);
+  });
+
+  it("a 3 serve às campanhas 1 e 3 (cadastrada antes das duas) e a 15 à 2", () => {
+    expect(ATTACK_FAMILIES).toEqual([3, 15]);
+    expect([1, 2, 3].map(attackFamilyFor)).toEqual([3, 15, 3]);
+    for (const id of [1, 2, 3]) {
+      const n = attackFamilyFor(id);
+      expect(isAttackFamily(n)).toBe(true);
+      expect(fitsCriteria(familyAttributes(n), campaignDef(id))).toBe(true);
+    }
+    // Nenhuma reservada é do site (as credenciais dele são públicas) nem se encaixa na campanha 4.
+    expect(() => attackFamilyFor(4)).toThrow(/nenhuma família reservada/);
+    expect(ATTACK_FAMILIES.every((n) => familyAttributes(n).lote === "lote1")).toBe(true);
+  });
+
+  it("tirando as reservadas, as campanhas 1 a 3 ainda têm famílias elegíveis para sacar", () => {
+    const upTo = (id: number) => {
+      const lotes = ["lote1", "lote2", "site"].slice(0, ["lote1", "lote2", "site"].indexOf(campaignDef(id).after) + 1);
+      return all.map((a, i) => ({ a, n: i + 1 })).filter(({ a, n }) => lotes.includes(familyAttributes(n).lote) && fits(id)(a));
+    };
+    for (const id of [1, 2, 3]) {
+      const free = upTo(id).filter(({ n }) => !isAttackFamily(n));
+      expect(free.length).toBeGreaterThanOrEqual(upTo(id).length - 1);
+      expect(free.length).toBeGreaterThan(0);
+    }
   });
 });

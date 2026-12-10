@@ -1,0 +1,8 @@
+# Fase 2: observação do runner sobre o ledger anunciado para o beacon
+run: https://github.com/otavioturatti/mandacaru/actions/runs/48645374039
+commit do anúncio: 63ae4fd81af90a461ff5fb351641399ae8a53644
+hora do runner (UTC): 2026-12-10T20:55:10Z
+ledger anunciado: 65929084
+último ledger fechado segundo https://horizon.stellar.org: 65928968 (fechado em 2026-12-10T20:55:05Z)
+GET https://horizon.stellar.org/ledgers/65929084 respondeu HTTP 404
+OK: o ledger 65929084 ainda não fechou (116 ledgers à frente).

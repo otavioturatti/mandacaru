@@ -2,7 +2,7 @@
 
 O que cada conjunto de testes cobre. Volta para o [README](../README.md).
 
-`npm test` roda 276 testes do vitest (33 arquivos) e os testes dos três contratos: 74 do aid, 5 do verifier e 6 do token (saída de 10/12, depois das correções da varredura completa e da rodada de ângulos, em [`docs/evidencias/v3/testes-finais.log`](evidencias/v3/testes-finais.log), com o `typecheck`, o `site:build` e o `check:wasm`).
+`npm test` roda 298 testes do vitest (34 arquivos) e os testes dos três contratos: 74 do aid, 5 do verifier e 6 do token (saída de 10/12, depois da reimplantação da v3 com as chaves da cerimônia MPC, em [`docs/evidencias/v3/testes-finais.log`](evidencias/v3/testes-finais.log), com o `typecheck`, o `check:wasm`, o `verify-root`, o `site:build`, o modo de reserva do site e o `ctg smoke` contra a testnet; a saída anterior, da primeira implantação, está em [`docs/evidencias/v3-chave-dev/testes-finais.log`](evidencias/v3-chave-dev/testes-finais.log)).
 
 | Onde | O que cobre |
 |---|---|

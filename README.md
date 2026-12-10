@@ -185,7 +185,7 @@ O `--demonstracao` confirma que este aid é só de demonstração, porque o lote
 
 ## Testes
 
-`npm test` roda 276 testes do vitest (33 arquivos) e os dos três contratos: 74 do aid, 5 do verifier e 6 do token ([saída de 10/12](docs/evidencias/v3/testes-finais.log)), com provas reais da v3 verificadas pelo WASM real do verifier e a ligação conferida entre r1cs, powers of tau, zkey, VK e `vk.rs`. O CI roda a cada push na `main` e em cada pull request: recompila o circuito e o confere byte a byte, confere os três WASM contra a testnet e pede ao verifier implantado, pelo `ctg smoke`, que verifique uma prova real. O que cada arquivo cobre está em [`docs/TESTES.md`](docs/TESTES.md).
+`npm test` roda 298 testes do vitest (34 arquivos) e os dos três contratos: 74 do aid, 5 do verifier e 6 do token ([saída de 10/12, depois da reimplantação](docs/evidencias/v3/testes-finais.log)), com provas reais da v3 verificadas pelo WASM real do verifier e a ligação conferida entre r1cs, powers of tau, zkey, VK e `vk.rs`. O CI roda a cada push na `main` e em cada pull request: recompila o circuito e o confere byte a byte, confere os três WASM contra a testnet e pede ao verifier implantado, pelo `ctg smoke`, que verifique uma prova real. O que cada arquivo cobre está em [`docs/TESTES.md`](docs/TESTES.md).
 
 ## Uso do Caatinga
 

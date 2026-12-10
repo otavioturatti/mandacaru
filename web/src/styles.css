@@ -625,6 +625,27 @@ input[type="number"]:hover:not(:disabled) {
   margin-top: 24px;
 }
 
+/* A chave da carteira de teste, só quando o visitante pede */
+
+.chave {
+  margin-top: 8px;
+}
+
+.chave-corpo {
+  margin-top: 10px;
+  font-size: 0.9375rem;
+}
+
+.chave-corpo .aviso {
+  color: var(--lamparina);
+}
+
+.chave-valor {
+  display: block;
+  margin-top: 4px;
+  user-select: all;
+}
+
 .trilha {
   counter-reset: passo;
   display: grid;

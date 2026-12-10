@@ -468,6 +468,16 @@ describe("avisos do site", () => {
     setLang("pt");
   });
 
+  it("a chave da carteira de teste só aparece com o aviso: só testnet, e quem tiver a chave controla a carteira", () => {
+    setLang("pt");
+    expect(t("browser.wallet.show")).toBe("Mostrar a chave desta carteira de teste");
+    expect(t("browser.wallet.warning")).toMatch(/^Só vale na testnet\. Quem tiver esta chave controla a carteira/);
+    setLang("en");
+    expect(t("browser.wallet.show")).toBe("Show this test wallet's key");
+    expect(t("browser.wallet.warning")).toMatch(/^Testnet only\. Whoever has this key controls the wallet/);
+    setLang("pt");
+  });
+
   it("credenciais esgotadas e prova de controle sem credencial livre têm mensagem própria, com os números", () => {
     for (const l of ["pt", "en"] as const) {
       setLang(l);

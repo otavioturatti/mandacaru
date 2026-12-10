@@ -3,7 +3,7 @@ import "@fontsource/atkinson-hyperlegible-next/latin-400.css";
 import "@fontsource/atkinson-hyperlegible-next/latin-700.css";
 import "@fontsource/atkinson-hyperlegible-mono/latin-400.css";
 import "./styles.css";
-import { hash } from "@stellar/stellar-sdk";
+import { hash, type Keypair } from "@stellar/stellar-sdk";
 import type { CampaignStatsV3 } from "../../scripts/lib/aid-types.ts";
 import { CAMPAIGNS, municipioName } from "../../scripts/lib/demo-v3.ts";
 import type { ClaimPackage } from "../../scripts/lib/shared/claim.ts";
@@ -164,6 +164,9 @@ const freshClaim = (mode: ClaimMode = "send") => ({
   running: false,
   steps: freshSteps(),
   wallet: "",
+  /** A carteira nova (com a chave secreta), só nesta aba; a página mostra a chave se o visitante pedir. */
+  walletKey: undefined as Keypair | undefined,
+  showKey: false,
   plan: undefined as ClaimPlan | undefined,
   /** Os 17 nós do caminho, da folha (0) até a raiz (16). */
   path: undefined as bigint[] | undefined,
@@ -880,6 +883,8 @@ function browser(): Child {
     h("dt", {}, t("browser.wallet")),
     h("dd", {}, c.wallet ? short(c.wallet, 8, 6) : h("span", { class: "espera" }, t("browser.wallet.waiting"))),
     c.wallet ? h("dd", { class: "par-nota" }, t(claimMode() === "reserve" ? "browser.wallet.reserveNote" : "browser.wallet.note")) : null,
+    // A chave da carteira de teste, só se o visitante pedir: no modo de reserva nada é enviado a ela, então não há o que mostrar.
+    c.walletKey && claimMode() === "send" ? h("dd", { class: "chave" }, walletKey(c.walletKey, c.showKey)) : null,
   );
 
   // A subida: da raiz (em cima) até a folha (embaixo), acendendo de baixo para cima.
@@ -906,6 +911,41 @@ function browser(): Child {
     h("p", { class: "nota" }, t("browser.climb.text")),
     h("ol", { class: "subida" }, ...rows),
     rootOk ? h("p", { class: "certo subida-ok" }, t("browser.climb.ok")) : null,
+  ];
+}
+
+/**
+ * O botão que mostra (e esconde) a chave secreta da carteira nova. Sem ele, a carteira de
+ * teste fica sem saída: a chave vive só na memória desta aba. Mostrar é uma escolha do
+ * visitante, com o aviso de que é só testnet e de que quem tiver a chave controla a carteira.
+ */
+function walletKey(wallet: Keypair, shown: boolean): Child {
+  return [
+    h(
+      "button",
+      {
+        id: "wallet-key-toggle",
+        type: "button",
+        class: "botao discreto",
+        "aria-expanded": shown ? "true" : "false",
+        "aria-controls": "wallet-key",
+        onclick: () => {
+          state.claim.showKey = !state.claim.showKey;
+          paint("browser");
+        },
+      },
+      t(shown ? "browser.wallet.hide" : "browser.wallet.show"),
+    ),
+    h(
+      "div",
+      { id: "wallet-key", class: "chave-corpo", hidden: !shown },
+      shown
+        ? [
+            h("p", { class: "aviso" }, t("browser.wallet.warning")),
+            h("p", {}, h("span", { class: "par-nome" }, `${t("browser.wallet.secret")} `), h("code", { class: "mono chave-valor" }, wallet.secret())),
+          ]
+        : null,
+    ),
   ];
 }
 
@@ -1059,7 +1099,10 @@ function onClaimStep(e: StepEvent): void {
   const c = state.claim;
   c.steps[e.id] = { status: e.status, detail: e.detail };
   if (e.status === "running") announce(`${t(`step.${e.id}` as Key)}…`);
-  if (e.id === "wallet" && e.status === "done") c.wallet = String(e.detail?.address ?? "");
+  if (e.id === "wallet" && e.status === "done") {
+    c.wallet = String(e.detail?.address ?? "");
+    c.walletKey = e.wallet;
+  }
   if (e.id === "tree" && e.status === "done" && e.plan) {
     c.plan = e.plan;
     void computePath(e.plan);

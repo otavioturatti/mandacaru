@@ -115,6 +115,11 @@ const pt = {
   "browser.wallet.note": "A chave secreta dela fica só nesta aba.",
   "browser.wallet.waiting": "criada no primeiro passo",
   "browser.wallet.reserveNote": "No modo de reserva, ela só serve de destinatário na prova: nada é enviado a ela.",
+  "browser.wallet.show": "Mostrar a chave desta carteira de teste",
+  "browser.wallet.hide": "Esconder a chave",
+  "browser.wallet.warning":
+    "Só vale na testnet. Quem tiver esta chave controla a carteira e o que estiver nela; não a use para nada de verdade.",
+  "browser.wallet.secret": "Chave secreta",
   "browser.climb.title": "O caminho da sua folha até a raiz",
   "browser.climb.text":
     "Seu navegador sobe os 16 níveis da árvore do cadastro, da sua folha até a raiz que a campanha gravou na abertura. A prova afirma esse caminho sem mostrá-lo.",
@@ -457,6 +462,11 @@ const en: Record<Key, string> = {
   "browser.wallet.note": "Its secret key stays in this tab only.",
   "browser.wallet.waiting": "created in the first step",
   "browser.wallet.reserveNote": "In reserve mode, it is only the recipient in the proof: nothing is sent to it.",
+  "browser.wallet.show": "Show this test wallet's key",
+  "browser.wallet.hide": "Hide the key",
+  "browser.wallet.warning":
+    "Testnet only. Whoever has this key controls the wallet and whatever is in it; do not use it for anything real.",
+  "browser.wallet.secret": "Secret key",
   "browser.climb.title": "The path from your leaf to the root",
   "browser.climb.text":
     "Your browser climbs the 16 levels of the registry tree, from your leaf to the root the campaign stored when it opened. The proof states this path without showing it.",

@@ -159,6 +159,8 @@ const pt = {
   "files.text":
     "Os mesmos do repositório, conferidos pelo sha256 depois do download. A chave de prova vem da cerimônia de desenvolvimento descrita no modelo de ameaças.",
 
+  "hero.caatinga": "No caminho, mandamos uma correção para o próprio Caatinga, e o mantenedor aceitou:",
+  "hero.caatingaLink": "PR #383 (ctg smoke)",
   "footer.repo": "Código no GitHub",
   "footer.video": "Vídeo da demonstração",
   "footer.threat": "Modelo de ameaças",
@@ -327,6 +329,8 @@ const en: Record<Key, string> = {
   "files.text":
     "The same as in the repository, checked by sha256 after download. The proving key comes from the development ceremony described in the threat model.",
 
+  "hero.caatinga": "Along the way we sent a fix to Caatinga itself, and the maintainer merged it:",
+  "hero.caatingaLink": "PR #383 (ctg smoke)",
   "footer.repo": "Code on GitHub",
   "footer.video": "Demo video",
   "footer.threat": "Threat model",

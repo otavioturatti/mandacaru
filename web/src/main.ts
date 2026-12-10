@@ -16,6 +16,7 @@ import {
   REPO_URL,
   SPENT_PACKAGE_FILE,
   VIDEO_URL,
+  CAATINGA_PR_URL,
 } from "./config.ts";
 import { ext, h, mono, type Child } from "./dom.ts";
 import { hex64, integer, megabytes, middle, money, seconds, utcDate } from "./format.ts";
@@ -176,6 +177,7 @@ function hero(): HTMLElement {
     h("h1", { id: "hero-title" }, t("header.tagline")),
     h("p", { class: "intro" }, t("header.intro1")),
     h("p", { class: "intro" }, t("header.intro2")),
+    h("p", { class: "intro" }, t("hero.caatinga"), " ", ext(CAATINGA_PR_URL, t("hero.caatingaLink")), "."),
     h(
       "nav",
       { "aria-label": t("nav.label"), class: "toc" },

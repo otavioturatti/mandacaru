@@ -1,6 +1,4 @@
 # Estado da cerimônia, lido por ferramentas/runner.sh (chave=valor, nunca executado).
 FASE=1
-VEZ=github
-ENTRADA=fase1/pot14_0002.ptau
-SAIDA=fase1/pot14_0003.ptau
-NOME=Mandacaru claim v3, fase 1, contribuidor 3 de 3: runner do GitHub Actions
+VEZ=anuncio-pendente
+ENTRADA=fase1/pot14_0003.ptau

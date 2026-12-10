@@ -1,0 +1,103 @@
+# Contribuição: Mandacaru claim v3, fase 1, contribuidor 2 de 3: computador local dos autores
+onde: computador local dos autores (Windows 11, Git Bash), arquivo trazido e levado por scp
+início (UTC): 2026-12-10T20:29:33Z
+sistema: MINGW64_NT-10.0-26300 3.6.3-7674c51e.x86_64 x86_64
+node: v22.17.0
+snarkjs: 0.7.5
+entrada: fase1/pot14_0001.ptau
+sha256 da entrada: b09ed4a194e62f504b2b2250a9f5fb857e82983af8f4b4fbb5c6074822335919
+
+## Conferência da entrada
+[INFO]  snarkJS: Powers Of tau file OK!
+[INFO]  snarkJS: Next challenge hash: 
+		3b2fe1ac 32118801 a81e686e 06d93dbc
+		27855fca ba352b65 374977f9 8db57ab7
+		1129e2a6 cc6ba798 107f8291 d807b664
+		935db568 1971e671 c7395c8d 2fcd156d
+[INFO]  snarkJS: -----------------------------------------------------
+[INFO]  snarkJS: Contribution #1: Mandacaru claim v3, fase 1, contribuidor 1 de 3: VM dos autores 
+[INFO]  snarkJS: Next Challenge: 
+		3b2fe1ac 32118801 a81e686e 06d93dbc
+		27855fca ba352b65 374977f9 8db57ab7
+		1129e2a6 cc6ba798 107f8291 d807b664
+		935db568 1971e671 c7395c8d 2fcd156d
+[INFO]  snarkJS: Response Hash:
+		93c6bc25 265603e8 c02b0751 61b2b4b9
+		34413bad 41d4f64e fca973d5 a1dd8c56
+		a870a786 8896f0e0 f162a72e cd16214f
+		e14831ba 79441eec f1037203 ab77d7d1
+[INFO]  snarkJS: Response Hash:
+		30d9dacc 89766e9d 985ec7a2 d8d8c16b
+		9c3d308f 016a9a47 cfd7bcc4 1a07ceee
+		f4b8c2d4 345ebe31 256055dc 82e8644a
+		db7d8941 136b6e90 da6eaa0a 7aae4211
+[INFO]  snarkJS: -----------------------------------------------------
+[WARN]  snarkJS: this file does not contain phase2 precalculated values. Please run: 
+   snarkjs "powersoftau preparephase2" to prepare this file to be used in the phase2 ceremony.
+[INFO]  snarkJS: Powers of Tau Ok!
+CONFERIDO: fase1/pot14_0001.ptau
+
+## Contribuição (a entropia vai pelo pipe e não aparece aqui)
+Enter a random text. (Entropy): [INFO]  snarkJS: Contribution Response Hash imported: 
+		337f1733 a2582fc6 57cb66f9 d2670b35
+		9a334bd4 634a602d c92bbb15 2f99f397
+		c9394714 922a9979 e0cc1235 4021c225
+		3e12dc91 8f7dc9a7 52def78f 6b81d58b
+[INFO]  snarkJS: Next Challenge Hash: 
+		b15f45a9 513ebf8e d240625b 89621f96
+		7c7bc1d7 0f9b35f1 a1c9f8f6 6bf0de3c
+		8f9e0fe7 e4dd52d0 1f6c8b0e 8133d7cb
+		ac7c958a 1aefc64c a59e0aa2 196dce28
+
+saída: fase1/pot14_0002.ptau
+sha256 da saída: 6a6356f348334e696c96ad28bab284983ed60e9b8d7a69e9fc293a5858839b6a
+
+## Conferência da saída
+[INFO]  snarkJS: Powers Of tau file OK!
+[INFO]  snarkJS: Next challenge hash: 
+		b15f45a9 513ebf8e d240625b 89621f96
+		7c7bc1d7 0f9b35f1 a1c9f8f6 6bf0de3c
+		8f9e0fe7 e4dd52d0 1f6c8b0e 8133d7cb
+		ac7c958a 1aefc64c a59e0aa2 196dce28
+[INFO]  snarkJS: -----------------------------------------------------
+[INFO]  snarkJS: Contribution #2: Mandacaru claim v3, fase 1, contribuidor 2 de 3: computador loca
+[INFO]  snarkJS: Next Challenge: 
+		b15f45a9 513ebf8e d240625b 89621f96
+		7c7bc1d7 0f9b35f1 a1c9f8f6 6bf0de3c
+		8f9e0fe7 e4dd52d0 1f6c8b0e 8133d7cb
+		ac7c958a 1aefc64c a59e0aa2 196dce28
+[INFO]  snarkJS: Response Hash:
+		337f1733 a2582fc6 57cb66f9 d2670b35
+		9a334bd4 634a602d c92bbb15 2f99f397
+		c9394714 922a9979 e0cc1235 4021c225
+		3e12dc91 8f7dc9a7 52def78f 6b81d58b
+[INFO]  snarkJS: Response Hash:
+		3b2fe1ac 32118801 a81e686e 06d93dbc
+		27855fca ba352b65 374977f9 8db57ab7
+		1129e2a6 cc6ba798 107f8291 d807b664
+		935db568 1971e671 c7395c8d 2fcd156d
+[INFO]  snarkJS: Powers Of tau file OK!
+[INFO]  snarkJS: -----------------------------------------------------
+[INFO]  snarkJS: Contribution #1: Mandacaru claim v3, fase 1, contribuidor 1 de 3: VM dos autores 
+[INFO]  snarkJS: Next Challenge: 
+		3b2fe1ac 32118801 a81e686e 06d93dbc
+		27855fca ba352b65 374977f9 8db57ab7
+		1129e2a6 cc6ba798 107f8291 d807b664
+		935db568 1971e671 c7395c8d 2fcd156d
+[INFO]  snarkJS: Response Hash:
+		93c6bc25 265603e8 c02b0751 61b2b4b9
+		34413bad 41d4f64e fca973d5 a1dd8c56
+		a870a786 8896f0e0 f162a72e cd16214f
+		e14831ba 79441eec f1037203 ab77d7d1
+[INFO]  snarkJS: Response Hash:
+		30d9dacc 89766e9d 985ec7a2 d8d8c16b
+		9c3d308f 016a9a47 cfd7bcc4 1a07ceee
+		f4b8c2d4 345ebe31 256055dc 82e8644a
+		db7d8941 136b6e90 da6eaa0a 7aae4211
+[INFO]  snarkJS: -----------------------------------------------------
+[WARN]  snarkJS: this file does not contain phase2 precalculated values. Please run: 
+   snarkjs "powersoftau preparephase2" to prepare this file to be used in the phase2 ceremony.
+[INFO]  snarkJS: Powers of Tau Ok!
+CONFERIDO: fase1/pot14_0002.ptau
+
+fim (UTC): 2026-12-10T20:29:58Z

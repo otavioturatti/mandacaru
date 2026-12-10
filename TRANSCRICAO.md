@@ -34,3 +34,17 @@ Registro de cada passo, na ordem em que aconteceu. Horários em UTC. Os registro
 - Next Challenge Hash: `3b2fe1ac 32118801 a81e686e 06d93dbc 27855fca ba352b65 374977f9 8db57ab7 1129e2a6 cc6ba798 107f8291 d807b664 935db568 1971e671 c7395c8d 2fcd156d`.
 - Conferência: `powersoftau verify` da entrada (recriada) e da saída, `Powers of Tau Ok!`.
 - Registro: `registros/pot14_0001.ptau.log`.
+- Commit: `74ee994`. Run do Actions que conferiu `pot14_0001.ptau`: https://github.com/otavioturatti/mandacaru/actions/runs/48640481775 (sucesso).
+
+### Passo 1.2: contribuição 2 de 3, computador local dos autores
+
+- Onde: computador local dos autores, Windows 11 (MINGW64, Git Bash), node v22.17.0. O arquivo `pot14_0001.ptau` foi trazido da VM por `scp` e o resultado foi levado de volta por `scp`; a VM conferiu o sha256 na chegada.
+- Quando: 2026-12-10T20:29:33Z a 20:29:58Z.
+- Nome gravado no arquivo: `Mandacaru claim v3, fase 1, contribuidor 2 de 3: computador local dos autores`.
+- Entropia: 64 bytes de `/dev/urandom` do Git Bash (gerador criptográfico do Windows), passados pelo pipe ao snarkjs, não impressos nem gravados.
+- Entrada: `fase1/pot14_0001.ptau`, sha256 `b09ed4a194e62f504b2b2250a9f5fb857e82983af8f4b4fbb5c6074822335919`.
+- Saída: `fase1/pot14_0002.ptau`, sha256 `6a6356f348334e696c96ad28bab284983ed60e9b8d7a69e9fc293a5858839b6a`.
+- Contribution Response Hash: `337f1733 a2582fc6 57cb66f9 d2670b35 9a334bd4 634a602d c92bbb15 2f99f397 c9394714 922a9979 e0cc1235 4021c225 3e12dc91 8f7dc9a7 52def78f 6b81d58b`.
+- Next Challenge Hash: `b15f45a9 513ebf8e d240625b 89621f96 7c7bc1d7 0f9b35f1 a1c9f8f6 6bf0de3c 8f9e0fe7 e4dd52d0 1f6c8b0e 8133d7cb ac7c958a 1aefc64c a59e0aa2 196dce28`.
+- Conferência: `powersoftau verify` da entrada e da saída, `Powers of Tau Ok!`.
+- Registro: `registros/pot14_0002.ptau.log`.

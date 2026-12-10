@@ -1,0 +1,323 @@
+# Cerimônia MPC v3 do circuito claim (Groth16, BLS12-381): transcrição reproduzível
+# Feita em 2026-12-10, das 20:26 às 21:07 UTC; importada no branch r3-cerimonia com o ctg.
+#
+# Registro público: branch órfão cerimonia-v3
+#   https://github.com/otavioturatti/mandacaru/tree/cerimonia-v3
+#   TRANSCRICAO.md  cada passo (quem, onde, quando, sha256, hashes de contribuição, commits, runs)
+#   registros/      saída completa de cada passo; registros/actions/ tem cópias dos logs dos runs
+#   anuncios/       os anúncios dos dois beacons
+#   ferramentas/    scripts usados nas três máquinas e o snarkjs 0.7.5 fixado no package-lock.json
+#
+# Desenho: em cada fase, três contribuições em lugares diferentes e um beacon público no fim.
+#   1. VM dos autores no Google Cloud (região southamerica-east1), Linux x86_64, node v22.23.5
+#   2. Computador local dos autores, Windows 11 (Git Bash), node v22.17.0; arquivos levados e trazidos por scp
+#   3. Runner efêmero do GitHub Actions do repositório (ubuntu-24.04, imagem ubuntu24 20261129.29.1),
+#      disparado por push no branch cerimonia-v3; workflow .github/workflows/cerimonia.yml e
+#      ferramentas/runner.sh fixados no commit de cada run; resultado empurrado pelo próprio runner
+#      com o GITHUB_TOKEN (push de GITHUB_TOKEN não dispara outro workflow)
+#   4. Beacon: hash de um ledger da rede principal da Stellar, com o número anunciado em commit depois
+#      da última contribuição da fase e antes de o ledger fechar; 2^10 iterações
+# Entropia das três contribuições: 64 bytes de /dev/urandom, passados pelo pipe ao prompt do snarkjs
+# (ferramentas/comum.sh, função entropia); não aparecem em argumento, variável, arquivo nem log.
+# O snarkjs 0.7.5 ainda mistura 64 bytes de crypto.randomBytes (getRandomRng, usado por
+# powersoftau contribute e zkey contribute).
+
+## Versões
+snarkjs 0.7.5 (integridade sha512-h+3c4rXZKLhLuHk4LHydZCk/h5GcNvk5GjVKRRkHmfb6Ntf8gHOA9zea3g656iclRuhqQ3iKDWFgiD9ypLrKiA==;
+  ffjavascript 0.3.1, r1csfile 0.0.48, @iden3/binfileutils 0.0.12, os mesmos do package-lock.json do projeto)
+circom 2.1.9 (~/.caatinga/zk-tools/circom/2.1.9/circom-linux-amd64, sha256 e5575829252d763b7818049df9de2ef9304df834697de77fa63ce7babc23c967)
+@caatinga/cli 3.14.1 (npx ctg --version: 3.14.1)
+actions/checkout@11d5960a326750d5838078e36cf38b85af677262 (v4.4.0), actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 (v4.4.0), node 22
+
+## Circuito (fixado antes da cerimônia, no primeiro commit do branch)
+fase2/main.r1cs = .artifacts/zk/claim/main.r1cs do commit 4afd2ffcb44e5b94157c4f14ffad717946e90902 (main)
+46fcde1884a22a3c25c1e891a4b7d337a2063153c9d3b5e55d3f822c638b15c5  fase2/main.r1cs
+Recompilado com o circom 2.1.9 a partir de circuits/claim/*.circom do mesmo commit: main.r1cs, main.wasm
+(f3e1a97c...4b80) e main.sym (53055881...cbca) idênticos aos versionados.
+snarkjs r1cs info: bls12-381, 6800 wires, 6772 restrições, 30 entradas privadas, 4 públicas, 1 saída
+
+## Fase 1 (powers of tau, BLS12-381, 2^14)
+passo  onde                    quando (UTC)        arquivo de saída         sha256 da saída
+1.0    VM (powersoftau new)    20:26:08            fase1/pot14_0000.ptau   07c098825f787f7c45e503034ba2cc5bc22a3a870a17a9690dcac08288800135
+1.1    VM                      20:27:50-20:28:50   fase1/pot14_0001.ptau   b09ed4a194e62f504b2b2250a9f5fb857e82983af8f4b4fbb5c6074822335919
+1.2    computador local        20:29:33-20:29:58   fase1/pot14_0002.ptau   6a6356f348334e696c96ad28bab284983ed60e9b8d7a69e9fc293a5858839b6a
+1.3    runner do GitHub        20:30:51-20:31:14   fase1/pot14_0003.ptau   f5294b7a0d5053f4041e7c59e943e7a3abff0b82d8bb2b120407dadcf7ee5412
+1.5    VM (beacon)             desde 20:41:58      fase1/pot14_beacon.ptau e0afd830c855d29a8d89ca63473325f3256fa1eb7295fd1626f6d873c52112bd
+1.5    VM (prepare phase2)     até 20:47:31        fase1/pot14_final.ptau  b24775b0a5d5a0582f7b0de4e424a0647db51f0ead0f2bfccf5b8ebc26e3fd7d
+
+Contribution Response Hash impresso pelo snarkjs em cada contribuição:
+1.1 VM      93c6bc25 265603e8 c02b0751 61b2b4b9 34413bad 41d4f64e fca973d5 a1dd8c56 a870a786 8896f0e0 f162a72e cd16214f e14831ba 79441eec f1037203 ab77d7d1
+1.2 local   337f1733 a2582fc6 57cb66f9 d2670b35 9a334bd4 634a602d c92bbb15 2f99f397 c9394714 922a9979 e0cc1235 4021c225 3e12dc91 8f7dc9a7 52def78f 6b81d58b
+1.3 GitHub  32fc02d1 5d9572f0 a8e82a82 e154aa7d dacd6458 bb15cf05 8a6eb9ab c51b2b61 f1874034 ca29eafa 42950338 e9a783cd 5052215a ebd68fc1 10a1102b fbc08cc9
+1.5 beacon  d02badbb 7a07da5a 7a2c3e18 18d7082a 35ba0343 1efd60f7 4add4e84 d4f8e06b 98f94a7c 0c4a7d20 f090f7a9 1c2ad201 6256ab77 221528fa 2ddadf4e e85a768b
+
+Beacon da fase 1
+  anúncio: commit 0eda235 (anuncios/fase1.md), ledger 65928808, escrito às 20:31:51 com o último ledger em 65928688
+  push do anúncio, segundo a API de atividade do GitHub: 2026-12-10T20:32:07Z
+  run do anúncio: https://github.com/otavioturatti/mandacaru/actions/runs/48641079844 (criado 20:32:09Z)
+    o runner viu, às 20:32:31Z, o último ledger fechado 65928696 (20:32:25Z) e GET /ledgers/65928808 = HTTP 404
+    observação empurrada pelo runner no commit a046a0b (registros/fase1-anuncio-observado.txt)
+  ledger 65928808 fechou às 2026-12-10T20:41:45Z
+  hash: 5ce51b291d79c2f86008da65b5edbcf866437f26f96cfcb45b635e6079539884
+  $ bash ferramentas/beacon.sh 1 fase1/pot14_0003.ptau 65928808 fase1
+    = snarkjs powersoftau beacon fase1/pot14_0003.ptau fase1/pot14_beacon.ptau 5ce51b29...9884 10 --name="Mandacaru claim v3, fase 1, beacon: hash do ledger 65928808 da rede principal Stellar"
+    + snarkjs powersoftau prepare phase2 fase1/pot14_beacon.ptau fase1/pot14_final.ptau
+  $ snarkjs powersoftau verify fase1/pot14_final.ptau   (contribuições #1 a #3 e beacon #4) -> Powers of Tau Ok!
+  recálculo independente: run https://github.com/otavioturatti/mandacaru/actions/runs/48644094867 (commit d95dea3)
+    IDÊNTICO: fase1/pot14_beacon.ptau recalculado pelo runner (sha256 e0afd830...12bd)
+    IDÊNTICO: fase1/pot14_final.ptau recalculado pelo runner (sha256 b24775b0...fd7d)
+
+## Fase 2 (chave do circuito)
+passo  onde                    quando (UTC)        arquivo de saída             sha256 da saída
+2.0    VM (groth16 setup)      20:48:10-20:49:16   fase2/claim_0000.zkey       4166d9708e6d8fa6a495edc7a4d3e80894e3bcec513bdc935cf984b3ef9d22f1
+2.1    VM                      20:49:21-20:50:32   fase2/claim_0001.zkey       8e3a932c309979dd1a46a9581799c4ba50e4b3f120a83a24b89398226cfaeae6
+2.2    computador local        20:51:12-20:52:34   fase2/claim_0002.zkey       d7fb7d6dff489a694aa95fc7fa517f36406b6d0e210a8e50781568b61ca0ee26
+2.3    runner do GitHub        20:53:10-20:54:07   fase2/claim_0003.zkey       f2f6184a391b8e67b68c2a1ddd5f7780f3bcdde382ad21e8de145b3b6225ab30
+2.5    VM (beacon)             21:05:00-21:05:38   fase2/claim_final.zkey      674b782a0fa34cad5c86e946860bcc9c33411aae829ebe5f3063118030c83e0f
+2.5    VM (export)                                 fase2/verification_key.json 3a2225a024d55c1fdb18cb44f20b5dc34c941e74ff10db250c7555fcd45749fa
+
+Circuit Hash (snarkjs): 7840aab3 856b0c45 b2bc523e 8a5a3c40 55050abb 16e2e272 b1223ae3 b7b6ec78 24813aa6 79626020 5ee1f647 153972dd e18af35e 7a69d8b0 732656b9 fcf825aa
+Contribution Hash impresso pelo snarkjs em cada contribuição:
+2.1 VM      f632f861 7511964a ebb66080 1a69e4f3 0f95bdef 62e1cf4b 268e6acd 6098794e 0924f515 69a4fd85 a96357d9 8438064e 53303e16 e0560a62 31e65f91 4556f05a
+2.2 local   a9fa86ef adb12c1a 396d4764 510d8947 caa0ad80 2d9873ff b001171b d9204dc4 bcb38b2e 2abd1ce1 6f0448c2 d116e2c6 3a20d10e d69c7f8b 4314cf86 addd531e
+2.3 GitHub  c8b6fcb9 cb6f5b06 ca88df8f 586fe57c 27d99929 a258482a 0c1ee50a b3ddd843 979806ad 3fa1b7f8 3fc86d53 7574bf65 1de8bd25 825653ef f8b94704 384ad9ac
+2.5 beacon  f86be646 b26f13cf bb8d7417 8d07c015 4908b600 c6ddb886 85881861 250cfa26 d4222cd3 dc56fdfe 8b72c5fe d5fa4a3a 9e20a93a 99bfc9de a2f7f167 1d5931a5
+
+Beacon da fase 2
+  anúncio: commit 63ae4fd (anuncios/fase2.md), ledger 65929084, escrito às 20:54:50 com o último ledger em 65928964
+  push do anúncio, segundo a API de atividade do GitHub: 2026-12-10T20:54:55Z
+  run do anúncio: https://github.com/otavioturatti/mandacaru/actions/runs/48645374039 (criado 20:54:57Z)
+    o runner viu, às 20:55:10Z, o último ledger fechado 65928968 (20:55:05Z) e GET /ledgers/65929084 = HTTP 404
+    observação empurrada pelo runner no commit 145feb4 (registros/fase2-anuncio-observado.txt)
+  ledger 65929084 fechou às 2026-12-10T21:04:45Z
+  hash: a4601e3754550cd58c09dfc06093754dbd52c03605bee06cb4d5dc7230eb9b10
+  $ bash ferramentas/beacon.sh 2 fase2/claim_0003.zkey 65929084 fase2
+    = snarkjs zkey beacon fase2/claim_0003.zkey fase2/claim_final.zkey a4601e37...9b10 10 --name="Mandacaru claim v3, fase 2, beacon: hash do ledger 65929084 da rede principal Stellar"
+    + snarkjs zkey export verificationkey fase2/claim_final.zkey fase2/verification_key.json
+  $ snarkjs zkey verify fase2/main.r1cs fase1/pot14_final.ptau fase2/claim_final.zkey   (#1 a #3 e beacon #4) -> ZKey Ok!
+  recálculo independente: run https://github.com/otavioturatti/mandacaru/actions/runs/48647473349 (commit 8ecf294)
+    IDÊNTICO: fase2/claim_final.zkey recalculado pelo runner (sha256 674b782a...3e0f)
+    IDÊNTICO: fase2/verification_key.json recalculado pelo runner (sha256 3a2225a0...49fa)
+
+## Runs do GitHub Actions (workflow cerimonia-mpc-claim-v3, todos com sucesso)
+48640086428  a529dbe  confere pot14_0000.ptau recriando-o (powersoftau new é determinístico)
+48640481775  74ee994  confere pot14_0001.ptau (contribuição da VM)
+48640744292  10b3ca5  contribuição 3 da fase 1; o runner empurrou 7f9a9b2
+48641079844  0eda235  observa o ledger anunciado da fase 1; o runner empurrou a046a0b
+48644094867  d95dea3  recalcula o beacon e o prepare phase2 da fase 1 (idênticos)
+48644640102  ce64303  confere claim_0001.zkey (setup 1853cd9 e contribuição da VM)
+48645002406  385614d  contribuição 3 da fase 2; o runner empurrou 8599916
+48645374039  63ae4fd  observa o ledger anunciado da fase 2; o runner empurrou 145feb4
+48647473349  8ecf294  recalcula o beacon e a exportação da VK da fase 2 (idênticos)
+Links: https://github.com/otavioturatti/mandacaru/actions/runs/<id>
+
+## Pushes no branch cerimonia-v3 (API de atividade do GitHub, GET /repos/otavioturatti/mandacaru/activity)
+2026-12-10T20:27:04Z  criação  -> a529dbe  otavioturatti
+2026-12-10T20:29:10Z  a529dbe -> 74ee994  otavioturatti
+2026-12-10T20:30:28Z  74ee994 -> 10b3ca5  otavioturatti
+2026-12-10T20:31:17Z  10b3ca5 -> 7f9a9b2  github-actions[bot]
+2026-12-10T20:32:07Z  7f9a9b2 -> 0eda235  otavioturatti        (anúncio da fase 1; o ledger 65928808 fechou às 20:41:45Z)
+2026-12-10T20:32:32Z  0eda235 -> a046a0b  github-actions[bot]
+2026-12-10T20:48:04Z  a046a0b -> d95dea3  otavioturatti
+2026-12-10T20:51:00Z  d95dea3 -> ce64303  otavioturatti
+2026-12-10T20:52:56Z  ce64303 -> 385614d  otavioturatti
+2026-12-10T20:54:09Z  385614d -> 8599916  github-actions[bot]
+2026-12-10T20:54:55Z  8599916 -> 63ae4fd  otavioturatti        (anúncio da fase 2; o ledger 65929084 fechou às 21:04:45Z)
+2026-12-10T20:55:11Z  63ae4fd -> 145feb4  github-actions[bot]
+2026-12-10T21:05:57Z  145feb4 -> 8ecf294  otavioturatti
+
+## Como qualquer pessoa reproduz
+git clone --single-branch --branch cerimonia-v3 https://github.com/otavioturatti/mandacaru.git cerimonia-v3
+cd cerimonia-v3 && npm ci --prefix ferramentas --ignore-scripts && S=ferramentas/node_modules/.bin/snarkjs
+$S powersoftau verify fase1/pot14_final.ptau
+$S zkey verify fase2/main.r1cs fase1/pot14_final.ptau fase2/claim_final.zkey
+bash ferramentas/beacon.sh 1 fase1/pot14_0003.ptau 65928808 /tmp/b1 && sha256sum /tmp/b1/* fase1/pot14_beacon.ptau fase1/pot14_final.ptau
+bash ferramentas/beacon.sh 2 fase2/claim_0003.zkey 65929084 /tmp/b2 && sha256sum /tmp/b2/* fase2/claim_final.zkey fase2/verification_key.json
+O hash de cada ledger vem de https://horizon.stellar.org/ledgers/<n> (campo hash) e pode ser conferido em
+qualquer outro nó Horizon da rede principal ou nos arquivos de histórico da rede.
+
+## Importação no branch r3-cerimonia (VM dos autores, a partir do commit 4afd2ff da main)
+$ sha256sum .artifacts/zk/claim/{circuit_final.zkey,verification_key.json} contracts/verifier/src/vk.rs ceremony/pot14_final.ptau   (antes)
+1490f05f8452bbc1d65875f14a1ab7f28ba387f81c0b39339e7b31ee30322ec9  .artifacts/zk/claim/circuit_final.zkey
+87f4fb0b12e05eaa41f2ead33ffadd35f50b226d038731c18b6396fd8c0d2cea  .artifacts/zk/claim/verification_key.json
+0dabc4b9bab1aea28dee0a89d5ba87e12fa6cb87853cb71393432a14acfd82be  contracts/verifier/src/vk.rs
+c894b4127f2c01b2170c703c29ea5f6b47a243b66ed16a3813c29938d89c8156  ceremony/pot14_final.ptau
+f550f550d977dcbaa273aae4e351a2ad2daa34eb3e2a16327e7c78f938ba1aa5  contracts/verifier/target/wasm32v1-none/release/verifier.wasm
+$ cat .artifacts/zk/claim/ceremony.json   (antes)
+{ "type": "dev-single-party", "generatedAt": "2026-12-10T12:59:17.934Z" }
+
+# Os arquivos publicados foram baixados do GitHub, no commit final da cerimônia, com os nomes que o ctg espera
+$ B=https://raw.githubusercontent.com/otavioturatti/mandacaru/8ecf294beed91b1a0ef1f867a10f247e3022c3c6
+$ curl -fsSL $B/fase2/claim_final.zkey -o /tmp/cerimonia-v3-publicada/circuit_final.zkey
+$ curl -fsSL $B/fase2/verification_key.json -o /tmp/cerimonia-v3-publicada/verification_key.json
+$ curl -fsSL $B/fase1/pot14_final.ptau -o /tmp/cerimonia-v3-publicada/pot14_final.ptau
+(baixados às 2026-12-10T21:06:16Z)
+674b782a0fa34cad5c86e946860bcc9c33411aae829ebe5f3063118030c83e0f  circuit_final.zkey
+3a2225a024d55c1fdb18cb44f20b5dc34c941e74ff10db250c7555fcd45749fa  verification_key.json
+b24775b0a5d5a0582f7b0de4e424a0647db51f0ead0f2bfccf5b8ebc26e3fd7d  pot14_final.ptau
+
+$ npx ctg zk import-ceremony claim -c /tmp/cerimonia-v3-publicada --source-url https://github.com/otavioturatti/mandacaru/tree/cerimonia-v3 --ceremony-name "Mandacaru claim v3: MPC em 2 fases, 3 contribuições e beacon Stellar em cada (cerimonia-v3 @ 8ecf294)" --participants 3 --retrieved-at 2026-12-10T21:06:16Z
+ℹ Importing MPC ceremony artifacts for circuit "claim"...
+ℹ From: /tmp/cerimonia-v3-publicada
+ℹ Into: .artifacts/zk/claim
+ℹ Using cached snarkjs v0.7.5
+✔ Imported MPC ceremony artifacts for circuit "claim"
+ℹ Public signals: 5
+ℹ Proving key: /home/dumdu/mandacaru-r3-cer/.artifacts/zk/claim/circuit_final.zkey
+ℹ Powers of tau: /home/dumdu/mandacaru-r3-cer/.artifacts/zk/claim/pot14_final.ptau
+
+ℹ The dev-ceremony mainnet guardrail no longer applies to this circuit. Deploy and invoke on mainnet are now allowed with these artifacts.
+ℹ Artifact hashes are pinned in ceremony.json; mainnet deploy/invoke refuse them if they change.
+ℹ Run `ctg zk verify-ceremony claim` to check the proving key against the powers-of-tau offline.
+⚠ Audit the ceremony before deploying for real: Caatinga checks circuit compatibility and artifact integrity, not the ceremony's trustworthiness.
+
+# O import não regenera o vk.rs; o ctg zk build, com o manifesto MPC, reaproveita as chaves importadas e só reescreve o vk.rs
+$ cp /tmp/cerimonia-v3-publicada/pot14_final.ptau ceremony/pot14_final.ptau
+$ npx ctg zk build claim --embed-vk
+ℹ Network: testnet (config)
+⚠ `--embed-vk` writes contracts/verifier/src/vk.rs and enables the `verify_proof_embedded` entrypoint.
+⚠ The key is compiled into the contract: run `ctg build verifier` and `ctg upgrade verifier --source <admin>` (same contractId) before `ctg zk invoke <circuit> --embed-vk`. A verifier deployed without an upgrade entrypoint needs one `ctg deploy verifier --upgrade` (new contractId) instead.
+⚠ Prefer the dynamic VK flow (`verify_proof`) while the circuit is still changing; embedded VK suits a frozen circuit.
+ℹ Building circuit "claim" with curve bls12381...
+ℹ Using cached circom v2.1.9
+ℹ Compiling /home/dumdu/mandacaru-r3-cer/circuits/claim/main.circom...
+ℹ Reusing imported MPC ceremony artifacts (skipping dev trusted setup).
+✔ Built circuit "claim"
+ℹ Using imported MPC ceremony artifacts — no dev ceremony was run.
+
+real	0m2.371s
+user	0m4.299s
+sys	0m0.357s
+$ sha256sum (depois)
+674b782a0fa34cad5c86e946860bcc9c33411aae829ebe5f3063118030c83e0f  .artifacts/zk/claim/circuit_final.zkey
+3a2225a024d55c1fdb18cb44f20b5dc34c941e74ff10db250c7555fcd45749fa  .artifacts/zk/claim/verification_key.json
+b24775b0a5d5a0582f7b0de4e424a0647db51f0ead0f2bfccf5b8ebc26e3fd7d  .artifacts/zk/claim/pot14_final.ptau
+b24775b0a5d5a0582f7b0de4e424a0647db51f0ead0f2bfccf5b8ebc26e3fd7d  ceremony/pot14_final.ptau
+46fcde1884a22a3c25c1e891a4b7d337a2063153c9d3b5e55d3f822c638b15c5  .artifacts/zk/claim/main.r1cs        (recompilado, igual)
+f3e1a97cdee06836626b9c5fc0788c80ffb3e90a14b64e1627b6465495dc4b80  .artifacts/zk/claim/main_js/main.wasm (recompilado, igual)
+530558812a78371abe087c4e43849100ec54bd83ce1ce3d0c8bc85e6239ccbca  .artifacts/zk/claim/main.sym        (recompilado, igual)
+8c08b50f8455eb624bc449fcf4c79611ea05b73990b40fce095e42b67c1e83e4  contracts/verifier/src/vk.rs
+
+$ npx ctg zk verify-ceremony claim
+ℹ Verifying imported ceremony for circuit "claim"...
+ℹ Using cached snarkjs v0.7.5
+ℹ Running snarkjs zkey verify (this can take a while)...
+✔ Artifact hashes match ceremony.json
+✔ snarkjs zkey verify: proving key derives from the circuit and powers-of-tau
+✔ verification_key.json matches the key exported from the zkey
+
+ℹ Provenance (as recorded at import, not independently checked):
+ℹ   Ceremony:     Mandacaru claim v3: MPC em 2 fases, 3 contribuições e beacon Stellar em cada (cerimonia-v3 @ 8ecf294)
+ℹ   Source:       https://github.com/otavioturatti/mandacaru/tree/cerimonia-v3
+ℹ   Participants: 3
+ℹ   Retrieved:    2026-12-10T21:06:16.000Z
+
+real	0m34.950s
+user	0m53.919s
+sys	0m1.053s
+
+$ cat .artifacts/zk/claim/ceremony.json
+{
+  "version": 2,
+  "circuitHash": "151beda06bf77c5d5363de700ef0911f74d1e38d1a378f16e4160b4aa49b90e7",
+  "publicSignals": 5,
+  "source": "/tmp/cerimonia-v3-publicada",
+  "artifacts": {
+    "zkey": {
+      "path": "circuit_final.zkey",
+      "sha256": "674b782a0fa34cad5c86e946860bcc9c33411aae829ebe5f3063118030c83e0f"
+    },
+    "verificationKey": {
+      "path": "verification_key.json",
+      "sha256": "3a2225a024d55c1fdb18cb44f20b5dc34c941e74ff10db250c7555fcd45749fa"
+    },
+    "r1cs": {
+      "path": "main.r1cs",
+      "sha256": "46fcde1884a22a3c25c1e891a4b7d337a2063153c9d3b5e55d3f822c638b15c5"
+    },
+    "wasm": {
+      "path": "main_js/main.wasm",
+      "sha256": "f3e1a97cdee06836626b9c5fc0788c80ffb3e90a14b64e1627b6465495dc4b80"
+    },
+    "ptau": {
+      "path": "pot14_final.ptau",
+      "sha256": "b24775b0a5d5a0582f7b0de4e424a0647db51f0ead0f2bfccf5b8ebc26e3fd7d"
+    }
+  },
+  "provenance": {
+    "sourceUrl": "https://github.com/otavioturatti/mandacaru/tree/cerimonia-v3",
+    "ceremony": "Mandacaru claim v3: MPC em 2 fases, 3 contribuições e beacon Stellar em cada (cerimonia-v3 @ 8ecf294)",
+    "participants": 3,
+    "retrievedAt": "2026-12-10T21:06:16.000Z",
+    "curve": "bls12381"
+  },
+  "generatedAt": "2026-12-10T21:06:26.469Z",
+  "verifiedAt": "2026-12-10T21:07:15.380Z",
+  "type": "mpc-multi-party"
+}
+
+$ npx ctg build
+✔ Contract built: token
+ℹ   WASM: ./contracts/token/target/wasm32v1-none/release/token.wasm
+✔ Contract built: verifier
+ℹ   WASM: ./contracts/verifier/target/wasm32v1-none/release/verifier.wasm
+✔ Contract built: aid
+ℹ   WASM: ./contracts/aid/target/wasm32v1-none/release/aid.wasm
+
+real	0m2.536s
+user	0m2.713s
+sys	0m0.687s
+$ sha256sum contracts/*/target/wasm32v1-none/release/*.wasm
+00d3a917dce5a45fbffcea32d581c705823faeca1d74af337da10754853e87d9  token.wasm     (igual ao implantado)
+ceb76c29c7f3cc8fc1d8b2957a92818ee4e68e3ef2daff0b7fddc21a74ddabd1  verifier.wasm  (novo: VK da cerimônia MPC)
+9a9e8013c1e79bd20f57a41747df6267008e2d4e0e5bf2e33ba13b4fcae1022e  aid.wasm       (igual ao implantado)
+
+# Provas reais novas para os testes e para o smoke (as antigas só valiam para a VK anterior)
+$ npm run circuit:hash2 && npm run fixtures:aid
+
+> mandacaru@0.1.0 fixtures:aid
+> tsx scripts/export-fixtures.ts
+
+CLAIM_A_FAMILY_0: prova da família 0 para a campanha A conferida
+CLAIM_B_FAMILY_0: prova da família 0 para a campanha B conferida
+CLAIM_A_FAMILY_1: prova da família 1 para a campanha A conferida
+CLAIM_B_FAMILY_4: prova da família 4 para a campanha B conferida
+CLAIM_A_FAMILY_5_LATE: prova da família 5 para a campanha A conferida
+contracts/aid/src/test_fixtures.rs, tests/vectors/aid_v3_fixtures.rs, contracts/verifier/src/test_fixtures.rs e o smoke do caatinga.config.ts gravados
+
+real	0m14.509s
+user	0m52.127s
+sys	0m3.309s
+$ sha256sum tests/vectors/aid_v3_fixtures.rs contracts/aid/src/test_fixtures.rs contracts/verifier/src/test_fixtures.rs
+21692a18350dc7359e236e899b65f29607eeb69319ececd990c8aff7d8b91207  tests/vectors/aid_v3_fixtures.rs
+21692a18350dc7359e236e899b65f29607eeb69319ececd990c8aff7d8b91207  contracts/aid/src/test_fixtures.rs
+9575451cadad3746029952e674705129b0b9b88f2e8a9b13fd373f2b2418a877  contracts/verifier/src/test_fixtures.rs
+(o script também regravou a prova do smoke em caatinga.config.ts)
+
+## Testes (VM, depois de npm ci)
+$ npm test
+> mandacaru@0.1.0 test
+> npm run test:ts && npm run test:contracts
+ Test Files  33 passed (33)
+      Tests  276 passed (276)
+token:    test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+verifier: test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.75s
+aid:      test result: ok. 74 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.01s
+real	3m29.760s
+(saída 0)
+$ npm run typecheck
+> tsc -p . && tsc -p web
+(saída 0)
+
+$ npm run check:wasm   (esperado: o verifier diverge do implantado até o reimplante)
+
+> mandacaru@0.1.0 check:wasm
+> tsx scripts/check-deployed-wasm.ts
+
+✓ token     00d3a917dce5a45fbffcea32d581c705823faeca1d74af337da10754853e87d9  igual ao código on-chain  (CBGFYIYQ7LU7WPURJYLIZ7MGSA46DZEB4VDJNXFQPCF4B5IHAS7RW4GP)
+✗ verifier  ceb76c29c7f3cc8fc1d8b2957a92818ee4e68e3ef2daff0b7fddc21a74ddabd1  DIVERGE  (CARTMNTQQZ4LL2C26QIENVUHXEP3A53MOFATM3GNWXGQNIRSW2RQRA5A)
+✓ aid       9a9e8013c1e79bd20f57a41747df6267008e2d4e0e5bf2e33ba13b4fcae1022e  igual ao código on-chain  (CANNMRP6YNTNG4T5DDKJHMRAILRH2V7ZGGOOUTZCDCLADHTLY6EAY7UP)
+✓ aid chama Verifier CARTMNTQQZ4LL2C26QIENVUHXEP3A53MOFATM3GNWXGQNIRSW2RQRA5A  o registrado
+✓ aid chama Token    CBGFYIYQ7LU7WPURJYLIZ7MGSA46DZEB4VDJNXFQPCF4B5IHAS7RW4GP  o registrado
+✗ verifier: compilado ceb76c29c7f3cc8fc1d8b2957a92818ee4e68e3ef2daff0b7fddc21a74ddabd1 difere do registrado em caatinga.artifacts.json f550f550d977dcbaa273aae4e351a2ad2daa34eb3e2a16327e7c78f938ba1aa5
+✗ verifier: compilado ceb76c29c7f3cc8fc1d8b2957a92818ee4e68e3ef2daff0b7fddc21a74ddabd1 difere do código on-chain f550f550d977dcbaa273aae4e351a2ad2daa34eb3e2a16327e7c78f938ba1aa5

@@ -2,9 +2,9 @@
 //   main.r1cs + ptau versionado -> circuit_final.zkey   (snarkjs zkey verify)
 //   circuit_final.zkey          -> verification_key.json (exportada de novo e comparada)
 //   verification_key.json       -> vk.rs embutido no verifier (mesmos bytes)
-// Com os três, quem audita não precisa confiar em quem rodou o `ctg zk build`
-// para saber que a VK implantada é a deste circuito. (A cerimônia em si continua
-// sendo de uma parte só; ver THREAT_MODEL.)
+// Com os três, quem audita não precisa confiar em quem importou a cerimônia
+// para saber que a VK implantada é a deste circuito. (As chaves vêm da cerimônia
+// MPC do branch cerimonia-v3; em quem é preciso confiar está no THREAT_MODEL.)
 import { readFileSync } from "node:fs";
 import { afterAll, describe, expect, it } from "vitest";
 import * as snarkjs from "snarkjs";

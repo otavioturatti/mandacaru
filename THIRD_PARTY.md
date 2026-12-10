@@ -52,6 +52,11 @@ circuito, os includes que estão na pasta do próprio circuito (issue #332 do Ca
 - Arquivo: `circuits/claim/bits.circom`
 - O template `Num2Bits` segue o padrão do `Num2Bits` do [circomlib](https://github.com/iden3/circomlib) (iden3, GPL-3.0): um sinal por bit, a restrição `b * (b - 1) === 0` e a soma ponderada igual à entrada. É a forma canônica dessa restrição, e o nosso arquivo tem a mesma construção, linha por linha, com o mesmo nome de template e os mesmos nomes de sinais (`in`, `out`); só os comentários e os nomes das variáveis locais são próprios. Registramos aqui a origem do padrão.
 
+## Critérios da campanha no circuito (v3)
+
+- Arquivo: `circuits/claim/criteria.circom`
+- Código nosso. `AssertInList` (o produto das diferenças é zero) e `AssertLessEqThan` (a diferença cabe em n bits, com as duas entradas já limitadas a n bits pelo `Num2Bits` acima) são construções conhecidas, escritas aqui sem copiar código. O circomlib faz a mesma comparação no `LessThan`/`LessEqThan` com `Num2Bits(n + 1)`; não o trouxemos. A árvore de 8 folhas (`ListRoot`) usa o `Poseidon255` listado no início deste arquivo.
+
 ## Bibliotecas empacotadas no site (`web/`)
 
 O `npm run site:build` junta no pacote publicado no GitHub Pages, sem alterar, código das bibliotecas abaixo e das dependências delas (versões travadas no `package-lock.json`; os textos das licenças estão em `node_modules/<pacote>/` depois do `npm ci`). As dependências têm licenças MIT, Apache-2.0, BSD ou ISC, salvo as GPL-3.0 da última linha.

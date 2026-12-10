@@ -1,0 +1,32 @@
+$ npm run orgao:setup -- --site
+Órgão GD5SBQORJIVPSEZBXZJWKKC6WD4VJ4JLJTURSTKKV5F7GPSIRAYDMYFE
+Contrato aid CANNMRP6YNTNG4T5DDKJHMRAILRH2V7ZGGOOUTZCDCLADHTLY6EAY7UP
+
+✓ scope_of e recipient_hash_of on-chain batem com os scripts
+✓ lote1: já cadastrado (142 famílias no cadastro)
+✓ campanha 1 "Enchente RS" já aberta
+  Canoas/RS, Eldorado do Sul/RS, São Leopoldo/RS, Porto Alegre/RS; renda até R$ 800,00 por pessoa
+  raiz 008c810af4b748b8... (32 famílias no cadastro na abertura), critérios 0bd200964ac53426..., teto 8 saques de 500,00 BRLt
+  saldo 3.000,00 BRLt, 2 saques, aberta, saque até 2027-02-08T13:34:30.000Z
+
+✓ campanha 2 "Seca no sertão" já aberta
+  Crateús/CE, Quixadá/CE, Tauá/CE, Patos/PB, Sousa/PB, Arcoverde/PE, Salgueiro/PE, Serra Talhada/PE; renda até R$ 600,00 por pessoa
+  raiz 008c810af4b748b8... (32 famílias no cadastro na abertura), critérios 3099fcf66062d77c..., teto 9 saques de 300,00 BRLt
+  saldo 2.100,00 BRLt, 2 saques, aberta, saque até 2027-02-08T13:34:45.000Z
+
+✓ lote2: já cadastrado (142 famílias no cadastro)
+✓ campanha 3 "Reconstrução RS" já aberta
+  Canoas/RS, Eldorado do Sul/RS, São Leopoldo/RS, Porto Alegre/RS, Novo Hamburgo/RS, Lajeado/RS, Encantado/RS, Cruzeiro do Sul/RS; renda até R$ 1.000,00 por pessoa
+  raiz 5707bc456eb26cb1... (42 famílias no cadastro na abertura), critérios 4b7c28789c89e07a..., teto 17 saques de 250,00 BRLt
+  saldo 3.750,00 BRLt, 2 saques, aberta, saque até 2027-02-08T13:35:05.000Z
+
+✓ site: já cadastrado (142 famílias no cadastro)
+✓ campanha 4 "Demonstração do site" já aberta
+  Canoas/RS, Porto Alegre/RS, Lajeado/RS, Patos/PB, Quixadá/CE, Recife/PE; renda até R$ 500,00 por pessoa
+  raiz 6d6b5a2c643aacf1... (142 famílias no cadastro na abertura), critérios 052aa3482743db55..., teto 80 saques de 10,00 BRLt
+✓ órgão emitiu 500,00 BRLt de teste para si  https://stellar.expert/explorer/testnet/tx/35cded2bc7eff9544530d4b7a879e98f1154f1cc565a5bab74cc5e93f0d1fe29
+✓ órgão doou 500,00 BRLt para a campanha 4  https://stellar.expert/explorer/testnet/tx/4a41fbdd6fe808100e366df454d96c550e326ddd00b124ae4672fd999bfd2e1d
+  saldo 800,00 BRLt, 0 saques, aberta, saque até 2027-02-08T13:42:25.000Z
+
+Cadastro único: 142 famílias, raiz atual 6d6b5a2c643aacf1...
+EXIT 0

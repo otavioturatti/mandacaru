@@ -1,0 +1,4 @@
+$ npm run doar -- --campaign 4 --amount 300
+  300,00 BRLt de teste para o doador GCJ2K7V5TFNZNLHYDNWTNHQXYME6WNQFPCI34LRUCGIMNIMKXN6DVL5T  https://stellar.expert/explorer/testnet/tx/44aec63e17c010414e48a7cbafa8e4311417fd2a0a54713d66aeaa87ad769d71
+✓ 300,00 BRLt doados para a campanha 4; saldo dela agora 300,00 BRLt  https://stellar.expert/explorer/testnet/tx/80e6c254dd5a9928df35012fb8c7055c13488f3eee3f1effaa81ec97738a9099
+EXIT 0

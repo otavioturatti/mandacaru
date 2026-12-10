@@ -1,22 +1,24 @@
-// Demo para o vídeo: um saque anônimo de verdade na testnet e três fraudes
-// recusadas pelo contrato, com pausas para narrar. Roda sozinho.
+// Demo para o vídeo (v3): um saque anônimo de verdade na testnet, numa campanha com
+// critérios (municípios e renda máxima), e quatro fraudes recusadas pelo contrato, com
+// pausas para narrar. Roda sozinho.
 //
-//   npm run demo -- [--family 20] [--campaign 1] [--pause 5]
+//   npm run demo -- [--campaign 1] [--other 3] [--pause 5]
 //
-// Usa a primeira família, a partir de --family, que ainda não sacou; com 64
-// cadastradas, dá para repetir a demo muitas vezes.
+// Usa as duas primeiras famílias elegíveis do cadastro que ainda não sacaram na campanha;
+// dá para repetir a demo enquanto houver famílias livres. --other é a campanha para onde
+// a fraude 6 manda uma prova desta (pulada se ela não existir).
 import { setTimeout as sleep } from "node:timers/promises";
-import { forged, sendWithoutSimulation, simulateClaim } from "./attack/common.ts";
-import type { CampaignStats } from "./lib/aid-types.ts";
+import { forged, sendWithoutSimulation, simulateClaim, unclaimedFamily } from "./attack/common.ts";
+import type { CampaignStatsV3 } from "./lib/aid-types.ts";
 import { intFlag } from "./lib/args.ts";
 import { claimArgs, type ClaimPackage } from "./lib/claim-package.ts";
-import { loadFamilies } from "./lib/family.ts";
-import { scopeOf } from "./lib/field.ts";
+import { municipioName, reais } from "./lib/demo-v3.ts";
 import { makeClaim } from "./lib/make-claim.ts";
-import { poseidon2 } from "./lib/poseidon.ts";
-import { brl, clientFor, contractId, identity, invoke, keypairOf, read, txLink } from "./lib/stellar.ts";
+import { loadRegistry } from "./lib/registry-store.ts";
+import { brl, clientFor, ContractCallError, contractId, identity, invoke, keypairOf, read, txLink } from "./lib/stellar.ts";
 
 const CAMPAIGN = intFlag("campaign", 1);
+const OTHER = intFlag("other", 3);
 const PAUSE = intFlag("pause", 5) * 1000;
 
 const b = (s: string) => `\x1b[1m${s}\x1b[0m`;
@@ -34,24 +36,7 @@ const relayer = keypairOf(identity("relayer"));
 const aid = await clientFor("aid", relayer);
 const token = await clientFor("token");
 const balance = (id: string) => read<bigint>(token, "balance", { id });
-const stats = () => read<CampaignStats>(aid, "stats", { campaign_id: CAMPAIGN });
-
-/**
- * As duas primeiras famílias, a partir de `from`, que ainda não sacaram (só leituras, nada é enviado).
- * Só a demo faz isso, porque conhece os segredos de todas as famílias sintéticas; o script
- * de uma família de verdade não consulta o próprio nullifier (ver lib/make-claim.ts).
- */
-async function twoFreeFamilies(from: number): Promise<[number, number]> {
-  const families = loadFamilies(CAMPAIGN);
-  const scope = scopeOf(contractId("aid"), CAMPAIGN);
-  const free: number[] = [];
-  for (let n = from; n <= families.length && free.length < 2; n++) {
-    const nullifier_hash = await poseidon2(families[n - 1].nullifierKey, scope);
-    if (!(await read<boolean>(aid, "is_spent", { campaign_id: CAMPAIGN, nullifier_hash }))) free.push(n);
-  }
-  if (free.length < 2) throw new Error(`faltam famílias livres a partir da ${from}; rode com --family menor`);
-  return [free[0], free[1]];
-}
+const stats = () => read<CampaignStatsV3>(aid, "stats", { campaign_id: CAMPAIGN });
 
 /** Carteira nova e prova para a família `family`. */
 async function claimFor(family: number): Promise<{ family: number; pkg: ClaimPackage; seconds: number }> {
@@ -63,12 +48,16 @@ console.log(b("Mandacaru · auxílio emergencial com saque anônimo · Stellar t
 const before = await stats();
 console.log(`Contrato aid ${contractId("aid")}`);
 console.log(
-  `Campanha ${CAMPAIGN}: ${before.enrolled} famílias cadastradas, ${before.claimed} saques, ` +
-    `${brl(before.paid)} pagos, ${brl(before.amount)} por família, saldo ${brl(before.balance)}`,
+  `Campanha ${CAMPAIGN}: ${before.enrolled} famílias no cadastro único na abertura, teto de ${before.max_claims} saques, ` +
+    `${before.claimed} saques, ${brl(before.paid)} pagos, ${brl(before.amount)} por família, saldo ${brl(before.balance)}`,
 );
-console.log(dim("Na rede há só compromissos (hashes) e a raiz que o próprio contrato calculou. Nenhum nome, nenhum CPF."));
+console.log(
+  `  critérios: ${before.municipios.map(Number).map(municipioName).join(", ")}; renda até ${reais(Number(before.renda_max))} por pessoa`,
+);
+console.log(dim("Na rede há só folhas (hashes) do cadastro, a raiz e o hash dos critérios. Nenhum nome, nenhum CPF, nenhuma renda."));
 // Antes de qualquer envio: garante duas famílias livres (o saque e a base das fraudes).
-const [familyA, familyB] = await twoFreeFamilies(intFlag("family", 20));
+const familyA = await unclaimedFamily(CAMPAIGN, 0);
+const familyB = await unclaimedFamily(CAMPAIGN, 1);
 await pause();
 
 // ------------------------------------------------------------------ saque
@@ -78,9 +67,13 @@ const pkg = first.pkg;
 console.log(`  carteira nova: ${b(pkg.recipient)}`);
 console.log(dim("  (essa carteira nunca existiu na rede)"));
 console.log(`  prova de conhecimento zero gerada em ${first.seconds.toFixed(1).replace(".", ",")} s`);
-console.log(`  a prova diz: "estou na lista e este é o meu nullifier desta campanha; pague esta carteira"`);
-console.log(dim("  o contrato confere se esse nullifier já foi gasto: é o que impede o segundo saque"));
-console.log(dim(`  só para a demo: é a família ${first.family} da lista. A transação não revela isso a ninguém.`));
+console.log(`  a prova diz: "estou no cadastro, meu município está na lista desta campanha, minha renda está no limite,`);
+console.log(`  e este é o meu nullifier desta campanha; pague esta carteira"`);
+console.log(dim("  não diz qual família, nem o município, nem a renda; o contrato confere se o nullifier já foi gasto"));
+const fam = loadRegistry()[first.family - 1];
+console.log(
+  dim(`  só para a demo: é a família ${first.family} do cadastro (${municipioName(fam.municipio)}, ${reais(fam.renda)}). A transação não revela isso.`),
+);
 console.log(dim("  o pacote entregue ao relayer: campanha, carteira, nullifier e prova. Nenhum segredo."));
 await pause();
 
@@ -127,8 +120,27 @@ console.log(`    o nullifier desta família nesta campanha já está gasto`);
 console.log(dim("    (testada em simulação no RPC: recusada antes de virar transação, nada foi enviado)"));
 await pause();
 
+title("6.", `Fraude: prova válida desta campanha enviada à campanha ${OTHER}`);
+let otherExists = true;
+try {
+  await read(aid, "stats", { campaign_id: OTHER });
+} catch (e) {
+  if (!(e instanceof ContractCallError && e.errorName === "CampaignNotFound")) throw e;
+  otherExists = false;
+}
+if (otherExists && OTHER !== CAMPAIGN) {
+  const crossError = await simulateClaim({ ...otherArgs, campaign_id: OTHER });
+  if (crossError !== "InvalidProof") throw new Error(`esperado InvalidProof, veio ${crossError ?? "ACEITO"}`);
+  console.log(red(`  ✗ recusada pelo contrato: InvalidProof (#8)`));
+  console.log(`    a prova carrega a raiz, o escopo e os critérios da campanha ${CAMPAIGN}; não vale em outra`);
+  console.log(dim("    (testada em simulação no RPC: recusada antes de virar transação, nada foi enviado)"));
+} else {
+  console.log(dim(`  campanha ${OTHER} não existe nesta implantação; fraude pulada`));
+}
+await pause();
+
 // ------------------------------------------------------------------ auditoria
-title("6.", "Auditoria: qualquer pessoa confere as contas");
+title("7.", "Auditoria: qualquer pessoa confere as contas");
 const after = await stats();
 if (
   after.claimed !== before.claimed + 1 ||
@@ -138,10 +150,10 @@ if (
   throw new Error(`totais inesperados: ${before.claimed} -> ${after.claimed} saques, ${brl(before.paid)} -> ${brl(after.paid)}`);
 }
 console.log(
-  `  campanha ${CAMPAIGN}: ${after.enrolled} cadastradas, ${b(String(after.claimed))} saques, ${b(brl(after.paid))} pagos, ` +
+  `  campanha ${CAMPAIGN}: teto ${after.max_claims}, ${b(String(after.claimed))} saques, ${b(brl(after.paid))} pagos, ` +
     `saldo ${brl(after.balance)}`,
 );
-console.log(`  um saque a mais, exatamente ${brl(after.paid - before.paid)} a mais pagos; as três fraudes não mudaram nada`);
+console.log(`  um saque a mais, exatamente ${brl(after.paid - before.paid)} a mais pagos; as quatro fraudes não mudaram nada`);
 console.log(dim("  dá para ver quanto saiu e quantas famílias sacaram, mas não quem sacou"));
 console.log(green(b("\n✓ Demo completa.")));
 

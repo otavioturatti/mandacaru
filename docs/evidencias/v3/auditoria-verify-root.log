@@ -1,0 +1,72 @@
+$ npm run verify-root -- --campaign 1
+Contrato aid CANNMRP6YNTNG4T5DDKJHMRAILRH2V7ZGGOOUTZCDCLADHTLY6EAY7UP
+Cadastro único: 142 folhas publicadas, 142 distintas (o contrato registra 142)
+  raiz atual on-chain:    6d6b5a2c643aacf14a55a37c0d4b250e2e604d64c425758e05696c3e534de25c
+  raiz atual recalculada: 6d6b5a2c643aacf14a55a37c0d4b250e2e604d64c425758e05696c3e534de25c
+
+Campanha 1: aberta com as 32 primeiras folhas
+  raiz on-chain:    008c810af4b748b82921df756c78b1f566042de8129d243cd8c26eaad9a28564
+  raiz recalculada: 008c810af4b748b82921df756c78b1f566042de8129d243cd8c26eaad9a28564
+  municípios: Canoas/RS, Eldorado do Sul/RS, São Leopoldo/RS, Porto Alegre/RS; renda até R$ 800,00 por pessoa
+  critérios on-chain:    0bd200964ac5342646b4facb745d59e9a431963fdb8d1b0d2380c5b015235c32
+  critérios recalculados: 0bd200964ac5342646b4facb745d59e9a431963fdb8d1b0d2380c5b015235c32
+  saques: 2 de no máximo 8, 1.000,00 BRLt pagos, saldo 3.000,00 BRLt
+  saque até 2027-02-08T13:34:30.000Z, aberta
+
+✓ As raízes são as das folhas publicadas, sem repetidos; os critérios, os publicados; saques, teto e total pago batem
+EXIT 0
+
+$ npm run verify-root -- --campaign 2
+Contrato aid CANNMRP6YNTNG4T5DDKJHMRAILRH2V7ZGGOOUTZCDCLADHTLY6EAY7UP
+Cadastro único: 142 folhas publicadas, 142 distintas (o contrato registra 142)
+  raiz atual on-chain:    6d6b5a2c643aacf14a55a37c0d4b250e2e604d64c425758e05696c3e534de25c
+  raiz atual recalculada: 6d6b5a2c643aacf14a55a37c0d4b250e2e604d64c425758e05696c3e534de25c
+
+Campanha 2: aberta com as 32 primeiras folhas
+  raiz on-chain:    008c810af4b748b82921df756c78b1f566042de8129d243cd8c26eaad9a28564
+  raiz recalculada: 008c810af4b748b82921df756c78b1f566042de8129d243cd8c26eaad9a28564
+  municípios: Crateús/CE, Quixadá/CE, Tauá/CE, Patos/PB, Sousa/PB, Arcoverde/PE, Salgueiro/PE, Serra Talhada/PE; renda até R$ 600,00 por pessoa
+  critérios on-chain:    3099fcf66062d77c8a3c34e54003bf47116b62e2c1fc67a655014c9cd34952a6
+  critérios recalculados: 3099fcf66062d77c8a3c34e54003bf47116b62e2c1fc67a655014c9cd34952a6
+  saques: 2 de no máximo 9, 600,00 BRLt pagos, saldo 2.100,00 BRLt
+  saque até 2027-02-08T13:34:45.000Z, aberta
+
+✓ As raízes são as das folhas publicadas, sem repetidos; os critérios, os publicados; saques, teto e total pago batem
+EXIT 0
+
+$ npm run verify-root -- --campaign 3
+Contrato aid CANNMRP6YNTNG4T5DDKJHMRAILRH2V7ZGGOOUTZCDCLADHTLY6EAY7UP
+Cadastro único: 142 folhas publicadas, 142 distintas (o contrato registra 142)
+  raiz atual on-chain:    6d6b5a2c643aacf14a55a37c0d4b250e2e604d64c425758e05696c3e534de25c
+  raiz atual recalculada: 6d6b5a2c643aacf14a55a37c0d4b250e2e604d64c425758e05696c3e534de25c
+
+Campanha 3: aberta com as 42 primeiras folhas
+  raiz on-chain:    5707bc456eb26cb1c5639c1e6a2f51e5ffeaae5c1c2cf28c6d99c744ac71d983
+  raiz recalculada: 5707bc456eb26cb1c5639c1e6a2f51e5ffeaae5c1c2cf28c6d99c744ac71d983
+  municípios: Canoas/RS, Eldorado do Sul/RS, São Leopoldo/RS, Porto Alegre/RS, Novo Hamburgo/RS, Lajeado/RS, Encantado/RS, Cruzeiro do Sul/RS; renda até R$ 1.000,00 por pessoa
+  critérios on-chain:    4b7c28789c89e07a104840ade58f6dffeacb62eadc7c3b70fbedaa99a5805158
+  critérios recalculados: 4b7c28789c89e07a104840ade58f6dffeacb62eadc7c3b70fbedaa99a5805158
+  saques: 2 de no máximo 17, 500,00 BRLt pagos, saldo 3.750,00 BRLt
+  saque até 2027-02-08T13:35:05.000Z, aberta
+
+✓ As raízes são as das folhas publicadas, sem repetidos; os critérios, os publicados; saques, teto e total pago batem
+EXIT 0
+
+$ npm run verify-root -- --campaign 4
+Contrato aid CANNMRP6YNTNG4T5DDKJHMRAILRH2V7ZGGOOUTZCDCLADHTLY6EAY7UP
+Cadastro único: 142 folhas publicadas, 142 distintas (o contrato registra 142)
+  raiz atual on-chain:    6d6b5a2c643aacf14a55a37c0d4b250e2e604d64c425758e05696c3e534de25c
+  raiz atual recalculada: 6d6b5a2c643aacf14a55a37c0d4b250e2e604d64c425758e05696c3e534de25c
+
+Campanha 4: aberta com as 142 primeiras folhas
+  raiz on-chain:    6d6b5a2c643aacf14a55a37c0d4b250e2e604d64c425758e05696c3e534de25c
+  raiz recalculada: 6d6b5a2c643aacf14a55a37c0d4b250e2e604d64c425758e05696c3e534de25c
+  municípios: Canoas/RS, Porto Alegre/RS, Lajeado/RS, Patos/PB, Quixadá/CE, Recife/PE; renda até R$ 500,00 por pessoa
+  critérios on-chain:    052aa3482743db5564e0cb955fe0346ae3ce88a73cbcef8c2333cef0714a8f60
+  critérios recalculados: 052aa3482743db5564e0cb955fe0346ae3ce88a73cbcef8c2333cef0714a8f60
+  saques: 1 de no máximo 80, 10,00 BRLt pagos, saldo 790,00 BRLt
+  saque até 2027-02-08T13:42:25.000Z, aberta
+
+✓ As raízes são as das folhas publicadas, sem repetidos; os critérios, os publicados; saques, teto e total pago batem
+EXIT 0
+

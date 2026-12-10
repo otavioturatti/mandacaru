@@ -1,0 +1,36 @@
+$ MANDACARU_ORGAO=orgao3 npm run orgao:setup
+
+> mandacaru@0.1.0 orgao:setup
+> tsx scripts/orgao/setup.ts
+
+Órgão GD5SBQORJIVPSEZBXZJWKKC6WD4VJ4JLJTURSTKKV5F7GPSIRAYDMYFE
+Contrato aid CANNMRP6YNTNG4T5DDKJHMRAILRH2V7ZGGOOUTZCDCLADHTLY6EAY7UP
+
+✓ scope_of e recipient_hash_of on-chain batem com os scripts
+✓ 32 famílias do lote1 geradas (segredos em .secrets/registry-v3.json)
+✓ enroll (lote1): 32 famílias no cadastro  https://stellar.expert/explorer/testnet/tx/4a37cf01103e32c58a656fe0db78854bc62c7525af182f34963bfbca62d4e010
+✓ campanha 1 "Enchente RS" aberta  https://stellar.expert/explorer/testnet/tx/05f214194fca291a50c581f9f2dbe3b004573c90a6149ca76a94f8f907f4ebcd
+  Canoas/RS, Eldorado do Sul/RS, São Leopoldo/RS, Porto Alegre/RS; renda até R$ 800,00 por pessoa
+  raiz 008c810af4b748b8... (32 famílias no cadastro na abertura), critérios 0bd200964ac53426..., teto 8 saques de 500,00 BRLt
+✓ órgão emitiu 4.000,00 BRLt de teste para si  https://stellar.expert/explorer/testnet/tx/9faad8ee236f0cc813b7bd7eb541ac09aaaff8bd6d21ed2c6b54ff560c358ed1
+✓ órgão doou 4.000,00 BRLt para a campanha 1  https://stellar.expert/explorer/testnet/tx/c72da966fffa5f23905748ede565d5c9fbbaa8d2673bf5d6ba1aeec6fa0fb450
+  saldo 4.000,00 BRLt, 0 saques, aberta, saque até 2027-02-08T13:34:30.000Z
+
+✓ campanha 2 "Seca no sertão" aberta  https://stellar.expert/explorer/testnet/tx/4ef8b47c6f9781be20b418153f20c2f96af9cf9e3dbe444cc0649256e9a5f071
+  Crateús/CE, Quixadá/CE, Tauá/CE, Patos/PB, Sousa/PB, Arcoverde/PE, Salgueiro/PE, Serra Talhada/PE; renda até R$ 600,00 por pessoa
+  raiz 008c810af4b748b8... (32 famílias no cadastro na abertura), critérios 3099fcf66062d77c..., teto 9 saques de 300,00 BRLt
+✓ órgão emitiu 2.700,00 BRLt de teste para si  https://stellar.expert/explorer/testnet/tx/1c3ba32abe445b635a7f0dda34d9e31270dd3de599a67f06dfec605335d72196
+✓ órgão doou 2.700,00 BRLt para a campanha 2  https://stellar.expert/explorer/testnet/tx/fa144aeaf077cd8917e6b57352708e20536a3d7d90cd1a99c76fcfd379c688da
+  saldo 2.700,00 BRLt, 0 saques, aberta, saque até 2027-02-08T13:34:45.000Z
+
+✓ 10 famílias do lote2 geradas (segredos em .secrets/registry-v3.json)
+✓ enroll (lote2): 42 famílias no cadastro  https://stellar.expert/explorer/testnet/tx/c711f4eda581208d2343ee2865f53359c26b0b3af24b305d35a0e71d0f08f2d7
+✓ campanha 3 "Reconstrução RS" aberta  https://stellar.expert/explorer/testnet/tx/113b5391cd9a1ab4369985168e570258a8bf39dec5743fefb88e87881d49d728
+  Canoas/RS, Eldorado do Sul/RS, São Leopoldo/RS, Porto Alegre/RS, Novo Hamburgo/RS, Lajeado/RS, Encantado/RS, Cruzeiro do Sul/RS; renda até R$ 1.000,00 por pessoa
+  raiz 5707bc456eb26cb1... (42 famílias no cadastro na abertura), critérios 4b7c28789c89e07a..., teto 17 saques de 250,00 BRLt
+✓ órgão emitiu 4.250,00 BRLt de teste para si  https://stellar.expert/explorer/testnet/tx/e4d6ab71fb3721f19e9bcf7966b5eab07b3fbf940d291567173db779622d0b7f
+✓ órgão doou 4.250,00 BRLt para a campanha 3  https://stellar.expert/explorer/testnet/tx/213095ac944ade74de5f991579ab2922854312103b53ca579c0ea06658c22813
+  saldo 4.250,00 BRLt, 0 saques, aberta, saque até 2027-02-08T13:35:05.000Z
+
+Cadastro único: 42 famílias, raiz atual 5707bc456eb26cb1...
+EXIT 0

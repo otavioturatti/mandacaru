@@ -1,0 +1,14 @@
+$ npm run attack:cross-campaign -- --from 1 --to 3
+Família 2 (Canoas/RS): elegível na campanha 1 e também na 3. Prova feita para a campanha 1, enviada à 3.
+
+prova da campanha 1 gerada em 2.5 s
+controle: na campanha 1, o pacote seria aceito
+simulação na campanha 3: InvalidProof
+
+antes:  campanha 3: 2 saques; nullifier gasto: false, saldo de GDIGXLG5...: 0,00 BRLt
+status no ledger: FAILED  https://stellar.expert/explorer/testnet/tx/52458d357f2f69f116531b350fb2ffb1fcc5dcd8ef093b2a146f17b60996ebd3
+resultado da operação: invokeHostFunctionTrapped
+erros nos eventos de diagnóstico: contrato #8
+depois: campanha 3: 2 saques; nullifier gasto: false, saldo de GDIGXLG5...: 0,00 BRLt
+✓ transação FAILED no ledger com InvalidProof (#8): a prova da campanha 1 não vale na 3; nada pago, e a família continua podendo sacar nas duas
+EXIT 0

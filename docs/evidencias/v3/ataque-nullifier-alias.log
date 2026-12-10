@@ -1,0 +1,6 @@
+$ npm run attack:alias
+nullifier gasto 704f9c85a10d..., tentando com + R
+antes:  nullifier gasto: true, saldo de GBS4CG3P...: 500,00 BRLt
+✓ nullifier com alias (n + R): recusado pelo contrato com NonCanonicalNullifier
+depois: nullifier gasto: true, saldo de GBS4CG3P...: 500,00 BRLt
+EXIT 0

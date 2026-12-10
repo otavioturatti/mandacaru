@@ -1,12 +1,121 @@
 # Transações da demo na testnet
 
-Tudo abaixo aconteceu na testnet da Stellar. As transações podem ser conferidas no stellar.expert; os ataques recusados na simulação não viram transação, e a saída deles está em [`evidencias/v2/`](evidencias/v2/) (v2) e em [`evidencias/`](evidencias/) (v1).
+Tudo abaixo aconteceu na testnet da Stellar. As transações podem ser conferidas no stellar.expert; os ataques recusados na simulação não viram transação, e a saída deles está em [`evidencias/v3/`](evidencias/v3/) (v3), [`evidencias/v2/`](evidencias/v2/) (v2) e [`evidencias/`](evidencias/) (v1).
 
 A testnet é reiniciada de tempos em tempos, e aí esses links deixam de abrir. Por isso guardamos o registro do Horizon de cada transação citada aqui e no README (envelope, resultado, taxa cobrada, ledger e horário) em [`evidencias/horizon/`](evidencias/horizon/), um arquivo `<hash>.json` por transação.
 
-Há duas versões implantadas. A **v2** (7/12), descrita primeiro, é a atual: o contrato calcula a raiz, cada campanha tem saldo e prazo, e o verifier não tem `upgrade`. A **v1** (5/12) continua na testnet e está documentada no fim, como histórico; o código dela está na tag `v1-testnet`.
+Há três versões implantadas. A **v3** (10/12), descrita primeiro, é a atual: um cadastro único com município e renda de cada família, e campanhas com critérios que a prova confere sem revelar nada disso. A **v2** (7/12) continua na testnet e é a que o site publicado usa hoje: o contrato calcula a raiz, cada campanha tem saldo e prazo, e o verifier não tem `upgrade`. A **v1** (5/12) também continua na testnet, documentada no fim; o código dela está na tag `v1-testnet`.
 
-## Versão 2 (atual)
+## Versão 3 (atual, 10/12)
+
+A v3 troca a lista por campanha por um **cadastro único** que só cresce. Cada folha é `P2(P2(nullifierKey, secret), P2(município, renda))`: o órgão registra o código IBGE do município e a renda mensal por pessoa (em centavos) de cada família, e na rede fica só o hash. Cada campanha é aberta com **critérios** (de 1 a 8 municípios e uma renda máxima por pessoa), grava a raiz do cadastro naquele momento e um teto de saques (`max_claims`), e a prova diz "estou no cadastro da abertura, meu município está na lista, minha renda está no limite", sem dizer qual família, nem o município, nem a renda. O hash dos critérios é o 5º sinal público, calculado pelo próprio contrato.
+
+Saídas completas de cada passo em [`evidencias/v3/`](evidencias/v3/); registros do Horizon em [`evidencias/horizon/`](evidencias/horizon/) (lista em [`evidencias/v3/horizon-registros.log`](evidencias/v3/horizon-registros.log)).
+
+### Contratos
+
+Implantados em 10/12 pelo `npx ctg deploy --network testnet --source orgao3 --force --no-sync-env` (grafo completo; o `caatinga.artifacts.json` guarda a v2 e a v1 no `history` de cada contrato; saída em [`evidencias/v3/deploy-v3.log`](evidencias/v3/deploy-v3.log)).
+
+| Contrato | ID | WASM (sha256) |
+|---|---|---|
+| token (BRLt) | [`CBGFYIYQ7LU7WPURJYLIZ7MGSA46DZEB4VDJNXFQPCF4B5IHAS7RW4GP`](https://stellar.expert/explorer/testnet/contract/CBGFYIYQ7LU7WPURJYLIZ7MGSA46DZEB4VDJNXFQPCF4B5IHAS7RW4GP) | `00d3a917...87d9` (o mesmo código da v1 e da v2, contrato novo) |
+| verifier (VK do circuito claim v3 embutida, sem admin e sem upgrade) | [`CARTMNTQQZ4LL2C26QIENVUHXEP3A53MOFATM3GNWXGQNIRSW2RQRA5A`](https://stellar.expert/explorer/testnet/contract/CARTMNTQQZ4LL2C26QIENVUHXEP3A53MOFATM3GNWXGQNIRSW2RQRA5A) | `f550f550...1aa5` |
+| aid | [`CANNMRP6YNTNG4T5DDKJHMRAILRH2V7ZGGOOUTZCDCLADHTLY6EAY7UP`](https://stellar.expert/explorer/testnet/contract/CANNMRP6YNTNG4T5DDKJHMRAILRH2V7ZGGOOUTZCDCLADHTLY6EAY7UP) | `9a9e8013...022e` |
+
+| Passo do deploy | Transação |
+|---|---|
+| token: cria o contrato (o WASM já estava na rede) | [`c81f616e...`](https://stellar.expert/explorer/testnet/tx/c81f616e7446f90ea630b8d0614c7cc6106678280ab9b3cb0e7f8812eed58ec7) |
+| verifier: envia o WASM | [`e63ef8e0...`](https://stellar.expert/explorer/testnet/tx/e63ef8e042d7bd18655d5a06ac35839d4f5503e06691f7adf9721b7fdeb49091) |
+| verifier: cria o contrato | [`334b069c...`](https://stellar.expert/explorer/testnet/tx/334b069c6cf4974f75cb66816f49c26a8d9dd8624169dd2c4dcf818805408c67) |
+| aid: envia o WASM | [`c15d39a7...`](https://stellar.expert/explorer/testnet/tx/c15d39a753c984f61cbd4b26eff3a90d50ba754ddc2e7627d8c136d7ebf967c9) |
+| aid: cria o contrato (construtor com admin, verifier e token) | [`fd614644...`](https://stellar.expert/explorer/testnet/tx/fd61464472e88bbe27d1e8f210a93831de7eb5846565a7e1dce6ca9a3b2009e9) |
+
+Identidades novas, criadas e financiadas pelo friendbot: órgão `orgao3` `GD5SBQORJIVPSEZBXZJWKKC6WD4VJ4JLJTURSTKKV5F7GPSIRAYDMYFE` (admin do aid e do token de teste), relayer `relayer3` `GB6XUE5F3YUQTHMMO24DESBZQMQW5YTPUWR6WIGXF3XW64Q4DCM25PLQ`, doador `doador3` `GCJ2K7V5TFNZNLHYDNWTNHQXYME6WNQFPCI34LRUCGIMNIMKXN6DVL5T`. Os scripts as usam com `MANDACARU_ORGAO=orgao3 MANDACARU_RELAYER=relayer3 MANDACARU_DOADOR=doador3`.
+
+Conferências depois do deploy, sem chave nenhuma do projeto:
+
+- `npm run check:wasm`: o código que a testnet executa para os três IDs é, byte a byte, o WASM compilado deste repositório, e o aid tem gravados exatamente esse verifier e esse token ([`evidencias/v3/check-wasm-v3.log`](evidencias/v3/check-wasm-v3.log)).
+- `npx ctg smoke --network testnet --source relayer3`: o verifier implantado verifica a prova real de 5 sinais do `caatinga.config.ts` (`true`) e recusa a mesma prova com o hash do destinatário + 1 (`false`) ([`evidencias/v3/smoke-v3.log`](evidencias/v3/smoke-v3.log)).
+- `npx ctg zk invoke claim --embed-vk`: a prova do saque da família 43 (campanha 4) aceita pelo verifier da v3, e recusada com o `criteriaHash` + 1 ([`evidencias/v3/zk-invoke-testnet.log`](evidencias/v3/zk-invoke-testnet.log)); `ctg status` e `ctg inspect` em [`evidencias/v3/ctg-status-testnet.log`](evidencias/v3/ctg-status-testnet.log) e [`evidencias/v3/inspect-testnet.log`](evidencias/v3/inspect-testnet.log).
+
+### As famílias e as campanhas
+
+O cadastro tem 142 famílias sintéticas em três lotes (`scripts/lib/demo-v3.ts`; segredos em `.secrets/registry-v3.json`, fora do git). Códigos IBGE conferidos na API de localidades do IBGE em 10/12; os oito municípios da campanha 2 estão na lista oficial de municípios do Semiárido do IBGE (Situação 2022, 1.477 municípios), conferida em [`evidencias/v3/semiarido-ibge-2022.log`](evidencias/v3/semiarido-ibge-2022.log). Os limites de renda são escolhas da demonstração.
+
+| Campanha | Municípios (na ordem gravada) | Renda máxima por pessoa | Abre depois de | Famílias na raiz | Teto de saques | Valor |
+|---|---|---|---|---|---|---|
+| 1, Enchente RS | Canoas, Eldorado do Sul, São Leopoldo, Porto Alegre | R$ 800 | lote 1 (32) | 32 | 8 | 500 BRLt |
+| 2, Seca no sertão | Crateús, Quixadá, Tauá (CE), Patos, Sousa (PB), Arcoverde, Salgueiro, Serra Talhada (PE) | R$ 600 | lote 1 | 32 | 9 | 300 BRLt |
+| 3, Reconstrução RS | as 4 da campanha 1, Novo Hamburgo, Lajeado, Encantado, Cruzeiro do Sul | R$ 1.000 | lote 2 (10) | 42 | 17 | 250 BRLt |
+| 4, Demonstração do site | Canoas, Porto Alegre, Lajeado, Patos, Quixadá, Recife | R$ 500 | lote do site (100) | 142 | 80 | 10 BRLt |
+
+O teto é o número de famílias da raiz que se encaixam nos critérios, que o órgão conhece (é ele quem registra município e renda). No lote 1 há famílias que não se encaixam em nenhuma das campanhas 1 a 3, por município (Gramado, Petrolina, Juazeiro, Fortaleza, Recife, Salvador, Curitiba, São Paulo) ou por renda (Canoas com R$ 1.800, Porto Alegre com R$ 2.500, Quixadá com R$ 610, Patos com R$ 1.200); algumas delas entram na campanha 4, que tem Recife, Patos e Quixadá. Prazo de saque de 60 dias em todas (até 8/2/2027).
+
+### Cadastro, abertura e doação (`npm run orgao:setup`)
+
+Antes de qualquer escrita, o script confere que `scope_of` e `recipient_hash_of` do contrato dão o mesmo valor que os scripts. Cada abertura é simulada antes do envio, e o script compara a raiz, o total, o hash dos critérios, o teto, os municípios e a renda que o contrato gravaria com o que ele mesmo calcula; só então envia, e confere de novo o gravado. Saídas em [`evidencias/v3/orgao-setup.log`](evidencias/v3/orgao-setup.log), [`evidencias/v3/orgao-setup-site-sem-doacao.log`](evidencias/v3/orgao-setup-site-sem-doacao.log), [`evidencias/v3/doacao-doador3-campanha-4.log`](evidencias/v3/doacao-doador3-campanha-4.log) e [`evidencias/v3/orgao-setup-site.log`](evidencias/v3/orgao-setup-site.log).
+
+| Passo | Transação |
+|---|---|
+| enroll do lote 1 (32 folhas; cadastro com 32) | [`4a37cf01...`](https://stellar.expert/explorer/testnet/tx/4a37cf01103e32c58a656fe0db78854bc62c7525af182f34963bfbca62d4e010) |
+| open_campaign 1 (raiz `008c810a...`, critérios `0bd20096...`, teto 8) | [`05f21419...`](https://stellar.expert/explorer/testnet/tx/05f214194fca291a50c581f9f2dbe3b004573c90a6149ca76a94f8f907f4ebcd) |
+| órgão emite 4.000 BRLt de teste para si e doa à campanha 1 | [`9faad8ee...`](https://stellar.expert/explorer/testnet/tx/9faad8ee236f0cc813b7bd7eb541ac09aaaff8bd6d21ed2c6b54ff560c358ed1), [`c72da966...`](https://stellar.expert/explorer/testnet/tx/c72da966fffa5f23905748ede565d5c9fbbaa8d2673bf5d6ba1aeec6fa0fb450) |
+| open_campaign 2 (mesma raiz, critérios `3099fcf6...`, 8 municípios, teto 9) | [`4ef8b47c...`](https://stellar.expert/explorer/testnet/tx/4ef8b47c6f9781be20b418153f20c2f96af9cf9e3dbe444cc0649256e9a5f071) |
+| órgão emite 2.700 BRLt e doa à campanha 2 | [`1c3ba32a...`](https://stellar.expert/explorer/testnet/tx/1c3ba32abe445b635a7f0dda34d9e31270dd3de599a67f06dfec605335d72196), [`fa144aea...`](https://stellar.expert/explorer/testnet/tx/fa144aeaf077cd8917e6b57352708e20536a3d7d90cd1a99c76fcfd379c688da) |
+| enroll do lote 2 (10 folhas; cadastro com 42) | [`c711f4ed...`](https://stellar.expert/explorer/testnet/tx/c711f4eda581208d2343ee2865f53359c26b0b3af24b305d35a0e71d0f08f2d7) |
+| open_campaign 3 (raiz `5707bc45...`, critérios `4b7c2878...`, teto 17) | [`113b5391...`](https://stellar.expert/explorer/testnet/tx/113b5391cd9a1ab4369985168e570258a8bf39dec5743fefb88e87881d49d728) |
+| órgão emite 4.250 BRLt e doa à campanha 3 | [`e4d6ab71...`](https://stellar.expert/explorer/testnet/tx/e4d6ab71fb3721f19e9bcf7966b5eab07b3fbf940d291567173db779622d0b7f), [`213095ac...`](https://stellar.expert/explorer/testnet/tx/213095ac944ade74de5f991579ab2922854312103b53ca579c0ea06658c22813) |
+| enroll do lote do site, em 4 transações (cadastro com 74, 106, 138 e 142) | [`5759ad09...`](https://stellar.expert/explorer/testnet/tx/5759ad09087c21793818d75a7fb67e2383b025398f2406174e9da65fed51f5b1), [`97c9218c...`](https://stellar.expert/explorer/testnet/tx/97c9218c94ab4070e3c324bf25a1932b002e4117f0fe6190e27f44686fd46d9b), [`e4c9e09c...`](https://stellar.expert/explorer/testnet/tx/e4c9e09c512f7ec14f61145e3b3f872ffd32a48182fbe9b9d17333bff6dbd4a3), [`6a6d6ba0...`](https://stellar.expert/explorer/testnet/tx/6a6d6ba08f89556795d3da48ea367f349dbf560d7e26947dc0e53269d7d4d570) |
+| open_campaign 4 (raiz `6d6b5a2c...`, critérios `052aa348...`, teto 80), com `--no-fund` | [`041569b8...`](https://stellar.expert/explorer/testnet/tx/041569b8d9d8ad114fcc257837df14d5a35a2e875af1611e0c3e8a4810d6a0cf) |
+| `npm run doar`: o órgão emite 300 BRLt de teste para o `doador3`, que doa à campanha 4 assinando só a própria transferência | [`44aec63e...`](https://stellar.expert/explorer/testnet/tx/44aec63e17c010414e48a7cbafa8e4311417fd2a0a54713d66aeaa87ad769d71), [`80e6c254...`](https://stellar.expert/explorer/testnet/tx/80e6c254dd5a9928df35012fb8c7055c13488f3eee3f1effaa81ec97738a9099) |
+| o órgão completa o teto da campanha 4 (500 BRLt) | [`35cded2b...`](https://stellar.expert/explorer/testnet/tx/35cded2bc7eff9544530d4b7a879e98f1154f1cc565a5bab74cc5e93f0d1fe29), [`4a41fbdd...`](https://stellar.expert/explorer/testnet/tx/4a41fbdd6fe808100e366df454d96c550e326ddd00b124ae4672fd999bfd2e1d) |
+
+A raiz das campanhas 1 e 2 é a mesma (as duas abriram sobre o lote 1); a campanha 3 tem outra (o lote 2 entrou no meio), e as famílias do lote 2 não estão nas raízes de 1 e 2. As famílias do site entraram depois da abertura de 1, 2 e 3: os segredos delas, publicados, só valem na campanha 4.
+
+### Saques válidos (relayer `relayer3`, carteira nova a cada saque)
+
+A família não assina nada; o relayer envia e paga a taxa. O número da família só é conhecido porque a demonstração gerou os segredos de todas; a transação não o revela, nem o município, nem a renda.
+
+| Saque | Família (lote, município, renda) | Destinatário (carteira criada na hora) | Valor | Transação | Saída |
+|---|---|---|---|---|---|
+| campanha 1 | 1 (lote 1, Canoas, R$ 450) | `GBS4CG3P4XU424PXRLUD2TMT7Q4LCUIQIH6QFVNVXUVMKTFDQAQTKFIG` | 500 BRLt | [`a554e678...`](https://stellar.expert/explorer/testnet/tx/a554e678032d9c00e9a23351ad8132f604ddf2305efcec947f4379ddac3c5cab) | [`saque-familia-1-campanha-1.log`](evidencias/v3/saque-familia-1-campanha-1.log) |
+| campanha 3, a **mesma família** em outra campanha | 1 | `GAERIXDAZE6O5ZYYHIE3BMJQ5NB23TZOP4JCNPILOU2ZZYTCCAMQTZYF` | 250 BRLt | [`1c443c6a...`](https://stellar.expert/explorer/testnet/tx/1c443c6ab406b3604f2a957ebfa3c09afe0fdec78c38427f2792d4a8af6f87dc) | [`saque-familia-1-campanha-3.log`](evidencias/v3/saque-familia-1-campanha-3.log) |
+| campanha 3, família **cadastrada depois** de 1 e 2 (recebe só na 3) | 37 (lote 2, Canoas, R$ 380) | `GDZT5FVDRMFJKIREREJMWHYYIT3A3DDIDBRFUY7BBQJFIT3Q2X6ZAOU3` | 250 BRLt | [`4dc79636...`](https://stellar.expert/explorer/testnet/tx/4dc7963616768ede4ccfb31a41f14a33deee1953ee5a916a009553dad6095eae) | [`saque-familia-37-campanha-3.log`](evidencias/v3/saque-familia-37-campanha-3.log) |
+| campanha 2 | 16 (lote 1, Quixadá, R$ 320) | `GB3TU5RDXSUG2N3B35V2NRMWP5O4AQKS2GWO5AB5CH4SXUKFHJ2CRCVJ` | 300 BRLt | [`cd43bdf6...`](https://stellar.expert/explorer/testnet/tx/cd43bdf68ef25b319d3d38938667c81840932b50f3ca5765b871a8df31b9f002) | [`saque-familia-16-campanha-2.log`](evidencias/v3/saque-familia-16-campanha-2.log) |
+| campanha 1, `npm run demo` | 2 (lote 1, Canoas, R$ 120) | `GC2F75ECOGMOKSK6JWK3UULMRKIFNWKHJ7EK4NTTKV4IK5CXNQZPIEBH` | 500 BRLt | [`05ace88b...`](https://stellar.expert/explorer/testnet/tx/05ace88bab04eacf45618380d5f09f69c0715ce54c9244cbfb001502252d152a) | [`demo.log`](evidencias/v3/demo.log) |
+| campanha 2, só com `ctg invoke aid.claim` entre `ctg read --expect` | 22 (lote 1, Arcoverde, R$ 210) | `GCD26D3IHI6ZKINFD3BANRFPA7VSHWRTHXFUKJSHZNMDRLTWTSTMNR5C` | 300 BRLt | [`f427f3b4...`](https://stellar.expert/explorer/testnet/tx/f427f3b4ba27a00a03cf67d4f967bcc66ed6c8f3679c0dbb8855c56096043d26) | [`saque-ctg-familia-22-campanha-2.log`](evidencias/v3/saque-ctg-familia-22-campanha-2.log) |
+| campanha 4 (site) | 43 (lote do site, Canoas, R$ 80) | `GDH2HKWAOIUZPQBRHAARXQT5K6MI2OYRNV47C33A3BRFF3AFUJB2FGGE` | 10 BRLt | [`1386a5af...`](https://stellar.expert/explorer/testnet/tx/1386a5af1f5932b3ab5fced202da59e11c1da99a4998dc249ab3595520bbc841) | [`saque-familia-43-campanha-4-site.log`](evidencias/v3/saque-familia-43-campanha-4-site.log) |
+
+Cada família gerou a prova pelo `npm run familia:prove` (cerca de 2,5 s na VM, incluindo leitura das folhas e da campanha na rede): o script lê as folhas publicadas (`leaves`) e o `stats` da campanha, monta a árvore com as `enrolled` primeiras folhas (o cadastro na abertura), confere a raiz e o hash dos critérios gravados e usa os municípios na ordem do `stats`.
+
+### Ataques
+
+| Ataque | Resultado | Onde se vê |
+|---|---|---|
+| Família de município fora da lista (Novo Hamburgo, R$ 400) tenta a campanha 1 | **sem prova**: o witness falha em `AssertInList` (`criteria.circom:20`); mentindo o município (Canoas), falha em `root === merkle.root` (`main.circom:62`) | [`ataque-municipio-fora-da-lista.log`](evidencias/v3/ataque-municipio-fora-da-lista.log) |
+| Família com renda acima do limite (Quixadá, R$ 610) tenta a campanha 2 (até R$ 600) | **sem prova**: o witness falha em `AssertLessEqThan` (`criteria.circom:34`); mentindo a renda (R$ 600), falha na raiz | [`ataque-renda-acima-do-limite.log`](evidencias/v3/ataque-renda-acima-do-limite.log) |
+| Família cadastrada depois da abertura (37) tenta a campanha 1 | o `familia:prove` para antes de provar; com a prova gerada à força sobre a raiz atual do cadastro, o contrato recusa: `InvalidProof` (#8), simulação | [`ataque-familia-cadastrada-depois.log`](evidencias/v3/ataque-familia-cadastrada-depois.log) |
+| **Prova válida da campanha 1 enviada à campanha 3** (família 2, elegível nas duas) | simulação: `InvalidProof`; depois, **transação FAILED no ledger** [`52458d35...`](https://stellar.expert/explorer/testnet/tx/52458d357f2f69f116531b350fb2ffb1fcc5dcd8ef093b2a146f17b60996ebd3), `invokeHostFunctionTrapped`, erro `contrato #8` nos eventos de diagnóstico; campanha 3 continua com 2 saques e o nullifier livre nas duas | [`ataque-prova-de-outra-campanha.log`](evidencias/v3/ataque-prova-de-outra-campanha.log) |
+| Saque repetido (pacote da família 1, campanha 1) | `AlreadyClaimed` (#7), simulação | [`ataque-saque-repetido.log`](evidencias/v3/ataque-saque-repetido.log) |
+| Relayer troca o destinatário | `InvalidProof` (#8), simulação | [`ataque-destinatario-trocado.log`](evidencias/v3/ataque-destinatario-trocado.log) |
+| Prova adulterada (C trocado por A; pontos válidos da curva), campanha 2 | `InvalidProof` (#8), simulação | [`ataque-prova-adulterada.log`](evidencias/v3/ataque-prova-adulterada.log) |
+| Prova forjada enviada sem simulação, campanha 1 | **transação FAILED** [`c12643e3...`](https://stellar.expert/explorer/testnet/tx/c12643e37d6babcd9789c0d13d9004b9cf9869e381902c5de0b43c97973c8345), `contrato #8`; e outra na demo, [`75128ddb...`](https://stellar.expert/explorer/testnet/tx/75128ddb9a5701ac50caee342603f4d3f7ab3c8032a1d447fd309cf1be822053) | [`ataque-tx-failed-prova-forjada.log`](evidencias/v3/ataque-tx-failed-prova-forjada.log), [`demo.log`](evidencias/v3/demo.log) |
+| `nullifier + R` | `NonCanonicalNullifier` (#5), simulação | [`ataque-nullifier-alias.log`](evidencias/v3/ataque-nullifier-alias.log) |
+| Replay, `nullifier + R` e troca de destinatário pela CLI do Caatinga (`ctg invoke` entre `ctg read --expect`) | #7, #5 e #8, estado igual antes e depois | [`ataques-ctg-cli.log`](evidencias/v3/ataques-ctg-cli.log) |
+
+Na transação FAILED da prova de outra campanha, o script simula o saque válido na campanha 1 e troca no footprint as chaves `Campaign(1)` e `Spent(1, n)` por `Campaign(3)` e `Spent(3, n)`, com 20% de folga em instruções e taxa, e envia sem nova simulação (`retargetCampaign` em `scripts/attack/common.ts`). Os sinais que o aid monta para a campanha 3 (raiz, escopo e critérios dela) não são os da prova.
+
+### Auditoria e validade das entradas
+
+`npm run verify-root -- --campaign N`, sem chave nenhuma, recalcula a raiz do cadastro inteiro e a de cada campanha (as `enrolled` primeiras folhas publicadas), o hash dos critérios a partir dos municípios e da renda publicados, e confere saques, teto e total pago das quatro campanhas ([`evidencias/v3/auditoria-verify-root.log`](evidencias/v3/auditoria-verify-root.log)). Situação no fim: campanha 1 com 2 de 8 saques (1.000 BRLt pagos), campanha 2 com 2 de 9 (600 BRLt), campanha 3 com 2 de 17 (500 BRLt), campanha 4 com 1 de 80 (10 BRLt, saldo 790 BRLt).
+
+`npm run orgao:extend -- --campaigns 4` renovou numa transação o código e a instância dos três contratos, a árvore e a página do cadastro, as quatro campanhas e o saldo do aid no token, até o ledger 9.287.319 (cerca de 180 dias): [`acadef13...`](https://stellar.expert/explorer/testnet/tx/acadef135a854e63bb949481b39daff2b556e6e1d2841f786a3d7d4c3a1c8d62), 148,61 XLM de teste cobrados ([`evidencias/v3/orgao-extend-ttl.log`](evidencias/v3/orgao-extend-ttl.log)).
+
+### Campanha 4 e o site
+
+As 100 credenciais do lote do site (segredos, município, renda, folha, se a família se encaixa e por quê não) e tudo o que o navegador precisa para provar (contratos, critérios na ordem gravada, raiz e folhas da abertura, fórmulas e ordem dos sinais) estão em [`../web/public/demo/v3/credenciais-campanha-4.json`](../web/public/demo/v3/credenciais-campanha-4.json), gravado por `npm run site:credentials:v3`, que confere tudo contra o contrato e recusa publicar se alguma família do site estiver na raiz das campanhas 1 a 3. 70 das 100 se encaixam; as outras 30 estão em município fora da lista ou acima de R$ 500. O pacote do saque da família 43, sem segredo nenhum, está em [`../web/public/demo/v3/saque-ja-feito.json`](../web/public/demo/v3/saque-ja-feito.json). O site publicado ainda usa a v2 (seção seguinte); a troca para a v3 acontece com o site novo.
+
+## Versão 2 (histórico, 7/12)
 
 ### Contratos
 

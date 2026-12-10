@@ -1,0 +1,7 @@
+$ npm run attack:swap-recipient -- --campaign 1
+controle: o pacote para GBBTBK7W... seria aceito
+ladrão troca o destinatário por GAYMFWKZ...
+antes:  nullifier gasto: false, saldo de GAYMFWKZ...: 0,00 BRLt
+✓ destinatário trocado: recusado pelo contrato com InvalidProof
+depois: nullifier gasto: false, saldo de GAYMFWKZ...: 0,00 BRLt
+EXIT 0

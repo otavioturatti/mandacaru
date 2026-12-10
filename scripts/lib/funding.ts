@@ -10,13 +10,21 @@ export function acceptsDonations(c: CampaignStats, now: bigint): boolean {
 }
 
 /**
- * Quanto ainda falta doar para a campanha pagar todas as famílias que não sacaram:
- * valor por família vezes as que faltam, menos o saldo que ela já tem. Campanha
- * fechada ou com o prazo vencido não recebe doação.
+ * Quantos saques a campanha ainda pode pagar: na v3, até o teto `max_claims` da
+ * abertura; na v2 (sem teto), até o número de cadastrados.
  */
-export function missingFunds(c: CampaignStats, now: bigint): bigint {
+export function claimsLeft(c: CampaignStats & { max_claims?: number }): number {
+  return Math.max(0, (c.max_claims ?? c.enrolled) - c.claimed);
+}
+
+/**
+ * Quanto ainda falta doar para a campanha pagar todos os saques que ainda cabem nela
+ * (`claimsLeft`): valor por família vezes os que faltam, menos o saldo que ela já tem.
+ * Campanha fechada ou com o prazo vencido não recebe doação.
+ */
+export function missingFunds(c: CampaignStats & { max_claims?: number }, now: bigint): bigint {
   if (!acceptsDonations(c, now)) return 0n;
-  const owed = c.amount * BigInt(Math.max(0, c.enrolled - c.claimed));
+  const owed = c.amount * BigInt(claimsLeft(c));
   return owed > c.balance ? owed - c.balance : 0n;
 }
 

@@ -1,7 +1,12 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
-import { Operation, rpc, TransactionBuilder, xdr, type contract } from "@stellar/stellar-sdk";
+import { Address, nativeToScVal, Operation, rpc, SorobanDataBuilder, TransactionBuilder, xdr, type contract } from "@stellar/stellar-sdk";
+import type { CampaignStatsV3 } from "../lib/aid-types.ts";
 import { claimArgs, readClaimPackage } from "../lib/claim-package.ts";
+import { scopeOf } from "../lib/field.ts";
+import { poseidon2 } from "../lib/poseidon.ts";
+import { fitsCriteria } from "../lib/registry.ts";
+import { leavesOf, loadRegistry } from "../lib/registry-store.ts";
 import type { ClaimArgs } from "../lib/shared/claim.ts";
 import { brl, clientFor, ContractCallError, contractId, identity, keypairOf, NETWORK, read } from "../lib/stellar.ts";
 
@@ -61,13 +66,15 @@ export async function spentPackage(): Promise<ClaimArgs> {
 /**
  * Transação FAILED no ledger: simula o saque válido (a rede devolve recursos e
  * taxa), monta a mesma transação com os argumentos adulterados e envia sem
- * simular de novo. A rede aceita, o contrato recusa na execução, e a transação
+ * simular de novo (`retarget` ajusta o footprint, se os argumentos adulterados
+ * tocam outras chaves). A rede aceita, o contrato recusa na execução, e a transação
  * fica registrada como FAILED. Devolve o hash, o status e os erros que aparecem
  * nos eventos de diagnóstico.
  */
 export async function sendWithoutSimulation(
   valid: ClaimArgs,
   tampered: ClaimArgs,
+  retarget?: (data: xdr.SorobanTransactionData) => xdr.SorobanTransactionData,
 ): Promise<{ hash: string; status: string; operation: string; codes: string[] }> {
   const relayer = keypairOf(identity("relayer"));
   const aid = await clientFor("aid", relayer);
@@ -75,8 +82,9 @@ export async function sendWithoutSimulation(
   type Claimable = { claim(a: ClaimArgs): Promise<contract.AssembledTransaction<unknown>> };
   const built = (await (aid as unknown as Claimable).claim(valid)).built;
   if (!built) throw new Error("a simulação do saque válido não montou a transação");
-  const sorobanData = built.toEnvelope().v1().tx().ext().sorobanData() as xdr.SorobanTransactionData;
-  const inclusionFee = (BigInt(built.fee) - BigInt(sorobanData.resourceFee().toString())).toString();
+  const simulated = built.toEnvelope().v1().tx().ext().sorobanData() as xdr.SorobanTransactionData;
+  const inclusionFee = (BigInt(built.fee) - BigInt(simulated.resourceFee().toString())).toString();
+  const sorobanData = retarget ? retarget(simulated) : simulated;
 
   const server = new rpc.Server(NETWORK.rpcUrl);
   const account = await server.getAccount(relayer.publicKey());
@@ -112,4 +120,78 @@ export async function sendWithoutSimulation(
     }
   }
   return { hash: sent.hash, status: final.status, operation, codes: [...codes] };
+}
+
+/** Chave de dados do aid é a variante `tag` (Campaign, Spent...) com o primeiro campo u32 igual a `id`? */
+function aidKeyOf(key: xdr.LedgerKey, aidId: string, tag: string, id: number): xdr.ScVal[] | undefined {
+  if (key.switch() !== xdr.LedgerEntryType.contractData()) return undefined;
+  const data = key.contractData();
+  if (Address.fromScAddress(data.contract()).toString() !== aidId) return undefined;
+  const k = data.key();
+  if (k.switch() !== xdr.ScValType.scvVec()) return undefined;
+  const [sym, first, ...rest] = k.vec()!;
+  if (sym.switch() !== xdr.ScValType.scvSymbol() || sym.sym().toString() !== tag) return undefined;
+  if (!first || first.switch() !== xdr.ScValType.scvU32() || first.u32() !== id) return undefined;
+  return rest;
+}
+
+/**
+ * Para enviar à campanha `to` um saque simulado na campanha `from`: troca no footprint as
+ * chaves Campaign(from) e Spent(from, n) por Campaign(to) e Spent(to, n), as que o claim
+ * de `to` lê antes de verificar a prova, e dá 20% de folga em instruções e na taxa de
+ * recursos (a campanha `to` pode ter outro tamanho). O resto do footprint fica como estava.
+ */
+export function retargetCampaign(
+  from: number,
+  to: number,
+): (data: xdr.SorobanTransactionData) => xdr.SorobanTransactionData {
+  const aidId = contractId("aid");
+  const swap = (key: xdr.LedgerKey): xdr.LedgerKey => {
+    for (const tag of ["Campaign", "Spent"]) {
+      const rest = aidKeyOf(key, aidId, tag, from);
+      if (!rest) continue;
+      const data = key.contractData();
+      return xdr.LedgerKey.contractData(
+        new xdr.LedgerKeyContractData({
+          contract: data.contract(),
+          key: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(tag), nativeToScVal(to, { type: "u32" }), ...rest]),
+          durability: data.durability(),
+        }),
+      );
+    }
+    return key;
+  };
+  return (data) => {
+    const res = data.resources();
+    const footprint = res.footprint();
+    const swapped = [...footprint.readOnly(), ...footprint.readWrite()].filter((k) => swap(k) !== k).length;
+    if (swapped < 2) throw new Error(`o footprint simulado não tem Campaign(${from}) e Spent(${from}, n)`);
+    return new SorobanDataBuilder(data)
+      .setFootprint(footprint.readOnly().map(swap), footprint.readWrite().map(swap))
+      .setResources(Math.ceil(res.instructions() * 1.2), res.diskReadBytes(), res.writeBytes())
+      .setResourceFee((BigInt(data.resourceFee().toString()) * 12n) / 10n)
+      .build();
+  };
+}
+
+/**
+ * Número (1 a N) de uma família do cadastro salvo que pode sacar na campanha: estava no
+ * cadastro na abertura, se encaixa nos critérios e ainda não sacou ali. `skip` pula as
+ * primeiras, para ataques diferentes usarem famílias diferentes. O nullifier é calculado
+ * aqui, com o segredo da família: é o script de ataque, não o celular da família.
+ */
+export async function unclaimedFamily(campaignId: number, skip = 0): Promise<number> {
+  const aid = await clientFor("aid");
+  const s = await read<CampaignStatsV3>(aid, "stats", { campaign_id: campaignId });
+  const leaves = (await leavesOf(aid)).slice(0, s.enrolled);
+  const criteria = { municipios: s.municipios.map(Number), rendaMax: Number(s.renda_max) };
+  const scope = scopeOf(contractId("aid"), campaignId);
+  let seen = 0;
+  for (const [i, f] of loadRegistry().entries()) {
+    if (!leaves.includes(f.leaf) || !fitsCriteria(f, criteria)) continue;
+    const nullifier_hash = await poseidon2(f.nullifierKey, scope);
+    if (await read<boolean>(aid, "is_spent", { campaign_id: campaignId, nullifier_hash })) continue;
+    if (seen++ === skip) return i + 1;
+  }
+  throw new Error(`não há ${skip + 1} famílias que ainda podem sacar na campanha ${campaignId}`);
 }

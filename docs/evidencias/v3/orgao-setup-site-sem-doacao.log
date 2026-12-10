@@ -1,0 +1,35 @@
+$ npm run orgao:setup -- --site --no-fund
+Órgão GD5SBQORJIVPSEZBXZJWKKC6WD4VJ4JLJTURSTKKV5F7GPSIRAYDMYFE
+Contrato aid CANNMRP6YNTNG4T5DDKJHMRAILRH2V7ZGGOOUTZCDCLADHTLY6EAY7UP
+
+✓ scope_of e recipient_hash_of on-chain batem com os scripts
+✓ lote1: já cadastrado (42 famílias no cadastro)
+✓ campanha 1 "Enchente RS" já aberta
+  Canoas/RS, Eldorado do Sul/RS, São Leopoldo/RS, Porto Alegre/RS; renda até R$ 800,00 por pessoa
+  raiz 008c810af4b748b8... (32 famílias no cadastro na abertura), critérios 0bd200964ac53426..., teto 8 saques de 500,00 BRLt
+  saldo 3.000,00 BRLt, 2 saques, aberta, saque até 2027-02-08T13:34:30.000Z
+
+✓ campanha 2 "Seca no sertão" já aberta
+  Crateús/CE, Quixadá/CE, Tauá/CE, Patos/PB, Sousa/PB, Arcoverde/PE, Salgueiro/PE, Serra Talhada/PE; renda até R$ 600,00 por pessoa
+  raiz 008c810af4b748b8... (32 famílias no cadastro na abertura), critérios 3099fcf66062d77c..., teto 9 saques de 300,00 BRLt
+  saldo 2.100,00 BRLt, 2 saques, aberta, saque até 2027-02-08T13:34:45.000Z
+
+✓ lote2: já cadastrado (42 famílias no cadastro)
+✓ campanha 3 "Reconstrução RS" já aberta
+  Canoas/RS, Eldorado do Sul/RS, São Leopoldo/RS, Porto Alegre/RS, Novo Hamburgo/RS, Lajeado/RS, Encantado/RS, Cruzeiro do Sul/RS; renda até R$ 1.000,00 por pessoa
+  raiz 5707bc456eb26cb1... (42 famílias no cadastro na abertura), critérios 4b7c28789c89e07a..., teto 17 saques de 250,00 BRLt
+  saldo 3.750,00 BRLt, 2 saques, aberta, saque até 2027-02-08T13:35:05.000Z
+
+✓ 100 famílias do site geradas (segredos em .secrets/registry-v3.json)
+✓ enroll (site): 74 famílias no cadastro  https://stellar.expert/explorer/testnet/tx/5759ad09087c21793818d75a7fb67e2383b025398f2406174e9da65fed51f5b1
+✓ enroll (site): 106 famílias no cadastro  https://stellar.expert/explorer/testnet/tx/97c9218c94ab4070e3c324bf25a1932b002e4117f0fe6190e27f44686fd46d9b
+✓ enroll (site): 138 famílias no cadastro  https://stellar.expert/explorer/testnet/tx/e4c9e09c512f7ec14f61145e3b3f872ffd32a48182fbe9b9d17333bff6dbd4a3
+✓ enroll (site): 142 famílias no cadastro  https://stellar.expert/explorer/testnet/tx/6a6d6ba08f89556795d3da48ea367f349dbf560d7e26947dc0e53269d7d4d570
+✓ campanha 4 "Demonstração do site" aberta  https://stellar.expert/explorer/testnet/tx/041569b8d9d8ad114fcc257837df14d5a35a2e875af1611e0c3e8a4810d6a0cf
+  Canoas/RS, Porto Alegre/RS, Lajeado/RS, Patos/PB, Quixadá/CE, Recife/PE; renda até R$ 500,00 por pessoa
+  raiz 6d6b5a2c643aacf1... (142 famílias no cadastro na abertura), critérios 052aa3482743db55..., teto 80 saques de 10,00 BRLt
+  faltam 800,00 BRLt para o teto; --no-fund: o órgão não doa agora
+  saldo 0,00 BRLt, 0 saques, aberta, saque até 2027-02-08T13:42:25.000Z
+
+Cadastro único: 142 famílias, raiz atual 6d6b5a2c643aacf1...
+EXIT 0

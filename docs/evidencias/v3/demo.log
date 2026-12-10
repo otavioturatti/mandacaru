@@ -1,0 +1,51 @@
+$ npm run demo -- --campaign 1 --other 3 --pause 0
+Mandacaru · auxílio emergencial com saque anônimo · Stellar testnet
+Contrato aid CANNMRP6YNTNG4T5DDKJHMRAILRH2V7ZGGOOUTZCDCLADHTLY6EAY7UP
+Campanha 1: 32 famílias no cadastro único na abertura, teto de 8 saques, 1 saques, 500,00 BRLt pagos, 500,00 BRLt por família, saldo 3.500,00 BRLt
+  critérios: Canoas/RS, Eldorado do Sul/RS, São Leopoldo/RS, Porto Alegre/RS; renda até R$ 800,00 por pessoa
+Na rede há só folhas (hashes) do cadastro, a raiz e o hash dos critérios. Nenhum nome, nenhum CPF, nenhuma renda.
+
+1.  A família gera uma carteira nova e a prova (no aparelho dela; aqui, no terminal)
+  carteira nova: GC2F75ECOGMOKSK6JWK3UULMRKIFNWKHJ7EK4NTTKV4IK5CXNQZPIEBH
+  (essa carteira nunca existiu na rede)
+  prova de conhecimento zero gerada em 2,7 s
+  a prova diz: "estou no cadastro, meu município está na lista desta campanha, minha renda está no limite,
+  e este é o meu nullifier desta campanha; pague esta carteira"
+  não diz qual família, nem o município, nem a renda; o contrato confere se o nullifier já foi gasto
+  só para a demo: é a família 2 do cadastro (Canoas/RS, R$ 120,00). A transação não revela isso.
+  o pacote entregue ao relayer: campanha, carteira, nullifier e prova. Nenhum segredo.
+
+2.  O relayer envia o saque. A família não assina nada.
+  ✓ saque confirmado na testnet
+    https://stellar.expert/explorer/testnet/tx/05ace88bab04eacf45618380d5f09f69c0715ce54c9244cbfb001502252d152a
+    enviado e pago (taxa) pelo relayer GB6XUE5F...5PLQ
+    a carteira nova GC2F75EC...IEBH recebeu 500,00 BRLt
+
+3.  Fraude: prova forjada, enviada direto para a rede
+  pontos válidos da curva, mas a equação de verificação do Groth16 não fecha
+  ✗ recusada pelo contrato: InvalidProof (#8). Transação registrada como FAILED:
+    https://stellar.expert/explorer/testnet/tx/75128ddb9a5701ac50caee342603f4d3f7ab3c8032a1d447fd309cf1be822053
+    nada foi pago; a família dona daquela prova continua podendo sacar
+
+4.  Fraude: o relayer troca a carteira de destino pela dele
+  ✗ recusada pelo contrato: InvalidProof (#8)
+    a carteira está amarrada na prova; trocar a carteira invalida a prova
+    (testada em simulação no RPC: recusada antes de virar transação, nada foi enviado)
+
+5.  Fraude: sacar de novo com o mesmo pacote
+  ✗ recusada pelo contrato: AlreadyClaimed (#7)
+    o nullifier desta família nesta campanha já está gasto
+    (testada em simulação no RPC: recusada antes de virar transação, nada foi enviado)
+
+6.  Fraude: prova válida desta campanha enviada à campanha 3
+  ✗ recusada pelo contrato: InvalidProof (#8)
+    a prova carrega a raiz, o escopo e os critérios da campanha 1; não vale em outra
+    (testada em simulação no RPC: recusada antes de virar transação, nada foi enviado)
+
+7.  Auditoria: qualquer pessoa confere as contas
+  campanha 1: teto 8, 2 saques, 1.000,00 BRLt pagos, saldo 3.000,00 BRLt
+  um saque a mais, exatamente 500,00 BRLt a mais pagos; as quatro fraudes não mudaram nada
+  dá para ver quanto saiu e quantas famílias sacaram, mas não quem sacou
+
+✓ Demo completa.
+EXIT 0

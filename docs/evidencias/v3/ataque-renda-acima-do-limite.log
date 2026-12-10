@@ -1,0 +1,13 @@
+$ npm run attack:not-eligible -- --reason renda --campaign 2
+Campanha 2: Crateús/CE, Quixadá/CE, Tauá/CE, Patos/PB, Sousa/PB, Arcoverde/PE, Salgueiro/PE, Serra Talhada/PE; renda até R$ 600,00
+Família 17 do cadastro (folha 16 da árvore da campanha): Quixadá/CE, renda R$ 610,00 por pessoa
+
+✓ com os atributos verdadeiros (Quixadá/CE, R$ 610,00): o witness falhou, nenhuma prova gerada
+    Assert Failed no circuito: Num2Bits, bits.circom:17: acc === in;
+    Assert Failed no circuito: AssertLessEqThan, criteria.circom:34: diff.in <== in[1] - in[0];
+    Assert Failed no circuito: AidClaim, main.circom:93: rendaLeq.in[1] <== rendaMax;
+✓ mentindo a renda (R$ 600,00): o witness falhou, nenhuma prova gerada
+    Assert Failed no circuito: AidClaim, main.circom:62: root === merkle.root;
+
+✓ Sem prova, não há saque: nada foi enviado à rede, e a campanha não mudou
+EXIT 0

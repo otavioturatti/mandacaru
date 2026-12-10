@@ -1,0 +1,28 @@
+# ctg zk invoke contra o verifier v3 implantado na testnet (simulação no RPC, sem transação)
+# 2026-12-10T13:46:14Z, commit cad0e89, ctg 3.14.1. Prova real do snarkjs: a última gerada antes deste comando,
+# a do pacote da família 43 na campanha 4 (aid v3, nullifier 0x06c76b30fabd..., saque 1386a5af...), lida pelo ctg zk invoke
+# de .artifacts/zk/claim/proof.json e public.json. Sinais públicos na ordem da v3: nullifierHash, root, scope, recipientHash, criteriaHash.
+
+$ npx ctg zk invoke claim --embed-vk --network testnet --source relayer3
+ℹ Network: testnet (flag)
+✔ Proof verified for circuit "claim"
+
+ℹ Verifier: verifier
+ℹ Contract ID: CARTMNTQQZ4LL2C26QIENVUHXEP3A53MOFATM3GNWXGQNIRSW2RQRA5A
+ℹ Public signals: 3066219464732992116549025500897049148487349747606452565274108723159303748355, 49491775485471554852211450588395147111113401262403628821409490620630784926300, 147601085789384266417972091709943529150182498827118362412732888708327136640, 40640965347202936003597931808059311795525196297153568529119674423078169894, 2336898749542805012320261058961614576119500135618219677844248746425238327136
+(saída: 0)
+
+# Mesmo comando com public.json adulterado (último sinal público, criteriaHash, + 1):
+
+$ npx ctg zk invoke claim --embed-vk --network testnet --source relayer3
+ℹ Network: testnet (flag)
+
+──────────────────────────────────────────────────
+  ✖ Error
+──────────────────────────────────────────────────
+  Verifier returned false.
+
+  Code: CAATINGA_ZK_VERIFICATION_FAILED
+──────────────────────────────────────────────────
+
+(saída: 1)

@@ -2,13 +2,16 @@
 // ponto A: continuam pontos válidos da curva, mas a equação do Groth16 não fecha.
 // Esperado: InvalidProof (#8), nada pago. Só simulação, nada é enviado.
 //
-//   npm run attack:tampered -- [--family 12] [--campaign 1]
+//   npm run attack:tampered -- [--campaign 1] [--family N]
 import { intFlag } from "../lib/args.ts";
 import { claimArgs } from "../lib/claim-package.ts";
 import { makeClaim } from "../lib/make-claim.ts";
-import { expectRejected, forged, simulateClaim } from "./common.ts";
+import { expectRejected, forged, simulateClaim, unclaimedFamily } from "./common.ts";
 
-const { pkg } = await makeClaim({ campaignId: intFlag("campaign", 1), family: intFlag("family", 12) });
+// Sem --family, uma família que ainda pode sacar na campanha (a prova de controle tem de valer).
+const campaignId = intFlag("campaign", 1);
+const family = intFlag("family", 0) || (await unclaimedFamily(campaignId, 0));
+const { pkg } = await makeClaim({ campaignId, family });
 const valid = claimArgs(pkg);
 if ((await simulateClaim(valid)) !== undefined) throw new Error("o pacote de controle deveria ser aceito");
 console.log("controle: o pacote original seria aceito");

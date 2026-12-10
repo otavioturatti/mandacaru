@@ -3,7 +3,7 @@ import "@fontsource/atkinson-hyperlegible-next/latin-400.css";
 import "@fontsource/atkinson-hyperlegible-next/latin-700.css";
 import "@fontsource/atkinson-hyperlegible-mono/latin-400.css";
 import "./styles.css";
-import { hash } from "@stellar/stellar-sdk";
+import { hash, type Keypair } from "@stellar/stellar-sdk";
 import type { CampaignStatsV3 } from "../../scripts/lib/aid-types.ts";
 import { CAMPAIGNS, municipioName } from "../../scripts/lib/demo-v3.ts";
 import type { ClaimPackage } from "../../scripts/lib/shared/claim.ts";
@@ -34,7 +34,7 @@ import { buildField, flowerSprite, type FieldView } from "./field.ts";
 import { hex64, integer, listOf, megabytes, middle, money, reais, seconds, utcDay, utcShortDay } from "./format.ts";
 import { hasKey, lang, setLang, t, type Key, type Lang } from "./i18n.ts";
 import { crossCampaign, replay, swapRecipient, tamperedProof, type AttackOutcome } from "./lib/attacks.ts";
-import { campaignStats, isSpent, leavesOf, listCampaigns, registryStats } from "./lib/chain.ts";
+import { campaignStats, isSpent, leavesOf, listCampaigns, registryStats, type Simulation } from "./lib/chain.ts";
 import {
   climb,
   criteriaOf,
@@ -49,12 +49,34 @@ import {
   type IneligibleAttempt,
   type Mismatch,
   type ProvedPackage,
+  type StepEvent,
   type StepId,
 } from "./lib/claim.ts";
 import { parseDemoCredentials, type Credential } from "./lib/credentials.ts";
-import { controlIsStale, parseSpentPackage, pickFreeCredential, whyKind, type Pick } from "./lib/decisions.ts";
+import {
+  attackRoute,
+  controlIsStale,
+  parseSpentPackage,
+  pickFreeCredential,
+  pickReserveCredential,
+  reserveFromUrl,
+  reserveReason,
+  whyKind,
+  type Pick,
+  type ReservePick,
+  type ReserveReason,
+} from "./lib/decisions.ts";
 import { columnsFor } from "./lib/flowers.ts";
 import { campaignStateKey, checkCampaign, checkRegistry, rootCache, type RegistryCheck, type RootCheck } from "./lib/panel.ts";
+import {
+  changedSignals,
+  crossAtVerifier,
+  forgedAtVerifier,
+  runReserve,
+  swapAtVerifier,
+  type ReserveResult,
+  type VerifierOutcome,
+} from "./lib/reserve.ts";
 import { poseidonFromWasm } from "./lib/zk.ts";
 
 // ---------------------------------------------------------------- arquivos do circuito
@@ -63,13 +85,18 @@ const BASE = import.meta.env.BASE_URL;
 type ZkName = keyof typeof __ZK_FILES__;
 const fileStatus: Partial<Record<ZkName, "ok">> = {};
 
-/** Baixa um arquivo do circuito e confere o sha256 com o do repositório, calculado no build. */
+/**
+ * Baixa um arquivo do circuito e confere o sha256 com o que o build gravou neste mesmo
+ * bundle (web/vite.config.ts). Isso pega download corrompido ou deploy com arquivos de
+ * outra versão, mas não um servidor comprometido, que trocaria arquivos e hashes juntos:
+ * a âncora é o build reproduzível, com os hashes também no README.
+ */
 async function fetchChecked(name: ZkName): Promise<Uint8Array> {
   const res = await fetch(`${BASE}${name}`);
   if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
   const bytes = new Uint8Array(await res.arrayBuffer());
   const digest = toHex(Uint8Array.from(hash(bytes as Parameters<typeof hash>[0])));
-  if (digest !== __ZK_FILES__[name].sha256) throw new Error(`${name}: sha256 diferente do repositório`);
+  if (digest !== __ZK_FILES__[name].sha256) throw new Error(`${name}: sha256 diferente do gravado no build do site`);
   fileStatus[name] = "ok";
   return bytes;
 }
@@ -107,23 +134,39 @@ type StepState = { status: "waiting" | "running" | "done" | "error"; detail?: Re
 type AttackId = "replay" | "swap" | "forged" | "cross";
 type AttackState = {
   running: boolean;
+  /** A fraude simulada no claim do aid (com a prova de uma credencial livre). */
   outcome?: AttackOutcome;
+  /** A fraude simulada direto no verifier (modo de reserva, ou sem outra credencial livre). */
+  verifier?: VerifierOutcome;
+  /** Fora do modo de reserva, por que a fraude foi ao verifier: a única credencial livre é a escolhida para o saque. */
+  fallback?: "onlySelected";
   error?: string;
-  /** Sem credencial livre para a prova válida de que a fraude parte (ou a única livre é a escolhida para o saque). */
-  none?: "exhausted" | "onlySelected";
   /** Quando a resposta chegou (para o carimbo bater uma vez só). */
   at?: number;
 };
 /** A família de fora da regra: a credencial escolhida e onde o circuito parou. */
 type OutsideState = { running: boolean; cred?: Credential; attempt?: IneligibleAttempt; error?: string; at?: number };
+/** A prova válida, não enviada, de que partem as fraudes; `spent`: a credencial dela já sacou (no aid, não serve mais). */
+type ValidProof = ProvedPackage & { number: number; spent: boolean };
+type ClaimMode = "send" | "reserve";
 
-const STEPS: StepId[] = ["wallet", "tree", "circuit", "prove", "relayer", "submit", "balance"];
+/** O saque de verdade: carteira nova, árvore, circuito, prova, relayer, envio e saldo. */
+const SEND_STEPS: StepId[] = ["wallet", "tree", "circuit", "prove", "relayer", "submit", "balance"];
+/** O modo de reserva: os mesmos quatro primeiros passos e as duas simulações (verifier e aid). */
+const RESERVE_STEPS: StepId[] = ["wallet", "tree", "circuit", "prove", "verify", "aidSim"];
+const stepsOf = (mode: ClaimMode) => (mode === "reserve" ? RESERVE_STEPS : SEND_STEPS);
 const LEVELS = 16;
-const freshSteps = () => Object.fromEntries(STEPS.map((s) => [s, { status: "waiting" }])) as Record<StepId, StepState>;
-const freshClaim = () => ({
+const freshSteps = () => Object.fromEntries([...SEND_STEPS, ...RESERVE_STEPS].map((s) => [s, { status: "waiting" }])) as Record<StepId, StepState>;
+const freshClaim = (mode: ClaimMode = "send") => ({
+  /** Fixado quando o saque começa (`started`); antes disso, vale o modo da página (claimMode). */
+  mode,
+  started: false,
   running: false,
   steps: freshSteps(),
   wallet: "",
+  /** A carteira nova (com a chave secreta), só nesta aba; a página mostra a chave se o visitante pedir. */
+  walletKey: undefined as Keypair | undefined,
+  showKey: false,
   plan: undefined as ClaimPlan | undefined,
   /** Os 17 nós do caminho, da folha (0) até a raiz (16). */
   path: undefined as bigint[] | undefined,
@@ -132,10 +175,15 @@ const freshClaim = () => ({
   pkg: undefined as ClaimPackage | undefined,
   relayer: "",
   result: undefined as ClaimResult | undefined,
+  /** O fim do modo de reserva: o que o verifier e o aid responderam, em simulação. */
+  reserveResult: undefined as ReserveResult | undefined,
   /** A flor da credencial já voltou para o meio das outras. */
   dissolved: false,
   error: "",
 });
+
+/** `?reserva=1` no endereço: a página abre no modo de reserva (para jurados e para teste). */
+const RESERVE_FROM_URL = reserveFromUrl(location.search);
 
 const state = {
   panel: {
@@ -151,18 +199,19 @@ const state = {
   credentials: { status: "loading" as "loading" | "ready" | "error", error: "", list: [] as Credential[] },
   /** A credencial escolhida (número de 1 a 100) e se ela já sacou. */
   selected: { number: 0, spent: undefined as boolean | undefined, checking: false, onlyFree: false },
-  /** Nenhuma credencial pública que se encaixa está livre: não há mais saque de demonstração. */
+  /** Nenhuma credencial pública que se encaixa está livre: não há mais saque de demonstração (o modo de reserva liga sozinho). */
   exhausted: false,
+  /** O visitante pediu o modo de reserva, pela caixa ou pelo endereço (`fromUrl`). */
+  reserve: { chosen: RESERVE_FROM_URL, fromUrl: RESERVE_FROM_URL },
   claim: freshClaim(),
   attacks: {
     demoSpent: undefined as { pkg: ClaimPackage; hash?: string } | undefined,
     /** O último saque feito pelo visitante nesta aba. */
     mySpent: undefined as { pkg: ClaimPackage; hash: string } | undefined,
-    valid: undefined as (ProvedPackage & { number: number }) | undefined,
+    valid: undefined as ValidProof | undefined,
     validRunning: false,
-    validError: "",
-    /** Não há credencial livre para a prova válida de controle (as que se encaixam já sacaram). */
-    validNone: false as false | "exhausted" | "onlySelected",
+    /** Fora do modo de reserva, a última busca por outra credencial livre não achou nenhuma: as fraudes foram ao verifier. */
+    noFree: false as false | "exhausted" | "onlySelected",
     results: {
       replay: { running: false },
       swap: { running: false },
@@ -494,6 +543,17 @@ function mismatch(cred: Credential | undefined): Mismatch | undefined {
 
 let typingTimer: ReturnType<typeof setTimeout> | undefined;
 
+/** Por que o modo de reserva está ligado (lib/decisions.ts), ou `undefined` se está desligado. */
+function reserve(): ReserveReason | undefined {
+  return reserveReason({ exhausted: state.exhausted, chosen: state.reserve.chosen, fromUrl: state.reserve.fromUrl });
+}
+const reserveOn = () => reserve() !== undefined;
+
+/** O modo do saque: o fixado quando ele começou; antes disso, o da página. */
+function claimMode(): ClaimMode {
+  return state.claim.started ? state.claim.mode : reserveOn() ? "reserve" : "send";
+}
+
 function selectCredential(n: number, spent?: boolean): void {
   state.selected = { number: n, spent, checking: spent === undefined, onlyFree: false };
   if (!state.claim.running) {
@@ -501,6 +561,18 @@ function selectCredential(n: number, spent?: boolean): void {
     clearTimeout(lightTimer);
   }
   markMine();
+}
+
+/** As credenciais que já sacaram: o nullifier gasto não volta a ficar livre, então não é preciso perguntar de novo. */
+const knownSpent = new Set<number>();
+
+/** Pergunta ao contrato (is_spent) se a credencial nº `n` ainda não sacou nesta campanha. */
+async function isFreeNumber(n: number): Promise<boolean> {
+  if (knownSpent.has(n)) return false;
+  const nullifier = await nullifierOf(await poseidon(), CONTRACTS.aid, DEMO_CAMPAIGN, credentialOf(n)!.nullifierKey);
+  const free = !(await isSpent(DEMO_CAMPAIGN, nullifier));
+  if (!free) knownSpent.add(n);
+  return free;
 }
 
 /** Confere a credencial escolhida: primeiro as regras (no navegador), depois, se ela se encaixa, se já sacou. */
@@ -513,8 +585,7 @@ async function checkSelected(): Promise<void> {
   try {
     const criteria = criteriaOf(await loadDemoStats());
     if (mismatchOf(cred, criteria) === undefined) {
-      const nullifier = await nullifierOf(await poseidon(), CONTRACTS.aid, DEMO_CAMPAIGN, cred.nullifierKey);
-      const spent = await isSpent(DEMO_CAMPAIGN, nullifier);
+      const spent = !(await isFreeNumber(cred.number));
       if (state.selected.number === cred.number) state.selected.spent = spent;
     }
   } catch (e) {
@@ -525,52 +596,129 @@ async function checkSelected(): Promise<void> {
   }
 }
 
+/** Os números das credenciais que se encaixam nas regras da campanha do site. */
+async function fitting(): Promise<number[]> {
+  const criteria = criteriaOf(await loadDemoStats());
+  return state.credentials.list.filter((c) => mismatchOf(c, criteria) === undefined).map((c) => c.number);
+}
+
 /**
  * Sorteia uma credencial que se encaixa nas regras e ainda não sacou, diferente da
  * `selected`; se não houver outra, confere a própria `selected` antes de dar as
  * credenciais por esgotadas (lib/decisions.ts).
  */
 async function pickFree(selected = 0): Promise<Pick> {
-  const criteria = criteriaOf(await loadDemoStats());
-  const candidates = state.credentials.list.filter((c) => mismatchOf(c, criteria) === undefined).map((c) => c.number);
-  const p = await poseidon();
-  return pickFreeCredential({
-    candidates,
-    selected,
-    isFree: async (n) => !(await isSpent(DEMO_CAMPAIGN, await nullifierOf(p, CONTRACTS.aid, DEMO_CAMPAIGN, credentialOf(n)!.nullifierKey))),
-  });
+  return pickFreeCredential({ candidates: await fitting(), selected, isFree: isFreeNumber });
+}
+
+/** A credencial do modo de reserva: de preferência uma que se encaixa e já sacou (lib/decisions.ts). */
+async function pickReserve(selected = 0): Promise<ReservePick> {
+  return pickReserveCredential({ candidates: await fitting(), selected, isFree: isFreeNumber });
 }
 
 /** O aviso de que as credenciais públicas que se encaixam já sacaram todas. */
 const exhaustedText = () => t("claim.credential.none", { fit: DEMO_FIT, campaign: DEMO_CAMPAIGN });
 
+/**
+ * O sorteio do botão (e de quando a página abre): fora do modo de reserva, uma credencial
+ * livre; se não houver nenhuma, o modo de reserva liga sozinho. No modo de reserva, uma
+ * que já sacou.
+ */
 async function randomCredential(): Promise<void> {
   state.selected.checking = true;
   state.selected.spent = undefined;
-  announce(t("claim.credential.picking"));
+  announce(t(reserveOn() ? "claim.credential.pickingSpent" : "claim.credential.picking"));
   paint("claimHead");
   try {
-    const pick = await pickFree(state.selected.number);
-    if (pick.kind === "other") {
-      state.exhausted = false;
-      selectCredential(pick.number, false);
-      announce(t("claim.credential.free", { family: pick.number }));
-    } else if (pick.kind === "onlySelected") {
-      // A selecionada é a única livre: continua escolhida e sacável.
-      state.exhausted = false;
-      selectCredential(pick.number, false);
-      state.selected.onlyFree = true;
-      announce(t("claim.credential.onlyOne", { family: pick.number }));
-    } else {
-      state.selected.checking = false;
-      state.exhausted = true;
-      announce(exhaustedText());
+    if (reserveOn()) await selectForReserve(false);
+    else {
+      const pick = await pickFree(state.selected.number);
+      if (pick.kind === "other") {
+        selectCredential(pick.number, false);
+        announce(t("claim.credential.free", { family: pick.number }));
+      } else if (pick.kind === "onlySelected") {
+        // A selecionada é a única livre: continua escolhida e sacável.
+        selectCredential(pick.number, false);
+        state.selected.onlyFree = true;
+        announce(t("claim.credential.onlyOne", { family: pick.number }));
+      } else {
+        // Sem credencial livre: o modo de reserva liga sozinho e escolhe uma que já sacou.
+        state.exhausted = true;
+        await selectForReserve(true);
+      }
     }
   } catch (e) {
     state.selected.checking = false;
     state.claim.error = errorText(e);
   }
-  paint("claimHead", "rail", "browserHead", "browser", "network");
+  paint("claimHead", "rail", "browserHead", "browser", "network", "attacks");
+}
+
+/** Escolhe a credencial do modo de reserva e avisa o leitor de tela (`auto`: o modo acabou de ligar sozinho). */
+async function selectForReserve(auto: boolean): Promise<void> {
+  const pick = await pickReserve(state.selected.number);
+  if (pick.kind === "none") {
+    state.selected.checking = false;
+    announce(exhaustedText());
+    return;
+  }
+  selectCredential(pick.number, pick.kind === "spent");
+  const family = pick.number;
+  if (auto) announce(`${exhaustedText()} ${t("claim.credential.autoReserve", { family })}`);
+  else announce(t(pick.kind === "spent" ? "claim.credential.reserveSpent" : "claim.credential.reserveFree", { family }));
+}
+
+/** A caixa "demonstrar sem gastar credencial": liga ou desliga o modo de reserva e troca a credencial, se preciso. */
+function toggleReserve(on: boolean): void {
+  if (state.claim.running || state.exhausted) return;
+  state.reserve = { chosen: on, fromUrl: false };
+  state.claim = freshClaim();
+  clearTimeout(lightTimer);
+  markMine();
+  announce(t(on ? "reserve.announce.on" : "reserve.announce.off"));
+  paint("claimHead", "rail", "browserHead", "browser", "network", "attacks");
+  // No modo de reserva, a credencial certa é uma que já sacou; fora dele, uma livre.
+  const sel = state.selected;
+  if (!sel.checking && (on ? sel.spent !== true : sel.spent !== false)) void randomCredential();
+}
+
+/** A caixa do modo de reserva e, com ele ligado, o que ele faz, o que prova e o que não prova. */
+function reservePanel(): Child {
+  const why = reserve();
+  const locked = why === "exhausted";
+  return h(
+    "div",
+    { class: "reserva" },
+    h(
+      "p",
+      { class: "reserva-caixa" },
+      h("input", {
+        id: "reserve-toggle",
+        type: "checkbox",
+        checked: !!why,
+        disabled: locked || state.claim.running,
+        "aria-describedby": why ? "reserva-resumo reserva-porque" : "reserva-resumo",
+        onchange: (e: Event) => toggleReserve((e.target as HTMLInputElement).checked),
+      }),
+      h("label", { for: "reserve-toggle" }, t("reserve.toggle")),
+    ),
+    h("p", { id: "reserva-resumo", class: "nota" }, t("reserve.toggle.hint")),
+    why
+      ? h(
+          "div",
+          { class: "reserva-aviso" },
+          h(
+            "p",
+            { id: "reserva-porque" },
+            h("strong", {}, `${t("reserve.title")}. `),
+            locked ? h("span", { id: "cred-exhausted" }, `${exhaustedText()} ${t("reserve.reason.exhausted")}`) : t(`reserve.reason.${why}` as Key),
+          ),
+          h("p", {}, t("reserve.what")),
+          h("p", {}, t("reserve.proves", { campaign: DEMO_CAMPAIGN })),
+          h("p", {}, t("reserve.notProves")),
+        )
+      : null,
+  );
 }
 
 function claimHead(): Child {
@@ -579,15 +727,20 @@ function claimHead(): Child {
   const sel = state.selected;
   const cred = credentialOf(sel.number);
   const miss = mismatch(cred);
-  const canStart = !!cred && !!demoCriteria() && !miss && sel.spent === false && !sel.checking && !c.running;
-  const again = !!c.result && !c.running;
+  const mode = claimMode();
+  // No modo de reserva, basta saber se a credencial já sacou (o aid responde em simulação); no saque, ela tem de estar livre.
+  const checked = mode === "reserve" ? sel.spent !== undefined : sel.spent === false;
+  const canStart = !!cred && !!demoCriteria() && !miss && checked && !sel.checking && !c.running;
+  const again = !!(c.result || c.reserveResult) && !c.running;
+  const reserving = reserveOn();
 
   let status: Child = "";
   if (state.credentials.status === "loading") status = t("claim.credential.loading");
   else if (state.credentials.status === "error") status = state.credentials.error;
-  else if (sel.checking) status = cred ? t("claim.credential.checking", { family: cred.number }) : t("claim.credential.picking");
-  else if (state.exhausted && (!cred || sel.spent !== false) && !miss && !c.result)
-    status = h("span", { id: "cred-exhausted", class: "aviso" }, exhaustedText());
+  else if (sel.checking)
+    status = cred
+      ? t("claim.credential.checking", { family: cred.number })
+      : t(reserving ? "claim.credential.pickingSpent" : "claim.credential.picking");
   else if (cred && miss)
     status = h(
       "span",
@@ -596,14 +749,25 @@ function claimHead(): Child {
       " ",
       h("a", { href: "#atk-outside-title" }, t("claim.credential.outsideLink")),
     );
+  else if (cred && sel.spent !== undefined && mode === "reserve")
+    status = h(
+      "span",
+      { id: "cred-reserve", class: "certo" },
+      t(sel.spent ? "claim.credential.reserveSpent" : "claim.credential.reserveFree", { family: cred.number }),
+    );
   else if (cred && sel.spent === false && sel.onlyFree)
     status = h("span", { id: "cred-only-free", class: "certo" }, t("claim.credential.onlyOne", { family: cred.number }));
   else if (cred && sel.spent !== undefined)
     status = h("span", { class: sel.spent ? "aviso" : "certo" }, t(sel.spent ? "claim.credential.spent" : "claim.credential.free", { family: cred.number }));
 
+  let button: string;
+  if (mode === "reserve") button = c.running ? t("claim.reserve.running") : again ? t("claim.reserve.again") : t("claim.reserve.start");
+  else button = c.running ? t("claim.running") : again ? t("claim.again") : t("claim.start");
+
   return [
     h("h2", { id: "sacar-title" }, t("claim.title")),
     h("p", { class: "abertura" }, t("claim.lead", { total, campaign: DEMO_CAMPAIGN, fit: DEMO_FIT, out: DEMO_FAMILIES - DEMO_FIT })),
+    reservePanel(),
     h(
       "div",
       { class: "escolha" },
@@ -643,7 +807,7 @@ function claimHead(): Child {
           disabled: c.running || sel.checking || state.credentials.status !== "ready",
           onclick: () => void randomCredential(),
         },
-        t("claim.credential.random"),
+        t(reserving ? "claim.credential.randomSpent" : "claim.credential.random"),
       ),
       h(
         "button",
@@ -654,7 +818,7 @@ function claimHead(): Child {
           disabled: !canStart && !again,
           onclick: () => void (again ? resetClaim() : startClaim()),
         },
-        c.running ? t("claim.running") : again ? t("claim.again") : t("claim.start"),
+        button,
       ),
     ),
     h("p", { class: "escolha-estado", role: "status" }, status),
@@ -664,10 +828,11 @@ function claimHead(): Child {
 
 function rail(): Child {
   const l = lang();
+  const mode = claimMode();
   return h(
     "ol",
-    { class: "trilha", "aria-label": t("claim.steps") },
-    ...STEPS.map((id) => {
+    { class: "trilha", "aria-label": t(mode === "reserve" ? "claim.steps.reserve" : "claim.steps") },
+    ...stepsOf(mode).map((id) => {
       const s = state.claim.steps[id];
       const d = s.detail ?? {};
       let detail = "";
@@ -678,6 +843,9 @@ function rail(): Child {
         else if (id === "relayer") detail = t("step.detail.relayer");
         else if (id === "submit") detail = t("step.detail.submit");
         else if (id === "balance") detail = t("step.detail.balance", { amount: money(BigInt(d.balance), l) });
+        else if (id === "verify") detail = t(d.verified === "true" ? "step.detail.verify.true" : "step.detail.verify.false");
+        else if (id === "aidSim")
+          detail = d.accepted ? t("step.detail.aidSim.accepted") : t("step.detail.aidSim.refused", { name: d.name, code: d.code });
       }
       return h(
         "li",
@@ -714,7 +882,9 @@ function browser(): Child {
     h("dd", {}, cred ? [h("span", { class: "par-nome" }, `${t("browser.renda")} `), reais(cred.renda, l)] : ""),
     h("dt", {}, t("browser.wallet")),
     h("dd", {}, c.wallet ? short(c.wallet, 8, 6) : h("span", { class: "espera" }, t("browser.wallet.waiting"))),
-    c.wallet ? h("dd", { class: "par-nota" }, t("browser.wallet.note")) : null,
+    c.wallet ? h("dd", { class: "par-nota" }, t(claimMode() === "reserve" ? "browser.wallet.reserveNote" : "browser.wallet.note")) : null,
+    // A chave da carteira de teste, só se o visitante pedir: no modo de reserva nada é enviado a ela, então não há o que mostrar.
+    c.walletKey && claimMode() === "send" ? h("dd", { class: "chave" }, walletKey(c.walletKey, c.showKey)) : null,
   );
 
   // A subida: da raiz (em cima) até a folha (embaixo), acendendo de baixo para cima.
@@ -741,6 +911,41 @@ function browser(): Child {
     h("p", { class: "nota" }, t("browser.climb.text")),
     h("ol", { class: "subida" }, ...rows),
     rootOk ? h("p", { class: "certo subida-ok" }, t("browser.climb.ok")) : null,
+  ];
+}
+
+/**
+ * O botão que mostra (e esconde) a chave secreta da carteira nova. Sem ele, a carteira de
+ * teste fica sem saída: a chave vive só na memória desta aba. Mostrar é uma escolha do
+ * visitante, com o aviso de que é só testnet e de que quem tiver a chave controla a carteira.
+ */
+function walletKey(wallet: Keypair, shown: boolean): Child {
+  return [
+    h(
+      "button",
+      {
+        id: "wallet-key-toggle",
+        type: "button",
+        class: "botao discreto",
+        "aria-expanded": shown ? "true" : "false",
+        "aria-controls": "wallet-key",
+        onclick: () => {
+          state.claim.showKey = !state.claim.showKey;
+          paint("browser");
+        },
+      },
+      t(shown ? "browser.wallet.hide" : "browser.wallet.show"),
+    ),
+    h(
+      "div",
+      { id: "wallet-key", class: "chave-corpo", hidden: !shown },
+      shown
+        ? [
+            h("p", { class: "aviso" }, t("browser.wallet.warning")),
+            h("p", {}, h("span", { class: "par-nome" }, `${t("browser.wallet.secret")} `), h("code", { class: "mono chave-valor" }, wallet.secret())),
+          ]
+        : null,
+    ),
   ];
 }
 
@@ -782,9 +987,21 @@ function network(): Child {
   const nullifier = pkg ? hex64(BigInt(pkg.nullifier_hash)) : "";
   const submitted = c.steps.submit.status === "done" ? String(c.steps.submit.detail?.hash ?? "") : "";
   const balance = c.steps.balance.status === "done" ? money(BigInt(c.steps.balance.detail?.balance ?? 0), l) : "";
+  const reserving = claimMode() === "reserve";
+  // No modo de reserva, no lugar do relayer, da transação e do saldo: as duas respostas simuladas.
+  const verify = c.steps.verify.status === "done" ? mono(String(c.steps.verify.detail?.verified)) : "";
+  const aidSim = c.steps.aidSim.detail;
+  const aid =
+    c.steps.aidSim.status === "done" && aidSim
+      ? aidSim.accepted
+        ? t("network.aid.accepted")
+        : t("network.aid.refused", { name: aidSim.name, code: aidSim.code })
+      : "";
+  const rr = c.reserveResult;
   return [
     h("h3", { id: "rede-title" }, t("network.title")),
     h("p", { class: "nota" }, t("network.text")),
+    reserving ? h("p", { class: "nota reserva-nota" }, t("network.reserve")) : null,
     h(
       "dl",
       { class: "visto" },
@@ -800,9 +1017,13 @@ function network(): Child {
           ? (["a", "b", "c"] as const).map((k) => h("span", { class: "prova-parte" }, h("span", { class: "par-nome" }, `${k} `), short(pkg.proof[k], 8, 6)))
           : "",
       ),
-      row("network.relayer", c.relayer ? short(c.relayer, 8, 6) : "", c.relayer ? t("network.relayer.note") : undefined),
-      row("network.tx", submitted ? ext(txLink(submitted), short(submitted, 8, 6)) : ""),
-      row("network.balance", balance),
+      reserving
+        ? [row("network.verifier", verify), row("network.aid", aid)]
+        : [
+            row("network.relayer", c.relayer ? short(c.relayer, 8, 6) : "", c.relayer ? t("network.relayer.note") : undefined),
+            row("network.tx", submitted ? ext(txLink(submitted), short(submitted, 8, 6)) : ""),
+            row("network.balance", balance),
+          ],
     ),
     r
       ? h(
@@ -812,8 +1033,25 @@ function network(): Child {
           h("p", {}, ext(txLink(r.hash), t("claim.viewTx"))),
         )
       : null,
-    c.error ? h("p", { class: "erro", role: "alert" }, t("claim.error", { message: c.error })) : null,
+    rr
+      ? h(
+          "div",
+          { id: "reserva-resultado", class: rr.verified ? "feito" : "erro", role: "status" },
+          h("p", {}, reserveDoneText(rr)),
+          h("p", {}, t("reserve.done.nothing")),
+        )
+      : null,
+    c.error ? h("p", { class: "erro", role: "alert" }, t(reserving ? "claim.reserve.error" : "claim.error", { message: c.error })) : null,
   ];
+}
+
+/** O que as duas simulações do modo de reserva mostraram, em uma frase. */
+function reserveDoneText(rr: { verified: boolean; aid: Simulation }): string {
+  if (!rr.verified) return t("reserve.done.invalid");
+  if (rr.aid.accepted) return t("reserve.done.accepted");
+  if (rr.aid.code === 7) return t("reserve.done.refused7");
+  const plain = hasKey(`error.${rr.aid.code}`) ? t(`error.${rr.aid.code}` as Key) : "";
+  return t("reserve.done.other", { reason: `${plain} (${rr.aid.name}, #${rr.aid.code})`.trim() });
 }
 
 let lightTimer: ReturnType<typeof setTimeout> | undefined;
@@ -846,7 +1084,8 @@ async function proofOut(): Promise<void> {
   paint("browser", "network");
   await miniField?.dissolveMine(reducedMotion());
   state.claim.dissolved = true;
-  announce(t("claim.dissolved"));
+  // No modo de reserva, as simulações podem terminar antes da animação: o anúncio do resultado não é apagado.
+  if (state.claim.running) announce(t("claim.dissolved"));
   paint("browserHead");
 }
 
@@ -855,14 +1094,46 @@ function resetClaim(): void {
   void randomCredential();
 }
 
-async function startClaim(): Promise<void> {
+/** Cada passo do saque (ou da simulação) na tela: a trilha, o lado do navegador e o que a rede vê. */
+function onClaimStep(e: StepEvent): void {
+  const c = state.claim;
+  c.steps[e.id] = { status: e.status, detail: e.detail };
+  if (e.status === "running") announce(`${t(`step.${e.id}` as Key)}…`);
+  if (e.id === "wallet" && e.status === "done") {
+    c.wallet = String(e.detail?.address ?? "");
+    c.walletKey = e.wallet;
+  }
+  if (e.id === "tree" && e.status === "done" && e.plan) {
+    c.plan = e.plan;
+    void computePath(e.plan);
+  }
+  if (e.id === "relayer" && e.status === "done") c.relayer = String(e.detail?.address ?? "");
+  paint("rail", "browser", "network");
+  if (e.id === "prove" && e.status === "running") startLighting();
+  if (e.id === "prove" && e.status === "done") {
+    c.pkg = e.pkg;
+    void proofOut();
+  }
+}
+
+/** A credencial escolhida, se ela pode começar no modo `mode`: conferida, a mesma que a página mostra. */
+function readyCredential(mode: ClaimMode): Credential | undefined {
   const cred = credentialOf(state.selected.number);
-  // Só com a credencial conferida (se encaixa e está livre), a mesma que a página mostra.
-  if (!cred || mismatch(cred) || state.claim.running || state.selected.checking || state.selected.spent !== false) return;
+  const sel = state.selected;
+  // No saque, só com a credencial livre; no modo de reserva, basta saber se ela já sacou.
+  const checked = mode === "reserve" ? sel.spent !== undefined : sel.spent === false;
+  if (!cred || mismatch(cred) || state.claim.running || sel.checking || !checked) return undefined;
   // Um número digitado há menos de 300 ms ainda não foi conferido: espera a conferência.
   const typed = Number((document.getElementById("cred-input") as HTMLInputElement | null)?.value);
-  if (typed && typed !== cred.number) return;
-  state.claim = { ...freshClaim(), running: true };
+  if (typed && typed !== cred.number) return undefined;
+  return cred;
+}
+
+async function startClaim(): Promise<void> {
+  if (claimMode() === "reserve") return startReserve();
+  const cred = readyCredential("send");
+  if (!cred) return;
+  state.claim = { ...freshClaim("send"), started: true, running: true };
   markMine();
   paint("claimHead", "rail", "browserHead", "browser", "network");
   let current: StepId | undefined;
@@ -875,30 +1146,17 @@ async function startClaim(): Promise<void> {
       loadCircuit,
       onStep: (e) => {
         current = e.id;
-        const c = state.claim;
-        c.steps[e.id] = { status: e.status, detail: e.detail };
-        if (e.status === "running") announce(`${t(`step.${e.id}` as Key)}…`);
-        if (e.id === "wallet" && e.status === "done") c.wallet = String(e.detail?.address ?? "");
-        if (e.id === "tree" && e.status === "done" && e.plan) {
-          c.plan = e.plan;
-          void computePath(e.plan);
-        }
-        if (e.id === "relayer" && e.status === "done") c.relayer = String(e.detail?.address ?? "");
-        paint("rail", "browser", "network");
-        if (e.id === "prove" && e.status === "running") startLighting();
-        if (e.id === "prove" && e.status === "done") {
-          c.pkg = e.pkg;
-          void proofOut();
-        }
+        onClaimStep(e);
       },
     });
     state.claim.result = result;
     state.claim.pkg = result.pkg;
     state.selected.spent = true;
+    knownSpent.add(cred.number);
     state.attacks.mySpent = { pkg: result.pkg, hash: result.hash };
     state.attacks.results.replay = { running: false };
-    // A prova válida das outras fraudes não pode ser da credencial que acabou de sacar.
-    if (state.attacks.valid?.number === cred.number) state.attacks.valid = undefined;
+    // A prova válida das outras fraudes, se for desta credencial, não serve mais no aid (só no verifier).
+    if (state.attacks.valid?.number === cred.number) state.attacks.valid.spent = true;
     announce(t("claim.done", { amount: money(result.balanceAfter - result.balanceBefore, lang()) }));
     void loadPanel();
   } catch (e) {
@@ -906,6 +1164,47 @@ async function startClaim(): Promise<void> {
     state.claim.error = errorText(e);
     clearTimeout(lightTimer);
     announce(t("claim.error", { message: state.claim.error }));
+  } finally {
+    state.claim.running = false;
+    paint("claimHead", "rail", "browser", "network", "attacks");
+  }
+}
+
+/**
+ * O modo de reserva (lib/reserve.ts): a mesma prova, gerada aqui, e duas simulações, no
+ * verifier e no aid. Sem relayer, sem friendbot e sem envio: nada muda na rede.
+ */
+async function startReserve(): Promise<void> {
+  const cred = readyCredential("reserve");
+  if (!cred) return;
+  state.claim = { ...freshClaim("reserve"), started: true, running: true };
+  markMine();
+  paint("claimHead", "rail", "browserHead", "browser", "network");
+  let current: StepId | undefined;
+  try {
+    const result = await runReserve({
+      credential: cred,
+      aidId: CONTRACTS.aid,
+      campaignId: DEMO_CAMPAIGN,
+      poseidon: await poseidon(),
+      loadCircuit,
+      onStep: (e) => {
+        current = e.id;
+        onClaimStep(e);
+      },
+    });
+    state.claim.reserveResult = result;
+    state.claim.pkg = result.pkg;
+    const spent = !result.aid.accepted && result.aid.code === 7;
+    if (spent) knownSpent.add(cred.number);
+    // A prova não foi enviada: serve de ponto de partida para as fraudes no verifier.
+    state.attacks.valid ??= { ...result, number: cred.number, spent };
+    announce(reserveDoneText(result));
+  } catch (e) {
+    if (current) state.claim.steps[current] = { status: "error" };
+    state.claim.error = errorText(e);
+    clearTimeout(lightTimer);
+    announce(t("claim.reserve.error", { message: state.claim.error }));
   } finally {
     state.claim.running = false;
     paint("claimHead", "rail", "browser", "network", "attacks");
@@ -922,37 +1221,61 @@ function spentForReplay(): { pkg: ClaimPackage; hash?: string; mine: boolean } |
   return demo ? { ...demo, mine: false } : undefined;
 }
 
-let validPromise: Promise<void> | undefined;
-/** Uma prova válida, ainda não usada, de outra credencial: o ponto de partida das fraudes que mexem no pacote. */
-function ensureValidProof(): Promise<void> {
-  if (state.attacks.valid) return Promise.resolve();
-  validPromise ??= makeValidProof().finally(() => {
-    validPromise = undefined;
-  });
-  return validPromise;
+/** Nenhuma credencial livre: o modo de reserva liga sozinho, no saque também, e a página avisa. */
+function markExhausted(): void {
+  if (state.exhausted) return;
+  state.exhausted = true;
+  announce(`${exhaustedText()} ${t("reserve.reason.exhausted")}`);
+  paint("claimHead", "rail", "browser", "network");
 }
 
-async function makeValidProof(): Promise<void> {
+/** De onde parte a fraude e por onde ela passa (lib/decisions.ts, attackRoute). */
+type AttackBase = { route: "aid" | "verifier"; valid: ValidProof; fallback?: "onlySelected" };
+
+let basePromise: Promise<AttackBase> | undefined;
+/**
+ * A prova válida, não enviada, de que partem as fraudes que mexem no pacote. Fora do modo
+ * de reserva, ela é de outra credencial livre, e a fraude passa pelo claim do aid. No modo
+ * de reserva, ou sem outra credencial livre, ela é de uma que já sacou, e a fraude vai
+ * direto ao verifier, que não guarda estado.
+ */
+function attackBase(): Promise<AttackBase> {
+  basePromise ??= makeAttackBase().finally(() => {
+    basePromise = undefined;
+  });
+  return basePromise;
+}
+
+async function makeAttackBase(): Promise<AttackBase> {
+  const a = state.attacks;
+  // Fora do modo de reserva, sem prova livre à mão: procura outra credencial livre.
+  const free = reserveOn() || (a.valid && !a.valid.spent) ? undefined : await pickFree(state.selected.number);
+  if (free?.kind === "exhausted") markExhausted();
+  if (free) a.noFree = free.kind === "other" ? false : free.kind;
+  const route = attackRoute(reserveOn(), free);
+  if (route === "aid") {
+    if (free?.kind === "other") await proveValid(free.number, false);
+    return { route, valid: a.valid! };
+  }
+  // No verifier, qualquer prova válida serve: a que já existe, ou a de uma credencial que já sacou.
+  if (!a.valid) {
+    const pick = await pickReserve();
+    if (pick.kind === "none") throw new Error(DEMO_CREDENTIALS_FILE);
+    await proveValid(pick.number, pick.kind === "spent");
+  }
+  // Sem o modo de reserva ligado, a página diz por que a fraude foi ao verifier (esgotadas, o aviso do modo já diz).
+  return { route, valid: a.valid!, fallback: free?.kind === "onlySelected" ? "onlySelected" : undefined };
+}
+
+/** Gera, sem enviar, a prova válida da credencial nº `n`, o ponto de partida das fraudes. */
+async function proveValid(n: number, spent: boolean): Promise<void> {
   const a = state.attacks;
   a.validRunning = true;
-  a.validError = "";
   announce(t("attacks.valid.making"));
   paint("attacks");
   try {
-    const pick = await pickFree(state.selected.number);
-    if (pick.kind !== "other") {
-      // Nenhuma outra livre: ou acabaram todas, ou a única livre é a escolhida para o saque.
-      if (pick.kind === "exhausted") state.exhausted = true;
-      a.validNone = pick.kind;
-      return;
-    }
-    a.validNone = false;
-    state.exhausted = false;
-    const cred = credentialOf(pick.number)!;
-    const proved = await proveFor({ credential: cred, aidId: CONTRACTS.aid, campaignId: DEMO_CAMPAIGN, poseidon: await poseidon(), loadCircuit });
-    a.valid = { ...proved, number: cred.number };
-  } catch (e) {
-    a.validError = errorText(e);
+    const proved = await proveFor({ credential: credentialOf(n)!, aidId: CONTRACTS.aid, campaignId: DEMO_CAMPAIGN, poseidon: await poseidon(), loadCircuit });
+    a.valid = { ...proved, number: n, spent };
   } finally {
     a.validRunning = false;
   }
@@ -970,23 +1293,27 @@ async function runAttack(id: AttackId): Promise<void> {
       announce(t("attacks.running"));
       outcome = await replay(spent.pkg);
     } else {
-      await ensureValidProof();
-      const valid = state.attacks.valid;
-      if (!valid && state.attacks.validNone) {
-        r[id] = { running: false, none: state.attacks.validNone };
-        announce(noneText(state.attacks.validNone));
-        paint("attacks", "claimHead");
-        return;
-      }
-      if (!valid) throw new Error(state.attacks.validError);
+      const base = await attackBase();
       announce(t("attacks.running"));
       paint("attacks");
+      if (base.route === "verifier") {
+        const v =
+          id === "swap"
+            ? await swapAtVerifier(base.valid, CONTRACTS.aid)
+            : id === "forged"
+              ? await forgedAtVerifier(base.valid, CONTRACTS.aid)
+              : await crossAtVerifier(base.valid, CONTRACTS.aid, OTHER_CAMPAIGN);
+        r[id] = { running: false, verifier: v, fallback: base.fallback, at: performance.now() };
+        announce(v.attack ? t("attacks.verifier.accepted") : t("stamp.false"));
+        paint("attacks");
+        return;
+      }
       outcome =
         id === "swap"
-          ? await swapRecipient(valid.pkg)
+          ? await swapRecipient(base.valid.pkg)
           : id === "forged"
-            ? await tamperedProof(valid.pkg)
-            : await crossCampaign(valid.pkg, OTHER_CAMPAIGN);
+            ? await tamperedProof(base.valid.pkg)
+            : await crossCampaign(base.valid.pkg, OTHER_CAMPAIGN);
     }
     r[id] = { running: false, outcome, at: performance.now() };
     // A credencial da prova de controle sacou enquanto isso: a próxima fraude gera outra prova.
@@ -1089,9 +1416,21 @@ function outsideRow(): HTMLElement {
   );
 }
 
-/** Por que a fraude não tem de onde partir: acabaram as credenciais, ou a única livre é a do saque. */
-function noneText(kind: "exhausted" | "onlySelected"): string {
-  return kind === "exhausted" ? t("attacks.valid.none", { fit: DEMO_FIT }) : t("attacks.valid.onlySelected", { family: state.selected.number });
+/** Por que a fraude foi ao verifier sem o modo de reserva ligado: a única credencial livre é a escolhida para o saque. */
+const onlySelectedText = () => t("attacks.valid.onlySelected", { family: state.selected.number });
+
+/** O que a fraude no verifier mostrou: o controle, o que ela trocou, que nada mudou e por que a conta não fecha. */
+function verifierFacts(id: AttackId, v: VerifierOutcome, params: Record<string, string | number>): HTMLElement {
+  const changed = changedSignals(v.signals.control, v.signals.attack);
+  return h(
+    "div",
+    { class: "tentativa-fatos" },
+    h("p", {}, t(v.control ? "attacks.verifier.control.ok" : "attacks.verifier.control.bad")),
+    id === "swap" ? h("p", {}, t("attacks.thief"), " ", short(v.target, 8, 6)) : null,
+    h("p", {}, changed.length > 0 ? t("attacks.verifier.changed", { names: changed.join(", ") }) : t("attacks.verifier.sameSignals")),
+    h("p", {}, t("attacks.verifier.unchanged")),
+    v.control && !v.attack ? h("p", { class: "porque" }, t(`attacks.${id}.whyVerifier` as Key, params)) : null,
+  );
 }
 
 /** A explicação da recusa: a fixa da fraude, se o erro foi o esperado; senão, a do erro que veio. */
@@ -1113,13 +1452,17 @@ function attackRow(id: AttackId, extra: Child): HTMLElement {
   const params = { campaign: DEMO_CAMPAIGN, other: OTHER_CAMPAIGN, name: campaignName(OTHER_CAMPAIGN) };
   const s = state.attacks.results[id];
   const o = s.outcome;
+  const v = s.verifier;
   const yesNo = (b: boolean) => t(b ? "attacks.yes" : "attacks.no");
   const making = id !== "replay" && s.running && state.attacks.validRunning;
+  const hitting = !reducedMotion() && performance.now() - (s.at ?? 0) < 400 ? " batendo" : "";
   let stamp: Child = null;
   if (o) {
     stamp = o.attack.accepted
       ? h("p", { class: "carimbo aceito" }, t("attacks.accepted"))
-      : h("p", { class: `carimbo${!reducedMotion() && performance.now() - (s.at ?? 0) < 400 ? " batendo" : ""}` }, stampText(o.attack.code, o.attack.name));
+      : h("p", { class: `carimbo${hitting}` }, stampText(o.attack.code, o.attack.name));
+  } else if (v) {
+    stamp = v.attack ? h("p", { class: "carimbo aceito" }, t("attacks.verifier.accepted")) : h("p", { class: `carimbo${hitting}` }, t("stamp.false"));
   }
   return h(
     "li",
@@ -1132,7 +1475,7 @@ function attackRow(id: AttackId, extra: Child): HTMLElement {
       extra,
       making ? h("p", { class: "nota", role: "status" }, t("attacks.valid.making")) : null,
       s.error ? h("p", { class: "erro", role: "alert" }, t("attacks.error", { message: s.error })) : null,
-      s.none ? h("p", { id: `atk-${id}-none`, class: "aviso", role: "status" }, noneText(s.none)) : null,
+      s.fallback ? h("p", { id: `atk-${id}-reserva`, class: "aviso", role: "status" }, onlySelectedText()) : null,
       o
         ? h(
             "div",
@@ -1145,6 +1488,7 @@ function attackRow(id: AttackId, extra: Child): HTMLElement {
             o.attack.accepted ? null : whyText(id, o.attack.code, o.attack.name, params),
           )
         : null,
+      v ? verifierFacts(id, v, params) : null,
     ),
     h(
       "div",
@@ -1171,10 +1515,17 @@ function attacksSection(): Child {
         spent.hash ? [" ", ext(txLink(spent.hash), short(spent.hash, 8, 4))] : null,
       )
     : null;
-  const validNote = () =>
-    a.valid
-      ? h("p", { class: "nota" }, t("attacks.valid.ready", { family: a.valid.number, seconds: seconds(a.valid.proved.ms, lang()) }))
-      : h("p", { class: "nota" }, t("attacks.valid.needed"));
+  // A prova de partida que a próxima fraude vai usar: no aid, só a de uma credencial livre; no verifier, qualquer uma.
+  const reserving = reserveOn();
+  const toVerifier = reserving || a.noFree === "onlySelected";
+  const validNote = () => {
+    const v = a.valid;
+    if (v && (toVerifier || !v.spent)) {
+      const params = { family: v.number, seconds: seconds(v.proved.ms, lang()) };
+      return h("p", { class: "nota" }, t(v.spent ? "attacks.valid.readySpent" : "attacks.valid.ready", params));
+    }
+    return h("p", { class: "nota" }, t(toVerifier ? "attacks.valid.neededReserve" : "attacks.valid.needed"));
+  };
   const other = state.panel.campaigns.find((c) => c.id === OTHER_CAMPAIGN);
   const crossNotes = [
     other ? h("p", { class: "nota" }, t("attacks.cross.rules", { other: OTHER_CAMPAIGN, rules: rulesOf(criteriaOf(other.stats), lang()) })) : null,
@@ -1184,6 +1535,15 @@ function attacksSection(): Child {
   return [
     h("h2", { id: "fraudes-title" }, t("attacks.title")),
     h("p", { class: "abertura" }, t("attacks.lead")),
+    reserving
+      ? h(
+          "p",
+          { id: "atk-reserva", class: "reserva-nota" },
+          h("strong", {}, `${t("reserve.title")}. `),
+          reserve() === "exhausted" ? `${t("attacks.valid.none", { fit: DEMO_FIT })} ` : null,
+          t("attacks.reserve.note"),
+        )
+      : null,
     h(
       "ul",
       { class: "tentativas" },

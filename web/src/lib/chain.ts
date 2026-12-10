@@ -68,6 +68,28 @@ export async function balanceOf(address: string): Promise<bigint> {
   return read<bigint>(token, "balance", { id: address });
 }
 
+let verifierReader: Promise<contract.Client> | undefined;
+
+/** Cliente só de leitura do verifier, criado só quando o modo de reserva precisa dele. */
+function verifierOf(): Promise<contract.Client> {
+  verifierReader ??= clientAt(CONTRACTS.verifier).catch((e) => {
+    verifierReader = undefined;
+    throw e;
+  });
+  return verifierReader;
+}
+
+/**
+ * Simula `verify_proof_embedded(proof, pub_signals)` no verifier implantado, sem conta e
+ * sem assinatura: a mesma chamada que o aid faz dentro do claim, com a chave de
+ * verificação embutida no contrato. Devolve o que o verifier devolve (true ou false).
+ * Nada é enviado. Os sinais vão na ordem do circuito (lib/reserve.ts, aidSignals).
+ */
+export async function simulateVerify(proof: ClaimArgs["proof"], signals: readonly bigint[]): Promise<boolean> {
+  const verifier = await verifierOf();
+  return read<boolean>(verifier, "verify_proof_embedded", { proof, pub_signals: [...signals] });
+}
+
 /** Resultado da simulação de um claim: aceito, ou o erro do contrato. Nada é enviado. */
 export type Simulation = { accepted: true } | { accepted: false; code: number; name: string };
 

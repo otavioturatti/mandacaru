@@ -425,14 +425,16 @@ describe("avisos do site", () => {
   });
 
   it("o painel da rede diz que o navegador consulta o RPC sobre os nullifiers públicos antes do saque", () => {
+    // Como o makeClaim dos scripts e o modelo de ameaças: a família real não pergunta is_spent nem pelo próprio nullifier.
     const phrases = {
-      pt: [/o que vai na transação do saque/, /consulta o RPC sobre os nullifiers das credenciais públicas/, /a família consultaria só o seu/],
-      en: [/What goes into the claim transaction/, /asks the RPC about the nullifiers of the public credentials/, /the family would ask only about its own/],
+      pt: [/o que vai na transação do saque/, /consulta o RPC sobre os nullifiers das credenciais públicas/, /a família não consultaria nem o seu: quem opera o RPC veria o nullifier antes do saque/],
+      en: [/What goes into the claim transaction/, /asks the RPC about the nullifiers of the public credentials/, /the family would not ask even about its own: whoever runs the RPC would see the nullifier before the claim/],
     };
     for (const l of ["pt", "en"] as const) {
       setLang(l);
       const text = t("network.text");
       expect(text).not.toMatch(/Tudo o que sai do seu navegador|Everything that leaves your browser/);
+      expect(text).not.toMatch(/consultaria só o seu|would ask only about its own/);
       for (const re of phrases[l]) expect(text, `${l}: ${re}`).toMatch(re);
     }
     setLang("pt");
@@ -447,6 +449,32 @@ describe("avisos do site", () => {
       expect(text).toContain("npm run circuit:hash2");
       expect(text).not.toMatch(/^(Os mesmos do repositório|The same as in the repository)/);
     }
+    setLang("pt");
+  });
+
+  it("a conferência do sha256 não promete mais do que faz: o hash vem no próprio site, a âncora é o build e o README", () => {
+    const phrases = {
+      pt: [/com o que o build gravou neste mesmo site/, /download corrompido/, /mas não um servidor comprometido/, /A âncora é o build reproduzível/, /README/],
+      en: [/with the one the build recorded in this same site/, /corrupted download/, /but not a compromised server/, /The anchor is the reproducible build/, /README/],
+    };
+    for (const l of ["pt", "en"] as const) {
+      setLang(l);
+      const text = t("audit.files.text");
+      for (const re of phrases[l]) expect(text, `${l}: ${re}`).toMatch(re);
+      expect(text).not.toMatch(/conferidos pelo sha256|checked by sha256/);
+      expect(t("step.detail.circuit", { mb: "6,1" })).toMatch(/build/);
+      expect(t("audit.files.checked")).toMatch(/build/);
+    }
+    setLang("pt");
+  });
+
+  it("a chave da carteira de teste só aparece com o aviso: só testnet, e quem tiver a chave controla a carteira", () => {
+    setLang("pt");
+    expect(t("browser.wallet.show")).toBe("Mostrar a chave desta carteira de teste");
+    expect(t("browser.wallet.warning")).toMatch(/^Só vale na testnet\. Quem tiver esta chave controla a carteira/);
+    setLang("en");
+    expect(t("browser.wallet.show")).toBe("Show this test wallet's key");
+    expect(t("browser.wallet.warning")).toMatch(/^Testnet only\. Whoever has this key controls the wallet/);
     setLang("pt");
   });
 

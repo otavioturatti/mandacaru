@@ -566,6 +566,86 @@ input[type="number"]:hover:not(:disabled) {
   margin-top: 6px;
 }
 
+/* Modo de reserva: a caixa, o aviso de simulação e a nota nas fraudes */
+
+.reserva {
+  margin-top: 28px;
+  max-width: 46em;
+}
+
+.reserva-caixa {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 700;
+}
+
+.reserva-caixa input[type="checkbox"] {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--lamparina);
+  cursor: pointer;
+}
+
+.reserva-caixa input[type="checkbox"]:disabled {
+  cursor: not-allowed;
+}
+
+.reserva-caixa label {
+  cursor: pointer;
+}
+
+.reserva-caixa + .nota {
+  margin-top: 2px;
+  padding-left: 36px;
+}
+
+.reserva-aviso,
+.reserva-nota {
+  margin-top: 16px;
+  padding: 14px 18px;
+  border-left: 3px solid var(--lamparina);
+  background: rgba(242, 165, 65, 0.08);
+  border-radius: 0 8px 8px 0;
+  font-size: 1rem;
+}
+
+.reserva-aviso p + p {
+  margin-top: 8px;
+}
+
+.lado .reserva-nota {
+  margin-top: 12px;
+}
+
+.fraudes .reserva-nota {
+  max-width: 46em;
+  margin-top: 24px;
+}
+
+/* A chave da carteira de teste, só quando o visitante pede */
+
+.chave {
+  margin-top: 8px;
+}
+
+.chave-corpo {
+  margin-top: 10px;
+  font-size: 0.9375rem;
+}
+
+.chave-corpo .aviso {
+  color: var(--lamparina);
+}
+
+.chave-valor {
+  display: block;
+  margin-top: 4px;
+  user-select: all;
+}
+
 .trilha {
   counter-reset: passo;
   display: grid;

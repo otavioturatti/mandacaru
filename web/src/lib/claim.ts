@@ -150,11 +150,21 @@ export async function climb(hash2: Poseidon["poseidon2"], leaf: bigint, siblings
   return nodes;
 }
 
-export type StepId = "wallet" | "tree" | "circuit" | "prove" | "relayer" | "submit" | "balance";
+/**
+ * Os passos do saque. Os quatro primeiros são comuns; depois, o saque de verdade segue por
+ * "relayer", "submit" e "balance", e o modo de reserva (lib/reserve.ts) por "verify" (o
+ * verifier, em simulação) e "aidSim" (o claim no aid, em simulação).
+ */
+export type StepId = "wallet" | "tree" | "circuit" | "prove" | "relayer" | "submit" | "balance" | "verify" | "aidSim";
 export type StepEvent = {
   id: StepId;
   status: "running" | "done";
   detail?: Record<string, string | number>;
+  /**
+   * No fim do passo "wallet": a carteira nova. A chave secreta fica só na memória desta
+   * página; o site a mostra só se o visitante pedir (é uma carteira de teste).
+   */
+  wallet?: Keypair;
   /** No fim do passo "tree": o plano (folha, caminho, raiz), que fica só no navegador. */
   plan?: ClaimPlan;
   /** No fim do passo "prove": o pacote que vai para o relayer. */
@@ -163,7 +173,7 @@ export type StepEvent = {
 
 export type ProvedPackage = {
   plan: ClaimPlan;
-  /** A carteira nova: a chave secreta fica só na memória desta página. */
+  /** A carteira nova: a chave secreta fica só na memória desta página (e na tela, se o visitante pedir). */
   wallet: Keypair;
   proved: ProvedClaim;
   /** O que vai para o relayer: campanha, destinatário, nullifier e prova. Nenhum segredo. */
@@ -217,7 +227,7 @@ export async function proveFor(opts: {
   // Carteira nova: nunca apareceu na rede, não tem ligação com a família.
   step({ id: "wallet", status: "running" });
   const wallet = Keypair.random();
-  step({ id: "wallet", status: "done", detail: { address: wallet.publicKey() } });
+  step({ id: "wallet", status: "done", detail: { address: wallet.publicKey() }, wallet });
 
   // A árvore e os critérios vêm da rede (cadastro e campanha publicados), como no makeClaim.
   step({ id: "tree", status: "running" });

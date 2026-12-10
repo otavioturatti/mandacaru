@@ -1,6 +1,7 @@
 // Decisões do site separadas do DOM e da rede, para serem testadas: qual explicação mostrar
 // para o erro que o contrato devolveu numa fraude, quando descartar a prova de controle,
-// qual credencial sortear e como ler o pacote do saque já feito.
+// qual credencial sortear, quando ligar o modo de reserva, por onde passam as fraudes e
+// como ler o pacote do saque já feito.
 import type { ClaimPackage } from "../../../scripts/lib/shared/claim.ts";
 
 export type AttackId = "replay" | "swap" | "forged" | "cross";
@@ -62,6 +63,65 @@ export async function pickFreeCredential(opts: {
     return { kind: "onlySelected", number: opts.selected };
   }
   return { kind: "exhausted" };
+}
+
+/**
+ * Por que o modo de reserva (lib/reserve.ts) está ligado, ou `undefined` se está
+ * desligado. Sem credencial livre ("exhausted"), ele liga sozinho e não desliga; fora
+ * isso, liga se o visitante pediu, pela caixa ("chosen") ou pelo endereço ("url").
+ */
+export type ReserveReason = "exhausted" | "url" | "chosen";
+
+export function reserveReason(o: { exhausted: boolean; chosen: boolean; fromUrl: boolean }): ReserveReason | undefined {
+  if (o.exhausted) return "exhausted";
+  if (o.chosen) return o.fromUrl ? "url" : "chosen";
+  return undefined;
+}
+
+/** O endereço pede o modo de reserva: `?reserva=1` (ou `?reserva`, `=sim`, `=true`, `=yes`). */
+export function reserveFromUrl(search: string): boolean {
+  const v = new URLSearchParams(search).get("reserva");
+  return v !== null && ["", "1", "sim", "true", "yes"].includes(v.trim().toLowerCase());
+}
+
+/** A credencial do modo de reserva: uma que já sacou, ou, se nenhuma sacou ainda, uma livre. */
+export type ReservePick = { kind: "spent" | "free"; number: number } | { kind: "none" };
+
+/**
+ * Sorteia a credencial do modo de reserva entre as `candidates` (as que se encaixam): de
+ * preferência uma que já sacou (o aid a recusa com AlreadyClaimed), diferente de
+ * `selected`; se nenhuma outra sacou, a própria `selected`, se ela sacou; se nenhuma sacou
+ * ainda, uma livre (o aid aceitaria, mas nada é enviado). `isFree` é a consulta is_spent.
+ */
+export async function pickReserveCredential(opts: {
+  candidates: readonly number[];
+  selected: number;
+  isFree: (n: number) => Promise<boolean>;
+  shuffle?: (ns: number[]) => number[];
+}): Promise<ReservePick> {
+  const others = opts.candidates.filter((n) => n !== opts.selected);
+  const order = (opts.shuffle ?? shuffled)([...others]);
+  let free: number | undefined;
+  for (const n of order) {
+    if (!(await opts.isFree(n))) return { kind: "spent", number: n };
+    free ??= n;
+  }
+  const selectedFits = opts.selected > 0 && opts.candidates.includes(opts.selected);
+  if (selectedFits && !(await opts.isFree(opts.selected))) return { kind: "spent", number: opts.selected };
+  if (free !== undefined) return { kind: "free", number: free };
+  if (selectedFits) return { kind: "free", number: opts.selected };
+  return { kind: "none" };
+}
+
+/**
+ * Por onde passam as fraudes que partem de uma prova válida (troca de carteira, prova
+ * adulterada e prova de outra campanha): pelo claim do aid, com a prova de outra
+ * credencial livre; ou direto pelo verifier, no modo de reserva ou quando não há outra
+ * credencial livre (`free` é o resultado do sorteio da credencial livre, se houve).
+ */
+export function attackRoute(reserveOn: boolean, free?: Pick): "aid" | "verifier" {
+  if (reserveOn) return "verifier";
+  return free === undefined || free.kind === "other" ? "aid" : "verifier";
 }
 
 function shuffled(ns: number[]): number[] {

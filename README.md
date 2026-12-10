@@ -22,9 +22,11 @@ npm run verify-root   # recalcula da rede as raízes e os hashes dos critérios 
 
 Todas as transações estão em [`docs/DEMO_TXS.md`](docs/DEMO_TXS.md); cada requisito da trilha e onde conferi-lo, em [`docs/REQUISITOS.md`](docs/REQUISITOS.md).
 
+**As chaves vêm de uma cerimônia MPC**, com três contribuições por fase (uma de um runner efêmero do GitHub Actions) e um beacon da rede principal da Stellar ([log](docs/evidencias/v3/cerimonia-mpc.log)).
+
 **No navegador:** <https://otavioturatti.github.io/mandacaru/>, em português e inglês: saque com uma das famílias de demonstração e cinco tentativas de fraude. **Vídeo** (2:55, gravado na v2): https://youtu.be/VRml7zuX2MY
 
-**Limites:** cerimônia de desenvolvimento de uma parte só; até 8 municípios por campanha; diante do órgão, o anonimato é o das famílias elegíveis da campanha; só testnet, sem auditoria ([Limitações](#limitações)).
+**Limites:** cerimônia MPC pequena (basta uma contribuição honesta por fase); até 8 municípios por campanha; diante do órgão, o anonimato é o das famílias elegíveis da campanha; só testnet, sem auditoria ([Limitações](#limitações)).
 
 ## For judges (English)
 
@@ -33,8 +35,9 @@ Mandacaru pays emergency aid on Stellar without linking each payment to a family
 - **Check it with no key:** `npm ci && npm test`, then `npm run check:wasm` (the WASM you compile is byte for byte what testnet runs, and the deployed `aid` calls exactly that verifier and token; no contract has `upgrade`) and `npm run verify-root`.
 - **On-chain (v3):** valid claim [`a554e678...`](https://stellar.expert/explorer/testnet/tx/a554e678032d9c00e9a23351ad8132f604ddf2305efcec947f4379ddac3c5cab); FAILED [`52458d35...`](https://stellar.expert/explorer/testnet/tx/52458d357f2f69f116531b350fb2ffb1fcc5dcd8ef093b2a146f17b60996ebd3), a valid proof for campaign 1 sent to campaign 3; FAILED [`c12643e3...`](https://stellar.expert/explorer/testnet/tx/c12643e37d6babcd9789c0d13d9004b9cf9869e381902c5de0b43c97973c8345), a forged proof. Contracts: [token](https://stellar.expert/explorer/testnet/contract/CBGFYIYQ7LU7WPURJYLIZ7MGSA46DZEB4VDJNXFQPCF4B5IHAS7RW4GP), [verifier](https://stellar.expert/explorer/testnet/contract/CARTMNTQQZ4LL2C26QIENVUHXEP3A53MOFATM3GNWXGQNIRSW2RQRA5A), [aid](https://stellar.expert/explorer/testnet/contract/CANNMRP6YNTNG4T5DDKJHMRAILRH2V7ZGGOOUTZCDCLADHTLY6EAY7UP).
 - **Website:** https://otavioturatti.github.io/mandacaru/ (Portuguese and English). **Video** (2:55, narrated in Portuguese, recorded on version 2): https://youtu.be/VRml7zuX2MY
-- **Built with Caatinga:** `ctg zk init --minimal`, `ctg zk build claim --embed-vk`, `ctg deploy`, `ctg smoke` with a real proof, `ctg invoke`, and `ctg regression` and `ctg ci run` in CI. Our fix from the [friction log](docs/FRICTION_LOG.md), [PR #383](https://github.com/Dione-b/caatinga/pull/383), was merged into Caatinga on Dec 10, 2026.
-- **Limits:** single-party dev ceremony; up to 8 municipalities per campaign; against the agency, the anonymity set is the campaign's eligible families; testnet only, no audit. See the [threat model](docs/THREAT_MODEL.md), which opens with an English summary.
+- **Keys from an MPC ceremony:** two phases, three contributions each (one by an ephemeral GitHub Actions runner), plus a Stellar mainnet ledger hash as beacon ([log](docs/evidencias/v3/cerimonia-mpc.log)); `ctg zk verify-ceremony` checks them.
+- **Built with Caatinga:** `ctg zk init --minimal`, `ctg zk import-ceremony`, `ctg zk build claim --embed-vk`, `ctg deploy`, `ctg smoke` with a real proof, `ctg invoke`, and `ctg regression` and `ctg ci run` in CI. Our fix from the [friction log](docs/FRICTION_LOG.md), [PR #383](https://github.com/Dione-b/caatinga/pull/383), was merged into Caatinga on Dec 10, 2026.
+- **Limits:** a small MPC ceremony, safe if one contribution per phase was honest; up to 8 municipalities per campaign; against the agency, the anonymity set is the campaign's eligible families; testnet only, no audit. See the [threat model](docs/THREAT_MODEL.md), which opens with an English summary.
 - **More:** the [full English summary](docs/FOR_JUDGES.md) and the [track requirements table](docs/REQUISITOS.md).
 
 ## O problema
@@ -107,7 +110,7 @@ O navegador compara cada arquivo com o sha256 gravado no build (`web/vite.config
 | Arquivo no site | Origem | sha256 |
 |---|---|---|
 | `zk/claim.wasm` | `.artifacts/zk/claim/main_js/main.wasm` | `f3e1a97cdee06836626b9c5fc0788c80ffb3e90a14b64e1627b6465495dc4b80` |
-| `zk/claim.zkey` | `.artifacts/zk/claim/circuit_final.zkey` | `1490f05f8452bbc1d65875f14a1ab7f28ba387f81c0b39339e7b31ee30322ec9` |
+| `zk/claim.zkey` | `.artifacts/zk/claim/circuit_final.zkey` | `674b782a0fa34cad5c86e946860bcc9c33411aae829ebe5f3063118030c83e0f` |
 | `zk/hash2.wasm` | `build/hash2_js/hash2.wasm` | `440f647752cc336cc8447f8936ff5748210140bf44463d5e0cef3641f0006731` |
 
 Para comparar com o que o GitHub Pages serve: `curl -sL https://otavioturatti.github.io/mandacaru/zk/claim.zkey | sha256sum`, e o mesmo para os outros dois. Em 10/12/2026, os três batiam.
@@ -155,7 +158,7 @@ npx ctg doctor
 
 ### 3. Implantar o seu próprio grafo
 
-Os contratos em `caatinga.artifacts.json` têm o nosso órgão como admin, então para cadastrar famílias você implanta o seu (o `orgao:setup` recusa rodar com uma identidade que não seja a admin do aid). As chaves do circuito (`.artifacts/zk/claim/`), o powers of tau (`ceremony/`) e a VK embutida no verifier estão versionados: **não rode `ctg zk build`**, porque, como diz a [documentação de ZK do Caatinga](https://github.com/Dione-b/caatinga/blob/v3.14.1/docs/zk.md), ele "runs a fresh dev trusted setup every time": as chaves mudam e a prova deixa de bater com o verifier que você implantar sem recompilar.
+Os contratos em `caatinga.artifacts.json` têm o nosso órgão como admin, então para cadastrar famílias você implanta o seu (o `orgao:setup` recusa rodar com uma identidade que não seja a admin do aid). As chaves do circuito (`.artifacts/zk/claim/`, importadas da cerimônia MPC), o powers of tau (`ceremony/`) e a VK embutida no verifier estão versionados. Com o `ceremony.json` do tipo `mpc-multi-party`, o `ctg zk build` reaproveita as chaves importadas em vez de refazer o setup, desde que os `.circom` não mudem; para conferir a cerimônia, rode `npx ctg zk verify-ceremony claim`.
 
 ```bash
 stellar keys generate orgao --network testnet --fund
@@ -188,7 +191,7 @@ O `--demonstracao` confirma que este aid é só de demonstração, porque o lote
 
 O projeto nasceu de `ctg zk init --minimal` (commit `7736cd7`), e cada etapa passa pelo Caatinga:
 
-- **Do circuito à prova:** `ctg zk build claim --embed-vk` gera as chaves e embute a VK no verifier; `ctg estimate verify claim` previu o custo da verificação; a família prova com `proveCircuit` e `serializeProof` do `@caatinga/zk` (`scripts/lib/proof.ts`).
+- **Do circuito à prova:** `ctg zk build claim --embed-vk` compila o circuito e embute no verifier a VK da cerimônia MPC importada pelo `ctg zk import-ceremony`; `ctg estimate verify claim` previu o custo da verificação; a família prova com `proveCircuit` e `serializeProof` do `@caatinga/zk` (`scripts/lib/proof.ts`).
 - **Deploy e conferência:** `ctg build` e `ctg deploy` do grafo (`dependsOn`, `deployArgs`, `postDeployRead`); `ctg smoke`, em que o verifier implantado aceita uma prova real e a recusa com o destinatário trocado; `ctg zk invoke`, `ctg inspect`, `ctg status` e `ctg doctor`.
 - **Saque e ataques pela CLI:** `ctg invoke aid.claim` entre `ctg read --expect` ([`f427f3b4...`](https://stellar.expert/explorer/testnet/tx/f427f3b4ba27a00a03cf67d4f967bcc66ed6c8f3679c0dbb8855c56096043d26)).
 - **CI:** `ctg regression` e `ctg ci run` a cada push na `main` e em cada pull request, com uma identidade descartável do friendbot.
@@ -214,7 +217,7 @@ Sem a prova, há duas saídas ruins: pagar na carteira conhecida de cada famíli
 
 O detalhe está no [modelo de ameaças](docs/THREAT_MODEL.md).
 
-- **Cerimônia de uma parte só; uma cerimônia multipartes é o primeiro passo para produção.** As chaves da v3 vêm de uma cerimônia de desenvolvimento (`dev-single-party`, [log](docs/evidencias/v3/cerimonia-claim-v3.log)): quem a rodou poderia forjar provas para quaisquer critérios e sacar até o teto e o saldo de cada campanha. Como nenhum contrato tem `upgrade`, as chaves novas pedem um grafo novo.
+- **Cerimônia MPC pequena:** duas fases com três contribuições cada (a VM e o computador local dos autores e um runner efêmero do GitHub Actions) e um beacon da rede principal da Stellar ([log](docs/evidencias/v3/cerimonia-mpc.log), branch [`cerimonia-v3`](https://github.com/otavioturatti/mandacaru/tree/cerimonia-v3)). Basta uma contribuição honesta por fase; contra os autores, isso é confiar no GitHub. Com o lixo tóxico de uma fase, alguém forjaria provas e sacaria até o teto e o saldo de cada campanha. Produção exigiria uma cerimônia pública com participantes independentes.
 - **Até 8 municípios por campanha** (`circuits/claim/main.circom:25`, `contracts/aid/src/criteria.rs:13`): cabe uma enchente em algumas cidades, não o semiárido, com 1.477 municípios ([log](docs/evidencias/v3/semiarido-ibge-2022.log)). Para crescer, o circuito usaria um caminho Merkle de profundidade 11 (2.048 códigos) no lugar da árvore de 8 folhas: 4 hashes a mais, da ordem de mil restrições, ainda dentro do powers of tau de 2^14, com os mesmos 5 sinais públicos. O contrato montaria essa árvore em lotes, como o cadastro: de uma vez só, custaria uns 2,5 bilhões de instruções, seis vezes o limite de uma transação (cerca de 1,2 M por hash, pela abertura da v3 contra a da v2 em [`docs/METRICS.md`](docs/METRICS.md)). Exige circuito, chaves e grafo novos.
 - **Diante do órgão, o anonimato de um saque é o das famílias elegíveis da campanha**, não o cadastro inteiro: ele registra os atributos de cada família e escolhe os critérios, e critérios estreitos encolhem o conjunto. Para quem só vê a rede, os critérios públicos já dizem de onde é e quanto ganha, no máximo, quem sacou (numa campanha de um município só, o saque revela o município), e o teto diz quantas famílias se encaixam.
 - **O cadastro só cresce:** não há remoção nem correção de folha. Uma folha com renda ou endereço antigos continua valendo em toda campanha aberta depois.
@@ -232,7 +235,7 @@ O detalhe está no [modelo de ameaças](docs/THREAT_MODEL.md).
 ```text
 circuits/claim/      circuito do saque (Poseidon255 vendorizado, Merkle, critérios, bits)
 circuits/hash2/      circuito auxiliar: o mesmo Poseidon usado pelos scripts
-ceremony/            powers of tau (dev, uma parte) de onde saiu a chave do circuito
+ceremony/            powers of tau final da cerimônia MPC (fase 1), de onde saiu a chave do circuito
 contracts/aid/       cadastro único, campanhas com critérios, saldo e prazo, nullifiers e pagamento
 contracts/verifier/  verificador Groth16 do Caatinga com a VK embutida, sem admin e sem upgrade
 contracts/token/     BRLt (SEP-41)

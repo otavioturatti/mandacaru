@@ -316,7 +316,7 @@ const pt = {
   "audit.txs.batch": "+{added} folhas (total {size})",
   "audit.files": "Arquivos do circuito que o seu navegador usa",
   "audit.files.text":
-    "O claim.wasm e o claim.zkey são os de .artifacts/zk/claim/, versionados no repositório; o hash2.wasm não é versionado: o build do site o compila de circuits/hash2 (npm run circuit:hash2, com o circom 2.1.9 que o Caatinga fixa). Depois do download, o navegador compara o sha256 de cada um com o que o build gravou neste mesmo site. Isso pega um download corrompido ou um deploy com arquivos de outra versão, mas não um servidor comprometido, que trocaria os arquivos e os hashes juntos. A âncora é o build reproduzível: os três sha256 também estão no README, para conferir fora do site. A chave de prova vem da cerimônia de desenvolvimento descrita no modelo de ameaças.",
+    "O claim.wasm e o claim.zkey são os de .artifacts/zk/claim/, versionados no repositório; o hash2.wasm não é versionado: o build do site o compila de circuits/hash2 (npm run circuit:hash2, com o circom 2.1.9 que o Caatinga fixa). Depois do download, o navegador compara o sha256 de cada um com o que o build gravou neste mesmo site. Isso pega um download corrompido ou um deploy com arquivos de outra versão, mas não um servidor comprometido, que trocaria os arquivos e os hashes juntos. A âncora é o build reproduzível: os três sha256 também estão no README, para conferir fora do site. A chave de prova vem da cerimônia MPC descrita no modelo de ameaças.",
   "audit.files.checked": "igual ao do build",
   "state.open": "aberta",
   "state.expired": "encerrada pelo prazo",
@@ -662,7 +662,7 @@ const en: Record<Key, string> = {
   "audit.txs.batch": "+{added} leaves (total {size})",
   "audit.files": "Circuit files your browser uses",
   "audit.files.text":
-    "claim.wasm and claim.zkey are the ones in .artifacts/zk/claim/, versioned in the repository; hash2.wasm is not versioned: the site build compiles it from circuits/hash2 (npm run circuit:hash2, with the circom 2.1.9 that Caatinga pins). After download, the browser compares each file's sha256 with the one the build recorded in this same site. That catches a corrupted download or a deploy with files from another version, but not a compromised server, which would swap the files and the hashes together. The anchor is the reproducible build: the three sha256 values are also in the README, to check outside the site. The proving key comes from the development ceremony described in the threat model.",
+    "claim.wasm and claim.zkey are the ones in .artifacts/zk/claim/, versioned in the repository; hash2.wasm is not versioned: the site build compiles it from circuits/hash2 (npm run circuit:hash2, with the circom 2.1.9 that Caatinga pins). After download, the browser compares each file's sha256 with the one the build recorded in this same site. That catches a corrupted download or a deploy with files from another version, but not a compromised server, which would swap the files and the hashes together. The anchor is the reproducible build: the three sha256 values are also in the README, to check outside the site. The proving key comes from the MPC ceremony described in the threat model.",
   "audit.files.checked": "matches the build",
   "state.open": "open",
   "state.expired": "ended by deadline",

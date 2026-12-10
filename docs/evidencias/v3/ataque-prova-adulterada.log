@@ -1,0 +1,6 @@
+$ npm run -s attack:tampered -- --campaign 2
+controle: o pacote original seria aceito
+antes:  nullifier gasto: false, saldo de GABEIZPW...: 0,00 BRLt
+✓ prova forjada: recusado pelo contrato com InvalidProof
+depois: nullifier gasto: false, saldo de GABEIZPW...: 0,00 BRLt
+EXIT 0

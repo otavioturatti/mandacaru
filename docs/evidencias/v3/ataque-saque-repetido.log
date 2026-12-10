@@ -1,0 +1,5 @@
+$ npm run -s attack:replay
+antes:  nullifier gasto: true, saldo de GBXZRYNV...: 500,00 BRLt
+✓ saque repetido: recusado pelo contrato com AlreadyClaimed
+depois: nullifier gasto: true, saldo de GBXZRYNV...: 500,00 BRLt
+EXIT 0

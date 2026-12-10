@@ -1,0 +1,18 @@
+$ npx ctg deploy --network testnet --source orgao --force --no-sync-env
+ℹ Network: testnet (flag)
+✔ Deploy complete
+
+ℹ [deployed] token
+ℹ   Contract ID: CB7QYBIMURDI2P7L3CNFB75IJY3BCIMSJYTCZWTTQSN74K4CJMXRFS5J
+ℹ [deployed] verifier
+ℹ   Contract ID: CDAALTLOWTGTFE6QAESTETBCKYLKZAEROEX2JYLKXCZD4F75PX25PIQR
+ℹ [deployed] aid
+ℹ   Contract ID: CBVD3HSJCQAIZCZS2HT4MQPR42E42HVIWGCPMV2PEDIEDA7KPYIVQBJB
+ℹ Artifacts updated: caatinga.artifacts.json
+
+✔ Wire complete
+ℹ   token.symbol
+ℹ   aid.admin
+
+ℹ Bindings skipped (no frontend configured).
+EXIT 0

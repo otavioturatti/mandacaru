@@ -1,0 +1,33 @@
+$ npm run -s orgao:extend -- --campaigns 4
+Ledger atual 6183060. Renovando 13 entradas até o ledger 9293060 (cerca de 180 dias).
+
+  antes  instância token              vive até 6303940 (7.0 dias)
+  antes  código token                 vive até 9287319 (179.6 dias)
+  antes  instância verifier           vive até 6303942 (7.0 dias)
+  antes  código verifier              vive até 6303941 (7.0 dias)
+  antes  instância aid                vive até 6701384 (30.0 dias)
+  antes  código aid                   vive até 9287319 (179.6 dias)
+  antes  aid Tree()                   vive até 8256588 (120.0 dias)
+  antes  aid Page(0)                  vive até 8256588 (120.0 dias)
+  antes  aid Campaign(1)              vive até 8256589 (120.0 dias)
+  antes  aid Campaign(2)              vive até 8256590 (120.0 dias)
+  antes  aid Campaign(3)              vive até 8256592 (120.0 dias)
+  antes  aid Campaign(4)              vive até 8256597 (120.0 dias)
+  antes  token Balance(aid)           vive até 6701400 (30.0 dias)
+
+✓ TTL renovado  https://stellar.expert/explorer/testnet/tx/e1b918abca88bdfd5798811ea263684ee041929d2cad8a23d3a238d33a1b40e5  taxa cobrada 36.0776092 XLM (máxima oferecida 41.4995962 XLM)
+
+  ✓ depois instância token              vive até 9293062 (180.0 dias)
+  ✓ depois código token                 vive até 9293062 (180.0 dias)
+  ✓ depois instância verifier           vive até 9293062 (180.0 dias)
+  ✓ depois código verifier              vive até 9293062 (180.0 dias)
+  ✓ depois instância aid                vive até 9293062 (180.0 dias)
+  ✓ depois código aid                   vive até 9293062 (180.0 dias)
+  ✓ depois aid Tree()                   vive até 9293062 (180.0 dias)
+  ✓ depois aid Page(0)                  vive até 9293062 (180.0 dias)
+  ✓ depois aid Campaign(1)              vive até 9293062 (180.0 dias)
+  ✓ depois aid Campaign(2)              vive até 9293062 (180.0 dias)
+  ✓ depois aid Campaign(3)              vive até 9293062 (180.0 dias)
+  ✓ depois aid Campaign(4)              vive até 9293062 (180.0 dias)
+  ✓ depois token Balance(aid)           vive até 9293062 (180.0 dias)
+EXIT 0

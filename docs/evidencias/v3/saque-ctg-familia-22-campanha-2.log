@@ -1,0 +1,25 @@
+$ npm run -s familia:prove -- --family 22 --campaign 2
+✓ Prova gerada em 2.3 s
+  destinatário: GD3ZHAVG5HEB3GM7UH33M56VLSVLEFDXKPOWS4LBXCCT3YFW5DGVQJJ6
+  nullifier desta campanha: 206d097373633ce4...
+  pacote para o relayer: .secrets/claims/campanha-2-206d09737363.json
+EXIT 0
+
+$ npm run -s relayer:submit:ctg -- .secrets/claims/campanha-2-206d09737363.json
+Antes
+  ✓ ctg read aid.stats --expect {"matcher":"contains","value":"\"claimed\":1,"}: campanha 2 com 1 saques
+  ✓ ctg read aid.is_spent --expect false: nullifier livre
+  ✓ ctg read token.balance --expect "0": carteira GD3ZHAVG... com saldo 0
+
+ctg invoke aid.claim, enviado e pago pelo relayer GCFY54B4...
+  ✓ Invoke complete
+  ✓ transação b3675b984d58c891aa6737574980cd46779fa673d980abf23a561e2b3a209950 (2026-12-10T21:39:26Z, bem-sucedida, aid.claim deste nullifier)
+    https://stellar.expert/explorer/testnet/tx/b3675b984d58c891aa6737574980cd46779fa673d980abf23a561e2b3a209950
+
+Depois
+  ✓ ctg read aid.stats --expect {"matcher":"contains","value":"\"claimed\":2,"}: campanha 2 com 2 saques
+  ✓ ctg read aid.is_spent --expect true: nullifier gasto
+  ✓ ctg read token.balance --expect "3000000000": carteira recebeu 3000000000 (o valor da campanha)
+
+✓ Saque enviado só com o ctg invoke, sem assinatura da família.
+EXIT 0

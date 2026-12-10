@@ -3,12 +3,14 @@
 // não lidos do caatinga.artifacts.json, porque as credenciais de demonstração são folhas
 // do cadastro deste aid; um deploy novo não muda o site. Como o cadastro só cresce, elas
 // valem em qualquer campanha deste aid aberta depois delas: este aid é só de demonstração.
+// Para o site falar com outro grafo, troque os três IDs e regrave as credenciais com
+// `npm run site:credentials:v3` (docs/RODAR_DO_ZERO.md).
 import { EXPLORER } from "../../scripts/lib/shared/stellar.ts";
 
 export const CONTRACTS = {
-  aid: "CANNMRP6YNTNG4T5DDKJHMRAILRH2V7ZGGOOUTZCDCLADHTLY6EAY7UP",
-  verifier: "CARTMNTQQZ4LL2C26QIENVUHXEP3A53MOFATM3GNWXGQNIRSW2RQRA5A",
-  token: "CBGFYIYQ7LU7WPURJYLIZ7MGSA46DZEB4VDJNXFQPCF4B5IHAS7RW4GP",
+  aid: "CBVD3HSJCQAIZCZS2HT4MQPR42E42HVIWGCPMV2PEDIEDA7KPYIVQBJB",
+  verifier: "CDAALTLOWTGTFE6QAESTETBCKYLKZAEROEX2JYLKXCZD4F75PX25PIQR",
+  token: "CB7QYBIMURDI2P7L3CNFB75IJY3BCIMSJYTCZWTTQSN74K4CJMXRFS5J",
 } as const;
 
 /** Campanha aberta para o site: 100 famílias sintéticas do cadastro com credenciais públicas. */
@@ -40,37 +42,37 @@ export type TxRef = { label: "open" | "mint" | "fund"; hash: string };
 
 /** Os lotes do cadastro único (enroll), com o total de folhas depois de cada um. */
 export const REGISTRY_TXS: { hash: string; size: number }[] = [
-  { hash: "4a37cf01103e32c58a656fe0db78854bc62c7525af182f34963bfbca62d4e010", size: 32 },
-  { hash: "c711f4eda581208d2343ee2865f53359c26b0b3af24b305d35a0e71d0f08f2d7", size: 42 },
-  { hash: "5759ad09087c21793818d75a7fb67e2383b025398f2406174e9da65fed51f5b1", size: 74 },
-  { hash: "97c9218c94ab4070e3c324bf25a1932b002e4117f0fe6190e27f44686fd46d9b", size: 106 },
-  { hash: "e4c9e09c512f7ec14f61145e3b3f872ffd32a48182fbe9b9d17333bff6dbd4a3", size: 138 },
-  { hash: "6a6d6ba08f89556795d3da48ea367f349dbf560d7e26947dc0e53269d7d4d570", size: 142 },
+  { hash: "094dd5137bf77468ad156db4090270b3c3fbab81051e4b550c62e1515cc0ebe3", size: 32 },
+  { hash: "2d492921a5753d0dae9487176534cbeef6b643f1d4e5b86609f4b1368a513b5d", size: 42 },
+  { hash: "3c1ce0e74948595fe478681fba6e36b16fcf41ba6906ec4f08795ec6b53ad414", size: 74 },
+  { hash: "a1d178ef91c274b7bf4398b2779087ba39089ca4518328ae37ff59e5ad2fad0c", size: 106 },
+  { hash: "279b81845660077910122d66d67d4b4a29149f05c9f41fcbef2a031ffd13ecbe", size: 138 },
+  { hash: "95d192c48ac1ec5a17ec6b7e52e154a6ea67c78cfa969e17de283c5f05a60d02", size: 142 },
 ];
 
 /** Abertura e doações de cada campanha da v3, as mesmas do docs/DEMO_TXS.md. */
 export const CAMPAIGN_TXS: Record<number, TxRef[]> = {
   1: [
-    { label: "open", hash: "05f214194fca291a50c581f9f2dbe3b004573c90a6149ca76a94f8f907f4ebcd" },
-    { label: "mint", hash: "9faad8ee236f0cc813b7bd7eb541ac09aaaff8bd6d21ed2c6b54ff560c358ed1" },
-    { label: "fund", hash: "c72da966fffa5f23905748ede565d5c9fbbaa8d2673bf5d6ba1aeec6fa0fb450" },
+    { label: "open", hash: "bd983d369a1a5e2eb419be899b94165edddf26d1913bc55c36c3bfca88d6d13f" },
+    { label: "mint", hash: "2ce497f7199c11a5c6e3217f44879541bfe29587c720c334496330878627c9a4" },
+    { label: "fund", hash: "0e535ec673b07506ef51bef76a1300cc0ef7f5bc1f80c74d67c0bb5d6dc7d41b" },
   ],
   2: [
-    { label: "open", hash: "4ef8b47c6f9781be20b418153f20c2f96af9cf9e3dbe444cc0649256e9a5f071" },
-    { label: "mint", hash: "1c3ba32abe445b635a7f0dda34d9e31270dd3de599a67f06dfec605335d72196" },
-    { label: "fund", hash: "fa144aeaf077cd8917e6b57352708e20536a3d7d90cd1a99c76fcfd379c688da" },
+    { label: "open", hash: "120f130ba54a1d51cdc7292b437c8e8bfcfe0cc0dd70909a4c2ce7c578f8abe4" },
+    { label: "mint", hash: "6c2d5b868b665e6b55c7243443d5347bc781e50c582092658a0fa6dc1271ebe3" },
+    { label: "fund", hash: "78c09c386a5df6e1fd7b36a29929a30c73f845b8c437ae9cdc2794963f72c27e" },
   ],
   3: [
-    { label: "open", hash: "113b5391cd9a1ab4369985168e570258a8bf39dec5743fefb88e87881d49d728" },
-    { label: "mint", hash: "e4d6ab71fb3721f19e9bcf7966b5eab07b3fbf940d291567173db779622d0b7f" },
-    { label: "fund", hash: "213095ac944ade74de5f991579ab2922854312103b53ca579c0ea06658c22813" },
+    { label: "open", hash: "699089c75ca14adc67e2b3c1b3c8969e58681053d79f6d828fb25e62fff841ef" },
+    { label: "mint", hash: "9785e3da011dc200cc6ac48d8e407abc008731fd670645c900a06470114bc27b" },
+    { label: "fund", hash: "ff73132f4f2b8092e1fc4ee38c1cb2c65991f4993bd4f5c734213ce5fb49d233" },
   ],
   4: [
-    { label: "open", hash: "041569b8d9d8ad114fcc257837df14d5a35a2e875af1611e0c3e8a4810d6a0cf" },
-    { label: "mint", hash: "44aec63e17c010414e48a7cbafa8e4311417fd2a0a54713d66aeaa87ad769d71" },
-    { label: "fund", hash: "80e6c254dd5a9928df35012fb8c7055c13488f3eee3f1effaa81ec97738a9099" },
-    { label: "mint", hash: "35cded2bc7eff9544530d4b7a879e98f1154f1cc565a5bab74cc5e93f0d1fe29" },
-    { label: "fund", hash: "4a41fbdd6fe808100e366df454d96c550e326ddd00b124ae4672fd999bfd2e1d" },
+    { label: "open", hash: "e7d6afb8160b781e82f64c9bb106d09e13509c75ce6a94cb06631c1ae1b7e184" },
+    { label: "mint", hash: "fd5d7451702c5aaee33a114509b45324a7e4bd1b0f1e8d3e08e353e8a1fedc54" },
+    { label: "fund", hash: "dcb55ddc37c59cd6332daacb089d48a4cc9ab373a9e84bc8aaffb89fd2aa0024" },
+    { label: "mint", hash: "7cfffb4c0cf40a6d565b77d31f9deb305b47068e543f5adaa07adead68570fa6" },
+    { label: "fund", hash: "7a358714b958bfe0fd56e2d57110fa22119cc84e4cad7ad14155994434d65836" },
   ],
 };
 
@@ -80,9 +82,9 @@ export const CAMPAIGN_TXS: Record<number, TxRef[]> = {
  * o nullifier livre (docs/DEMO_TXS.md, "Ataques").
  */
 export const FAILED_TXS: { hash: string; origin: "crossCampaign" | "forged" | "demo" }[] = [
-  { hash: "52458d357f2f69f116531b350fb2ffb1fcc5dcd8ef093b2a146f17b60996ebd3", origin: "crossCampaign" },
-  { hash: "c12643e37d6babcd9789c0d13d9004b9cf9869e381902c5de0b43c97973c8345", origin: "forged" },
-  { hash: "75128ddb9a5701ac50caee342603f4d3f7ab3c8032a1d447fd309cf1be822053", origin: "demo" },
+  { hash: "bda1d3a65d4fbbeb1e5565fc5b322974bb8f2bbc45af66e0e9e86b77ceb73168", origin: "crossCampaign" },
+  { hash: "543827287ab797af41750a56debb0bfda1dc89acb9b50feb61c12d9514da67f4", origin: "forged" },
+  { hash: "40edad5eba70f3c71cf86235a44b58c019901d38998d86133b3cb64158d983e9", origin: "demo" },
 ];
 
 /** A transação FAILED da prova de uma campanha enviada a outra (campanha 1 para a 3). */

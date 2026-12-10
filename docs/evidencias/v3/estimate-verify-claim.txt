@@ -1,0 +1,10 @@
+# npx ctg estimate verify claim, circuito v3 com as chaves da cerimônia MPC (2026-12-10T21:43:46Z, clone limpo do commit bacb8bb)
+
+$ npx ctg estimate verify claim --network testnet
+ℹ Network: testnet (flag)
+ℹ Estimates for verifying circuit "claim" with 5 public signal(s):
+ℹ   CPU:     58,300,000 / 400,000,000 insn (14.6%)
+ℹ   Memory:  294 KB / 40960 KB (0.7%)
+ℹ Verifier contract: verifier
+⚠ Estimates are fitted to testnet simulations of the Caatinga verifier and depend only on the public-signal count. Simulate the real call with `stellar contract invoke --send=no` (or scripts/zk-verify-benchmark.mjs) for exact numbers.
+EXIT 0

@@ -1,0 +1,13 @@
+$ npm run -s familia:prove -- --family 1 --campaign 3
+✓ Prova gerada em 2.3 s
+  destinatário: GBQPNHGZMXNJE7K6FRMXV3GKW3UZST7YZWHHCZPRWXYF73IBJLBHU5LH
+  nullifier desta campanha: 28ef9605883c87c5...
+  pacote para o relayer: .secrets/claims/campanha-3-28ef9605883c.json
+EXIT 0
+
+$ npm run -s relayer:submit -- .secrets/claims/campanha-3-28ef9605883c.json
+✓ Saque confirmado  https://stellar.expert/explorer/testnet/tx/c84b65b174c80e6e4ab7f6da7933998a0951883c2be578e406b6ee4dee0753bb
+  enviado pelo relayer GCFY54B4KVNMKFII65ALFHIM5H5UOYCISMWXZV7COAR7FUFGVSE6AIP2
+  GBQPNHGZMXNJE7K6FRMXV3GKW3UZST7YZWHHCZPRWXYF73IBJLBHU5LH recebeu 250,00 BRLt (saldo 250,00 BRLt)
+  nullifier gasto: true
+EXIT 0

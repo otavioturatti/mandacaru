@@ -1,0 +1,41 @@
+# npx ctg status --network testnet (2026-12-10T21:43:46Z, clone limpo do commit bacb8bb, contratos da v3 com as chaves da cerimônia MPC)
+
+$ npx ctg status --network testnet
+✔ Project: mandacaru
+
+ℹ Network: testnet (flag)
+ℹ CONTRACT  CONTRACT ID  WASM HASH  DEPLOYED  BINDINGS  DEPS
+ℹ ────────  ───────────  ─────────  ────────  ────────  ───────────────
+ℹ token     CB7QY…FS5J   00d3a917   ✓         unknown   —
+ℹ verifier  CDAAL…PIQR   ceb76c29   ✓         unknown   —
+ℹ aid       CBVD3…QBJB   9a9e8013   ✓         unknown   verifier, token
+⚠ Bindings unknown for token (frontend bindings are not configured)
+⚠   Add a frontend section to caatinga.config.ts:
+⚠ 
+⚠     frontend: {
+⚠       bindingsOutput: "./src/contracts/generated"
+⚠     }
+⚠ 
+⚠   Bindings are written to that directory, one subdirectory per contract.
+⚠ Bindings unknown for verifier (frontend bindings are not configured)
+⚠   Add a frontend section to caatinga.config.ts:
+⚠ 
+⚠     frontend: {
+⚠       bindingsOutput: "./src/contracts/generated"
+⚠     }
+⚠ 
+⚠   Bindings are written to that directory, one subdirectory per contract.
+⚠ Bindings unknown for aid (frontend bindings are not configured)
+⚠   Add a frontend section to caatinga.config.ts:
+⚠ 
+⚠     frontend: {
+⚠       bindingsOutput: "./src/contracts/generated"
+⚠     }
+⚠ 
+⚠   Bindings are written to that directory, one subdirectory per contract.
+
+ℹ ZK circuits:
+ℹ   claim: up to date
+ℹ     ceremony: MPC (imported, verified 2026-12-10)
+ℹ     No input.json found at ./circuits/claim/input.json.
+EXIT 0

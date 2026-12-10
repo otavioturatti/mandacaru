@@ -1,0 +1,38 @@
+$ npm run -s orgao:setup -- --site --demonstracao
+Órgão GCBVRXUGT626F3GBKEIPRU6XIGXVLG5EGEJHSXZHODFSHVHUFROZSKIE
+Contrato aid CBVD3HSJCQAIZCZS2HT4MQPR42E42HVIWGCPMV2PEDIEDA7KPYIVQBJB
+
+✓ scope_of e recipient_hash_of on-chain batem com os scripts
+✓ lote1: já cadastrado (142 famílias no cadastro)
+✓ campanha 1 "Enchente RS" já aberta
+  Canoas/RS, Eldorado do Sul/RS, São Leopoldo/RS, Porto Alegre/RS; renda até R$ 800,00 por pessoa
+  raiz 4f5a287d6ad37586... (32 famílias no cadastro na abertura), critérios 0bd200964ac53426..., teto 8 saques de 500,00 BRLt
+✓ órgão emitiu 4.000,00 BRLt de teste para si  https://stellar.expert/explorer/testnet/tx/2ce497f7199c11a5c6e3217f44879541bfe29587c720c334496330878627c9a4
+✓ órgão doou 4.000,00 BRLt para a campanha 1  https://stellar.expert/explorer/testnet/tx/0e535ec673b07506ef51bef76a1300cc0ef7f5bc1f80c74d67c0bb5d6dc7d41b
+  saldo 4.000,00 BRLt, 0 saques, aberta, saque até 2027-02-08T21:36:31.000Z
+
+✓ campanha 2 "Seca no sertão" já aberta
+  Crateús/CE, Quixadá/CE, Tauá/CE, Patos/PB, Sousa/PB, Arcoverde/PE, Salgueiro/PE, Serra Talhada/PE; renda até R$ 600,00 por pessoa
+  raiz 4f5a287d6ad37586... (32 famílias no cadastro na abertura), critérios 3099fcf66062d77c..., teto 9 saques de 300,00 BRLt
+✓ órgão emitiu 2.700,00 BRLt de teste para si  https://stellar.expert/explorer/testnet/tx/6c2d5b868b665e6b55c7243443d5347bc781e50c582092658a0fa6dc1271ebe3
+✓ órgão doou 2.700,00 BRLt para a campanha 2  https://stellar.expert/explorer/testnet/tx/78c09c386a5df6e1fd7b36a29929a30c73f845b8c437ae9cdc2794963f72c27e
+  saldo 2.700,00 BRLt, 0 saques, aberta, saque até 2027-02-08T21:36:36.000Z
+
+✓ lote2: já cadastrado (142 famílias no cadastro)
+✓ campanha 3 "Reconstrução RS" já aberta
+  Canoas/RS, Eldorado do Sul/RS, São Leopoldo/RS, Porto Alegre/RS, Novo Hamburgo/RS, Lajeado/RS, Encantado/RS, Cruzeiro do Sul/RS; renda até R$ 1.000,00 por pessoa
+  raiz 4b4604d1d488a2d7... (42 famílias no cadastro na abertura), critérios 4b7c28789c89e07a..., teto 17 saques de 250,00 BRLt
+✓ órgão emitiu 4.250,00 BRLt de teste para si  https://stellar.expert/explorer/testnet/tx/9785e3da011dc200cc6ac48d8e407abc008731fd670645c900a06470114bc27b
+✓ órgão doou 4.250,00 BRLt para a campanha 3  https://stellar.expert/explorer/testnet/tx/ff73132f4f2b8092e1fc4ee38c1cb2c65991f4993bd4f5c734213ce5fb49d233
+  saldo 4.250,00 BRLt, 0 saques, aberta, saque até 2027-02-08T21:36:46.000Z
+
+✓ site: já cadastrado (142 famílias no cadastro)
+✓ campanha 4 "Demonstração do site" já aberta
+  Canoas/RS, Porto Alegre/RS, Lajeado/RS, Patos/PB, Quixadá/CE, Recife/PE; renda até R$ 500,00 por pessoa
+  raiz 11f75585a67d854d... (142 famílias no cadastro na abertura), critérios 052aa3482743db55..., teto 80 saques de 10,00 BRLt
+✓ órgão emitiu 500,00 BRLt de teste para si  https://stellar.expert/explorer/testnet/tx/7cfffb4c0cf40a6d565b77d31f9deb305b47068e543f5adaa07adead68570fa6
+✓ órgão doou 500,00 BRLt para a campanha 4  https://stellar.expert/explorer/testnet/tx/7a358714b958bfe0fd56e2d57110fa22119cc84e4cad7ad14155994434d65836
+  saldo 800,00 BRLt, 0 saques, aberta, saque até 2027-02-08T21:37:11.000Z
+
+Cadastro único: 142 famílias, raiz atual 11f75585a67d854d...
+EXIT 0

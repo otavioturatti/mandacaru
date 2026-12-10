@@ -1,0 +1,1036 @@
+# Teste de reprodução da v3: README (passos 1 a 4) e docs/RODAR_DO_ZERO.md seguidos num HOME vazio (~/limpo-v3/home), sem ~/.caatinga, sem identidades,
+# sem binários em ~/.local/bin e sem ~/.cargo nem ~/.rustup: o Rust 1.100.1 saiu do rustup do passo 1, e cargo e npm começaram sem cache. Os pacotes do apt
+# e o Node 22 já estavam na máquina; os comandos do passo 1 rodaram assim mesmo (o apt-get install do nodejs atualizou o Node de 22.23.5 para 22.24.0),
+# e a Stellar CLI e o circom foram baixados e conferidos pelo sha256. Shell iniciado com env -i (só HOME, USER, LANG, TERM e o PATH do sistema).
+# Clone do branch r3 no commit bacb8bb (2026-12-10T21:27:35Z), testnet, das 21:28 às 21:44 UTC de 10/12/2026 (o passo 7, às 21:53).
+# O grafo implantado aqui, com identidades novas (orgao, relayer e doador, nesse HOME), é a implantação oficial da v3, com as chaves da cerimônia MPC.
+# A implantação anterior da v3 (chave de desenvolvimento) e as saídas dela ficam em docs/evidencias/v3-chave-dev/.
+# Comandos e saídas como rodaram, sem as cores do terminal; saídas longas (apt, rustup, npm ci, npm test, ctg doctor) aparecem resumidas.
+# Do passo 3 em diante, a saída inteira de cada comando também está no arquivo de evidência de mesmo assunto em docs/evidencias/v3/.
+# Tempo dos passos 1 a 6: 16 min 27 s, dos quais 5 min 47 s no npm test. O passo 7 repete a medição de custos com mais uma transação.
+
+# HOME=/home/<usuario>/limpo-v3/home; conteúdo antes do passo 1: 
+# PATH=/home/<usuario>/limpo-v3/home/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+[0s] 1. ferramentas
+$ sudo apt-get update
+  (13 linhas; as 2 últimas abaixo)
+Fetched 6416 kB in 5s (1175 kB/s)
+Reading package lists...
+# exit 0
+
+$ sudo apt-get install -y build-essential pkg-config libssl-dev git curl jq python3 libdbus-1-3 libudev1
+  (16 linhas; as 3 últimas abaixo)
+libdbus-1-3 is already the newest version (1.14.10-4ubuntu4.2).
+libudev1 is already the newest version (255.4-1ubuntu8.19).
+0 upgraded, 0 newly installed, 0 to remove and 7 not upgraded.
+# exit 0
+
+$ curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+  (43 linhas; as 3 últimas abaixo)
+2026-12-10 21:28:34 - You can use N|solid Runtime as a node.js alternative
+2026-12-10 21:28:34 - To install N|solid Runtime, run: apt install nsolid -y 
+
+# exit 0
+
+$ sudo apt-get install -y nodejs
+  (39 linhas; as 3 últimas abaixo)
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+# exit 0
+
+$ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.100.1
+  (52 linhas; as 6 últimas abaixo)
+cargo:rerun-if-env-changed=HOST_CFLAGS
+HOST_CFLAGS = None
+cargo:rerun-if-env-changed=CFLAGS_x86_64_unknown_linux_gnu
+CFLAGS_x86_64_unknown_linux_gnu = None
+cargo:rerun-if-env-changed=CFLAGS_x86_64-unknown-linux-gnu
+CFLAGS_x86_64-unknown-linux-gnu = None
+# exit 0
+
+$ source "$HOME/.cargo/env"
+# exit 0
+
+$ rustup target add wasm32v1-none
+info: downloading component rust-std
+# exit 0
+
+$ mkdir -p "$HOME/.local/bin"
+# exit 0
+
+$ echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$HOME/.bashrc"
+# exit 0
+
+$ curl -fsSL -o /tmp/stellar.tar.gz https://github.com/stellar/stellar-cli/releases/download/v28.0.0/stellar-cli-28.0.0-x86_64-unknown-linux-gnu.tar.gz
+# exit 0
+
+$ echo "207544486734fccb4df1afc4a7745478f9f1e21688b2f9506f0ef36f60ce3fdc  /tmp/stellar.tar.gz" | sha256sum -c -
+/tmp/stellar.tar.gz: OK
+# exit 0
+
+$ tar -xzf /tmp/stellar.tar.gz -C "$HOME/.local/bin" stellar
+# exit 0
+
+$ curl -fsSL -o "$HOME/.local/bin/circom" https://github.com/iden3/circom/releases/download/v2.1.9/circom-linux-amd64
+# exit 0
+
+$ echo "e5575829252d763b7818049df9de2ef9304df834697de77fa63ce7babc23c967  $HOME/.local/bin/circom" | sha256sum -c -
+/home/<usuario>/limpo-v3/home/.local/bin/circom: OK
+# exit 0
+
+$ chmod +x "$HOME/.local/bin/circom"
+# exit 0
+
+$ which stellar circom node npm cargo rustc && stellar --version | head -1 && circom --version && node --version && npm --version && rustc --version && rustup target list --installed
+/home/<usuario>/limpo-v3/home/.local/bin/stellar
+/home/<usuario>/limpo-v3/home/.local/bin/circom
+/usr/bin/node
+/usr/bin/npm
+/home/<usuario>/limpo-v3/home/.cargo/bin/cargo
+/home/<usuario>/limpo-v3/home/.cargo/bin/rustc
+stellar 28.0.0 (300aaf69ab100536678bdb641428b06f06b318ea)
+circom compiler 2.1.9
+v22.24.0
+10.9.9
+rustc 1.100.1 (20ddd0171 2026-11-25)
+wasm32v1-none
+x86_64-unknown-linux-gnu
+# exit 0
+
+
+[45s] 2. projeto e testes
+$ git clone -b r3 https://github.com/otavioturatti/mandacaru.git mandacaru
+Cloning into 'mandacaru'...
+# exit 0
+
+$ git log -1 --format="%H %cI %s"
+bacb8bb546a6ac50ae7715934cc968c47baaadbe 2026-12-10T21:27:35+00:00 Descreve as chaves da v3 como vindas da cerimônia MPC
+# exit 0
+
+$ npm ci
+  (20 linhas; as 6 últimas abaixo)
+Run `npm audit` for details.
+npm notice
+npm notice New major version of npm available! 10.9.9 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+# exit 0
+
+$ npm test
+> mandacaru@0.1.0 test
+> npm run test:ts && npm run test:contracts
+> mandacaru@0.1.0 test:ts
+> npm run circuit:hash2 && vitest run
+> mandacaru@0.1.0 circuit:hash2
+> tsx scripts/build-hash2.ts
+ Test Files  34 passed (34)
+      Tests  298 passed (298)
+> mandacaru@0.1.0 test:contracts
+> npm run build:wasm && export CARGO_TARGET_DIR="$PWD/target-tests" && cargo test -q --manifest-path contracts/token/Cargo.toml && cargo test -q --manifest-path contracts/verifier/Cargo.toml && cargo test -q --manifest-path contracts/aid/Cargo.toml
+> mandacaru@0.1.0 build:wasm
+> ctg build
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.73s
+test result: ok. 74 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.17s
+# exit 0
+
+# npm test: exit 0
+$ npm run check:wasm
+
+> mandacaru@0.1.0 check:wasm
+> tsx scripts/check-deployed-wasm.ts
+
+✓ token     00d3a917dce5a45fbffcea32d581c705823faeca1d74af337da10754853e87d9  igual ao código on-chain  (CBGFYIYQ7LU7WPURJYLIZ7MGSA46DZEB4VDJNXFQPCF4B5IHAS7RW4GP)
+✗ verifier  ceb76c29c7f3cc8fc1d8b2957a92818ee4e68e3ef2daff0b7fddc21a74ddabd1  DIVERGE  (CARTMNTQQZ4LL2C26QIENVUHXEP3A53MOFATM3GNWXGQNIRSW2RQRA5A)
+✓ aid       9a9e8013c1e79bd20f57a41747df6267008e2d4e0e5bf2e33ba13b4fcae1022e  igual ao código on-chain  (CANNMRP6YNTNG4T5DDKJHMRAILRH2V7ZGGOOUTZCDCLADHTLY6EAY7UP)
+✓ aid chama Verifier CARTMNTQQZ4LL2C26QIENVUHXEP3A53MOFATM3GNWXGQNIRSW2RQRA5A  o registrado
+✓ aid chama Token    CBGFYIYQ7LU7WPURJYLIZ7MGSA46DZEB4VDJNXFQPCF4B5IHAS7RW4GP  o registrado
+✗ verifier: compilado ceb76c29c7f3cc8fc1d8b2957a92818ee4e68e3ef2daff0b7fddc21a74ddabd1 difere do registrado em caatinga.artifacts.json f550f550d977dcbaa273aae4e351a2ad2daa34eb3e2a16327e7c78f938ba1aa5
+✗ verifier: compilado ceb76c29c7f3cc8fc1d8b2957a92818ee4e68e3ef2daff0b7fddc21a74ddabd1 difere do código on-chain f550f550d977dcbaa273aae4e351a2ad2daa34eb3e2a16327e7c78f938ba1aa5
+# exit 1
+
+$ npx ctg doctor
+  (69 linhas; as 40 últimas abaixo)
+
+ℹ   Bindings are written to that directory, one subdirectory per contract.
+ℹ ✗ verifier — bindings unknown (frontend bindings are not configured)
+ℹ   Add a frontend section to caatinga.config.ts:
+
+ℹ     frontend: {
+ℹ       bindingsOutput: "./src/contracts/generated"
+ℹ     }
+
+ℹ   Bindings are written to that directory, one subdirectory per contract.
+ℹ ✗ aid — bindings unknown (frontend bindings are not configured)
+ℹ   Add a frontend section to caatinga.config.ts:
+
+ℹ     frontend: {
+ℹ       bindingsOutput: "./src/contracts/generated"
+ℹ     }
+
+ℹ   Bindings are written to that directory, one subdirectory per contract.
+
+ℹ WASM drift (testnet):
+ℹ ✗ verifier — local ceb76c29 vs artifact f550f550
+ℹ   Run: npx ctg deploy verifier --if-changed --source <identity>
+
+ℹ Version matrix (minimum):
+ℹ   Stellar CLI: >= 23 (28 recommended)
+ℹ   @stellar/stellar-sdk: >= 13
+ℹ   soroban-sdk (from contract Cargo.toml):
+ℹ     token: 27.0.6
+ℹ     verifier: 27.0.6
+ℹ     aid: 27.0.6
+
+ℹ ZK circuits:
+ℹ   claim
+ℹ   Protocol required for verification: >= 27
+ℹ   testnet: protocol 30
+ℹ   mainnet: protocol 30
+
+ℹ Status: ready
+ℹ Production checklist: docs/production-readiness.md
+ℹ Known networks: testnet, mainnet
+# exit 0
+
+
+[410s] fim dos passos 1 e 2
+
+[436s] 3. grafo próprio
+# identidades em /home/<usuario>/limpo-v3/home/.config/stellar/identity antes: 
+$ stellar keys generate orgao --network testnet --fund
+✅ Key saved with alias orgao in "/home/<usuario>/limpo-v3/home/.config/stellar/identity/orgao.toml"
+✅ Account orgao funded on "Test SDF Network ; September 2015"
+# exit 0
+
+$ stellar keys generate relayer --network testnet --fund
+✅ Key saved with alias relayer in "/home/<usuario>/limpo-v3/home/.config/stellar/identity/relayer.toml"
+✅ Account relayer funded on "Test SDF Network ; September 2015"
+# exit 0
+
+$ stellar keys generate doador --network testnet --fund
+✅ Key saved with alias doador in "/home/<usuario>/limpo-v3/home/.config/stellar/identity/doador.toml"
+✅ Account doador funded on "Test SDF Network ; September 2015"
+# exit 0
+
+$ for k in orgao relayer doador; do echo "$k $(stellar keys address $k)"; done
+orgao GCBVRXUGT626F3GBKEIPRU6XIGXVLG5EGEJHSXZHODFSHVHUFROZSKIE
+relayer GCFY54B4KVNMKFII65ALFHIM5H5UOYCISMWXZV7COAR7FUFGVSE6AIP2
+doador GDLGNYUP5UCCFNEUMQF44FSJNVS7C27EDN3WFMQDPWD5RIVP4CTLEHJY
+# exit 0
+
+$ npx ctg deploy --network testnet --source orgao --force --no-sync-env
+ℹ Network: testnet (flag)
+✔ Deploy complete
+
+ℹ [deployed] token
+ℹ   Contract ID: CB7QYBIMURDI2P7L3CNFB75IJY3BCIMSJYTCZWTTQSN74K4CJMXRFS5J
+ℹ [deployed] verifier
+ℹ   Contract ID: CDAALTLOWTGTFE6QAESTETBCKYLKZAEROEX2JYLKXCZD4F75PX25PIQR
+ℹ [deployed] aid
+ℹ   Contract ID: CBVD3HSJCQAIZCZS2HT4MQPR42E42HVIWGCPMV2PEDIEDA7KPYIVQBJB
+ℹ Artifacts updated: caatinga.artifacts.json
+
+✔ Wire complete
+ℹ   token.symbol
+ℹ   aid.admin
+
+ℹ Bindings skipped (no frontend configured).
+# exit 0
+
+$ npx ctg smoke --network testnet --source relayer
+ℹ Network: testnet (flag)
+✔ token.symbol
+✔ token.decimals
+✔ aid.admin
+✔ verifier.verify_proof_embedded
+✔ verifier.verify_proof_embedded
+✔ Smoke passed (5 reads)
+# exit 0
+
+$ npm run check:wasm
+
+> mandacaru@0.1.0 check:wasm
+> tsx scripts/check-deployed-wasm.ts
+
+✓ token     00d3a917dce5a45fbffcea32d581c705823faeca1d74af337da10754853e87d9  igual ao código on-chain  (CB7QYBIMURDI2P7L3CNFB75IJY3BCIMSJYTCZWTTQSN74K4CJMXRFS5J)
+✓ verifier  ceb76c29c7f3cc8fc1d8b2957a92818ee4e68e3ef2daff0b7fddc21a74ddabd1  igual ao código on-chain  (CDAALTLOWTGTFE6QAESTETBCKYLKZAEROEX2JYLKXCZD4F75PX25PIQR)
+✓ aid       9a9e8013c1e79bd20f57a41747df6267008e2d4e0e5bf2e33ba13b4fcae1022e  igual ao código on-chain  (CBVD3HSJCQAIZCZS2HT4MQPR42E42HVIWGCPMV2PEDIEDA7KPYIVQBJB)
+✓ aid chama Verifier CDAALTLOWTGTFE6QAESTETBCKYLKZAEROEX2JYLKXCZD4F75PX25PIQR  o registrado
+✓ aid chama Token    CB7QYBIMURDI2P7L3CNFB75IJY3BCIMSJYTCZWTTQSN74K4CJMXRFS5J  o registrado
+✓ Os 3 contratos compilados são, byte a byte, os que a testnet executa, e o aid chama o verifier e o token conferidos.
+# exit 0
+
+$ git status --short
+ M caatinga.artifacts.json
+# exit 0
+
+
+[480s] fim do passo 3
+
+[486s] 4a. cadastro, campanhas e doação
+# Em duas passadas, para a campanha 4 receber a doação de um terceiro antes de o órgão cobrir o teto:
+# a primeira com --no-fund cadastra os três lotes e abre as quatro campanhas sem doar; o doador doa 300 BRLt
+# à campanha 4; a segunda, o comando do README, retoma, confere o que já está na rede e doa o que falta.
+$ npm run -s orgao:setup -- --site --demonstracao --no-fund
+Órgão GCBVRXUGT626F3GBKEIPRU6XIGXVLG5EGEJHSXZHODFSHVHUFROZSKIE
+Contrato aid CBVD3HSJCQAIZCZS2HT4MQPR42E42HVIWGCPMV2PEDIEDA7KPYIVQBJB
+
+✓ scope_of e recipient_hash_of on-chain batem com os scripts
+✓ 32 famílias do lote1 geradas (segredos em .secrets/registry-v3.json)
+✓ enroll (lote1): 32 famílias no cadastro  https://stellar.expert/explorer/testnet/tx/094dd5137bf77468ad156db4090270b3c3fbab81051e4b550c62e1515cc0ebe3
+✓ campanha 1 "Enchente RS" aberta  https://stellar.expert/explorer/testnet/tx/bd983d369a1a5e2eb419be899b94165edddf26d1913bc55c36c3bfca88d6d13f
+  Canoas/RS, Eldorado do Sul/RS, São Leopoldo/RS, Porto Alegre/RS; renda até R$ 800,00 por pessoa
+  raiz 4f5a287d6ad37586... (32 famílias no cadastro na abertura), critérios 0bd200964ac53426..., teto 8 saques de 500,00 BRLt
+  faltam 4.000,00 BRLt para o teto; --no-fund: o órgão não doa agora
+  saldo 0,00 BRLt, 0 saques, aberta, saque até 2027-02-08T21:36:31.000Z
+
+✓ campanha 2 "Seca no sertão" aberta  https://stellar.expert/explorer/testnet/tx/120f130ba54a1d51cdc7292b437c8e8bfcfe0cc0dd70909a4c2ce7c578f8abe4
+  Crateús/CE, Quixadá/CE, Tauá/CE, Patos/PB, Sousa/PB, Arcoverde/PE, Salgueiro/PE, Serra Talhada/PE; renda até R$ 600,00 por pessoa
+  raiz 4f5a287d6ad37586... (32 famílias no cadastro na abertura), critérios 3099fcf66062d77c..., teto 9 saques de 300,00 BRLt
+  faltam 2.700,00 BRLt para o teto; --no-fund: o órgão não doa agora
+  saldo 0,00 BRLt, 0 saques, aberta, saque até 2027-02-08T21:36:36.000Z
+
+✓ 10 famílias do lote2 geradas (segredos em .secrets/registry-v3.json)
+✓ enroll (lote2): 42 famílias no cadastro  https://stellar.expert/explorer/testnet/tx/2d492921a5753d0dae9487176534cbeef6b643f1d4e5b86609f4b1368a513b5d
+✓ campanha 3 "Reconstrução RS" aberta  https://stellar.expert/explorer/testnet/tx/699089c75ca14adc67e2b3c1b3c8969e58681053d79f6d828fb25e62fff841ef
+  Canoas/RS, Eldorado do Sul/RS, São Leopoldo/RS, Porto Alegre/RS, Novo Hamburgo/RS, Lajeado/RS, Encantado/RS, Cruzeiro do Sul/RS; renda até R$ 1.000,00 por pessoa
+  raiz 4b4604d1d488a2d7... (42 famílias no cadastro na abertura), critérios 4b7c28789c89e07a..., teto 17 saques de 250,00 BRLt
+  faltam 4.250,00 BRLt para o teto; --no-fund: o órgão não doa agora
+  saldo 0,00 BRLt, 0 saques, aberta, saque até 2027-02-08T21:36:46.000Z
+
+✓ 100 famílias do site geradas (segredos em .secrets/registry-v3.json)
+✓ enroll (site): 74 famílias no cadastro  https://stellar.expert/explorer/testnet/tx/3c1ce0e74948595fe478681fba6e36b16fcf41ba6906ec4f08795ec6b53ad414
+✓ enroll (site): 106 famílias no cadastro  https://stellar.expert/explorer/testnet/tx/a1d178ef91c274b7bf4398b2779087ba39089ca4518328ae37ff59e5ad2fad0c
+✓ enroll (site): 138 famílias no cadastro  https://stellar.expert/explorer/testnet/tx/279b81845660077910122d66d67d4b4a29149f05c9f41fcbef2a031ffd13ecbe
+✓ enroll (site): 142 famílias no cadastro  https://stellar.expert/explorer/testnet/tx/95d192c48ac1ec5a17ec6b7e52e154a6ea67c78cfa969e17de283c5f05a60d02
+✓ campanha 4 "Demonstração do site" aberta  https://stellar.expert/explorer/testnet/tx/e7d6afb8160b781e82f64c9bb106d09e13509c75ce6a94cb06631c1ae1b7e184
+  Canoas/RS, Porto Alegre/RS, Lajeado/RS, Patos/PB, Quixadá/CE, Recife/PE; renda até R$ 500,00 por pessoa
+  raiz 11f75585a67d854d... (142 famílias no cadastro na abertura), critérios 052aa3482743db55..., teto 80 saques de 10,00 BRLt
+  faltam 800,00 BRLt para o teto; --no-fund: o órgão não doa agora
+  saldo 0,00 BRLt, 0 saques, aberta, saque até 2027-02-08T21:37:11.000Z
+
+Cadastro único: 142 famílias, raiz atual 11f75585a67d854d...
+# exit 0
+
+$ npm run -s doar -- --campaign 4 --amount 300
+  300,00 BRLt de teste para o doador GDLGNYUP5UCCFNEUMQF44FSJNVS7C27EDN3WFMQDPWD5RIVP4CTLEHJY  https://stellar.expert/explorer/testnet/tx/fd5d7451702c5aaee33a114509b45324a7e4bd1b0f1e8d3e08e353e8a1fedc54
+✓ 300,00 BRLt doados para a campanha 4; saldo dela agora 300,00 BRLt  https://stellar.expert/explorer/testnet/tx/dcb55ddc37c59cd6332daacb089d48a4cc9ab373a9e84bc8aaffb89fd2aa0024
+# exit 0
+
+$ npm run -s orgao:setup -- --site --demonstracao
+Órgão GCBVRXUGT626F3GBKEIPRU6XIGXVLG5EGEJHSXZHODFSHVHUFROZSKIE
+Contrato aid CBVD3HSJCQAIZCZS2HT4MQPR42E42HVIWGCPMV2PEDIEDA7KPYIVQBJB
+
+✓ scope_of e recipient_hash_of on-chain batem com os scripts
+✓ lote1: já cadastrado (142 famílias no cadastro)
+✓ campanha 1 "Enchente RS" já aberta
+  Canoas/RS, Eldorado do Sul/RS, São Leopoldo/RS, Porto Alegre/RS; renda até R$ 800,00 por pessoa
+  raiz 4f5a287d6ad37586... (32 famílias no cadastro na abertura), critérios 0bd200964ac53426..., teto 8 saques de 500,00 BRLt
+✓ órgão emitiu 4.000,00 BRLt de teste para si  https://stellar.expert/explorer/testnet/tx/2ce497f7199c11a5c6e3217f44879541bfe29587c720c334496330878627c9a4
+✓ órgão doou 4.000,00 BRLt para a campanha 1  https://stellar.expert/explorer/testnet/tx/0e535ec673b07506ef51bef76a1300cc0ef7f5bc1f80c74d67c0bb5d6dc7d41b
+  saldo 4.000,00 BRLt, 0 saques, aberta, saque até 2027-02-08T21:36:31.000Z
+
+✓ campanha 2 "Seca no sertão" já aberta
+  Crateús/CE, Quixadá/CE, Tauá/CE, Patos/PB, Sousa/PB, Arcoverde/PE, Salgueiro/PE, Serra Talhada/PE; renda até R$ 600,00 por pessoa
+  raiz 4f5a287d6ad37586... (32 famílias no cadastro na abertura), critérios 3099fcf66062d77c..., teto 9 saques de 300,00 BRLt
+✓ órgão emitiu 2.700,00 BRLt de teste para si  https://stellar.expert/explorer/testnet/tx/6c2d5b868b665e6b55c7243443d5347bc781e50c582092658a0fa6dc1271ebe3
+✓ órgão doou 2.700,00 BRLt para a campanha 2  https://stellar.expert/explorer/testnet/tx/78c09c386a5df6e1fd7b36a29929a30c73f845b8c437ae9cdc2794963f72c27e
+  saldo 2.700,00 BRLt, 0 saques, aberta, saque até 2027-02-08T21:36:36.000Z
+
+✓ lote2: já cadastrado (142 famílias no cadastro)
+✓ campanha 3 "Reconstrução RS" já aberta
+  Canoas/RS, Eldorado do Sul/RS, São Leopoldo/RS, Porto Alegre/RS, Novo Hamburgo/RS, Lajeado/RS, Encantado/RS, Cruzeiro do Sul/RS; renda até R$ 1.000,00 por pessoa
+  raiz 4b4604d1d488a2d7... (42 famílias no cadastro na abertura), critérios 4b7c28789c89e07a..., teto 17 saques de 250,00 BRLt
+✓ órgão emitiu 4.250,00 BRLt de teste para si  https://stellar.expert/explorer/testnet/tx/9785e3da011dc200cc6ac48d8e407abc008731fd670645c900a06470114bc27b
+✓ órgão doou 4.250,00 BRLt para a campanha 3  https://stellar.expert/explorer/testnet/tx/ff73132f4f2b8092e1fc4ee38c1cb2c65991f4993bd4f5c734213ce5fb49d233
+  saldo 4.250,00 BRLt, 0 saques, aberta, saque até 2027-02-08T21:36:46.000Z
+
+✓ site: já cadastrado (142 famílias no cadastro)
+✓ campanha 4 "Demonstração do site" já aberta
+  Canoas/RS, Porto Alegre/RS, Lajeado/RS, Patos/PB, Quixadá/CE, Recife/PE; renda até R$ 500,00 por pessoa
+  raiz 11f75585a67d854d... (142 famílias no cadastro na abertura), critérios 052aa3482743db55..., teto 80 saques de 10,00 BRLt
+✓ órgão emitiu 500,00 BRLt de teste para si  https://stellar.expert/explorer/testnet/tx/7cfffb4c0cf40a6d565b77d31f9deb305b47068e543f5adaa07adead68570fa6
+✓ órgão doou 500,00 BRLt para a campanha 4  https://stellar.expert/explorer/testnet/tx/7a358714b958bfe0fd56e2d57110fa22119cc84e4cad7ad14155994434d65836
+  saldo 800,00 BRLt, 0 saques, aberta, saque até 2027-02-08T21:37:11.000Z
+
+Cadastro único: 142 famílias, raiz atual 11f75585a67d854d...
+# exit 0
+
+# Com o teto coberto, o doar recusa (RODAR_DO_ZERO.md):
+$ npm run -s doar -- --campaign 4 --amount 300
+✗ Campanha 4: a campanha já tem saldo para todas as famílias que ainda não sacaram; uma doação a mais não pagaria ninguém e voltaria ao órgão depois do prazo. Nada foi emitido nem transferido.
+# exit 2
+
+$ npm run -s verify-root
+Contrato aid CBVD3HSJCQAIZCZS2HT4MQPR42E42HVIWGCPMV2PEDIEDA7KPYIVQBJB
+Cadastro único: 142 folhas publicadas, 142 distintas (o contrato registra 142)
+  raiz atual on-chain:    11f75585a67d854ddbd3c4581cf7155c05770b3c151fbaa49fe462a584373783
+  raiz atual recalculada: 11f75585a67d854ddbd3c4581cf7155c05770b3c151fbaa49fe462a584373783
+
+Campanhas que existem: 1, 2, 3, 4
+
+Campanha 1: aberta com as 32 primeiras folhas
+  raiz on-chain:    4f5a287d6ad3758663204bb1bb0498321d2a4be85cf8df50a34f1c9d74d51328
+  raiz recalculada: 4f5a287d6ad3758663204bb1bb0498321d2a4be85cf8df50a34f1c9d74d51328
+  municípios: Canoas/RS, Eldorado do Sul/RS, São Leopoldo/RS, Porto Alegre/RS; renda até R$ 800,00 por pessoa
+  critérios on-chain:     0bd200964ac5342646b4facb745d59e9a431963fdb8d1b0d2380c5b015235c32
+  critérios recalculados: 0bd200964ac5342646b4facb745d59e9a431963fdb8d1b0d2380c5b015235c32
+  saques: 0 de no máximo 8, 0,00 BRLt pagos, saldo 4.000,00 BRLt
+  saque até 2027-02-08T21:36:31.000Z, aberta
+
+Campanha 2: aberta com as 32 primeiras folhas
+  raiz on-chain:    4f5a287d6ad3758663204bb1bb0498321d2a4be85cf8df50a34f1c9d74d51328
+  raiz recalculada: 4f5a287d6ad3758663204bb1bb0498321d2a4be85cf8df50a34f1c9d74d51328
+  municípios: Crateús/CE, Quixadá/CE, Tauá/CE, Patos/PB, Sousa/PB, Arcoverde/PE, Salgueiro/PE, Serra Talhada/PE; renda até R$ 600,00 por pessoa
+  critérios on-chain:     3099fcf66062d77c8a3c34e54003bf47116b62e2c1fc67a655014c9cd34952a6
+  critérios recalculados: 3099fcf66062d77c8a3c34e54003bf47116b62e2c1fc67a655014c9cd34952a6
+  saques: 0 de no máximo 9, 0,00 BRLt pagos, saldo 2.700,00 BRLt
+  saque até 2027-02-08T21:36:36.000Z, aberta
+
+Campanha 3: aberta com as 42 primeiras folhas
+  raiz on-chain:    4b4604d1d488a2d7848e3263423fefa4c8e6fe21654bb83195416c3da18733df
+  raiz recalculada: 4b4604d1d488a2d7848e3263423fefa4c8e6fe21654bb83195416c3da18733df
+  municípios: Canoas/RS, Eldorado do Sul/RS, São Leopoldo/RS, Porto Alegre/RS, Novo Hamburgo/RS, Lajeado/RS, Encantado/RS, Cruzeiro do Sul/RS; renda até R$ 1.000,00 por pessoa
+  critérios on-chain:     4b7c28789c89e07a104840ade58f6dffeacb62eadc7c3b70fbedaa99a5805158
+  critérios recalculados: 4b7c28789c89e07a104840ade58f6dffeacb62eadc7c3b70fbedaa99a5805158
+  saques: 0 de no máximo 17, 0,00 BRLt pagos, saldo 4.250,00 BRLt
+  saque até 2027-02-08T21:36:46.000Z, aberta
+
+Campanha 4: aberta com as 142 primeiras folhas
+  raiz on-chain:    11f75585a67d854ddbd3c4581cf7155c05770b3c151fbaa49fe462a584373783
+  raiz recalculada: 11f75585a67d854ddbd3c4581cf7155c05770b3c151fbaa49fe462a584373783
+  municípios: Canoas/RS, Porto Alegre/RS, Lajeado/RS, Patos/PB, Quixadá/CE, Recife/PE; renda até R$ 500,00 por pessoa
+  critérios on-chain:     052aa3482743db5564e0cb955fe0346ae3ce88a73cbcef8c2333cef0714a8f60
+  critérios recalculados: 052aa3482743db5564e0cb955fe0346ae3ce88a73cbcef8c2333cef0714a8f60
+  saques: 0 de no máximo 80, 0,00 BRLt pagos, saldo 800,00 BRLt
+  saque até 2027-02-08T21:37:11.000Z, aberta
+
+✓ Campanhas 1, 2, 3, 4: as raízes são as das folhas publicadas, sem repetidos; os critérios, os publicados; saques, teto e total pago batem
+# exit 0
+
+
+[606s] 4b. saques
+$ npm run -s familia:prove -- --family 1 --campaign 1
+✓ Prova gerada em 2.3 s
+  destinatário: GCKZUBOMXH2CCHMDKD44LTQFP4CD43NKXWSNROL4QHFNZQM6NTT4DEIS
+  nullifier desta campanha: 1f9d82034350fb18...
+  pacote para o relayer: .secrets/claims/campanha-1-1f9d82034350.json
+# exit 0
+
+$ npm run -s relayer:submit -- .secrets/claims/campanha-1-1f9d82034350.json
+✓ Saque confirmado  https://stellar.expert/explorer/testnet/tx/4806a852ce2effec6ab9ee3aa169b62cb0b2dd97cf70a538ff754b075d556e50
+  enviado pelo relayer GCFY54B4KVNMKFII65ALFHIM5H5UOYCISMWXZV7COAR7FUFGVSE6AIP2
+  GCKZUBOMXH2CCHMDKD44LTQFP4CD43NKXWSNROL4QHFNZQM6NTT4DEIS recebeu 500,00 BRLt (saldo 500,00 BRLt)
+  nullifier gasto: true
+# exit 0
+
+$ npm run -s familia:prove -- --family 1 --campaign 3
+✓ Prova gerada em 2.3 s
+  destinatário: GBQPNHGZMXNJE7K6FRMXV3GKW3UZST7YZWHHCZPRWXYF73IBJLBHU5LH
+  nullifier desta campanha: 28ef9605883c87c5...
+  pacote para o relayer: .secrets/claims/campanha-3-28ef9605883c.json
+# exit 0
+
+$ npm run -s relayer:submit -- .secrets/claims/campanha-3-28ef9605883c.json
+✓ Saque confirmado  https://stellar.expert/explorer/testnet/tx/c84b65b174c80e6e4ab7f6da7933998a0951883c2be578e406b6ee4dee0753bb
+  enviado pelo relayer GCFY54B4KVNMKFII65ALFHIM5H5UOYCISMWXZV7COAR7FUFGVSE6AIP2
+  GBQPNHGZMXNJE7K6FRMXV3GKW3UZST7YZWHHCZPRWXYF73IBJLBHU5LH recebeu 250,00 BRLt (saldo 250,00 BRLt)
+  nullifier gasto: true
+# exit 0
+
+# A família 37 foi cadastrada depois da abertura da campanha 1: o script recusa antes de provar.
+$ npm run -s familia:prove -- --family 37 --campaign 1
+/home/<usuario>/limpo-v3/mandacaru/scripts/lib/make-claim.ts:50
+    throw new Error(
+          ^
+
+Error: a família 37 foi cadastrada depois da abertura da campanha 1: não está na raiz dela
+    at makeClaim (/home/<usuario>/limpo-v3/mandacaru/scripts/lib/make-claim.ts:50:11)
+    at async <anonymous> (/home/<usuario>/limpo-v3/mandacaru/scripts/familia/prove.ts:19:32)
+
+Node.js v22.24.0
+# exit 1
+
+$ npm run -s familia:prove -- --family 37 --campaign 3
+✓ Prova gerada em 2.3 s
+  destinatário: GD6KR2W3LXL3JMUMJVNMAAOIVZQBU2OOLR5HXMQAZDZ5Y6MMC5KLYYR3
+  nullifier desta campanha: 2682da24ae118852...
+  pacote para o relayer: .secrets/claims/campanha-3-2682da24ae11.json
+# exit 0
+
+$ npm run -s relayer:submit -- .secrets/claims/campanha-3-2682da24ae11.json
+✓ Saque confirmado  https://stellar.expert/explorer/testnet/tx/7920a154ae705aea60424c1128a36bedac438a1ec9de72b6bf20dfe1964305c2
+  enviado pelo relayer GCFY54B4KVNMKFII65ALFHIM5H5UOYCISMWXZV7COAR7FUFGVSE6AIP2
+  GD6KR2W3LXL3JMUMJVNMAAOIVZQBU2OOLR5HXMQAZDZ5Y6MMC5KLYYR3 recebeu 250,00 BRLt (saldo 250,00 BRLt)
+  nullifier gasto: true
+# exit 0
+
+$ npm run -s familia:prove -- --family 16 --campaign 2
+✓ Prova gerada em 2.3 s
+  destinatário: GAFNKMEZDWJQW7LNHY23XF4ADQBRVRUEC52BUDABKAAZFFCKK2IHAOQZ
+  nullifier desta campanha: 5b44a995b94665d4...
+  pacote para o relayer: .secrets/claims/campanha-2-5b44a995b946.json
+# exit 0
+
+$ npm run -s relayer:submit -- .secrets/claims/campanha-2-5b44a995b946.json
+✓ Saque confirmado  https://stellar.expert/explorer/testnet/tx/53dc79c4f3e8ee2ff021943965e38b60f99abcacecca4ea5e821df8d6a3176aa
+  enviado pelo relayer GCFY54B4KVNMKFII65ALFHIM5H5UOYCISMWXZV7COAR7FUFGVSE6AIP2
+  GAFNKMEZDWJQW7LNHY23XF4ADQBRVRUEC52BUDABKAAZFFCKK2IHAOQZ recebeu 300,00 BRLt (saldo 300,00 BRLt)
+  nullifier gasto: true
+# exit 0
+
+$ npm run -s familia:prove -- --family 22 --campaign 2
+✓ Prova gerada em 2.3 s
+  destinatário: GD3ZHAVG5HEB3GM7UH33M56VLSVLEFDXKPOWS4LBXCCT3YFW5DGVQJJ6
+  nullifier desta campanha: 206d097373633ce4...
+  pacote para o relayer: .secrets/claims/campanha-2-206d09737363.json
+# exit 0
+
+$ npm run -s relayer:submit:ctg -- .secrets/claims/campanha-2-206d09737363.json
+Antes
+  ✓ ctg read aid.stats --expect {"matcher":"contains","value":"\"claimed\":1,"}: campanha 2 com 1 saques
+  ✓ ctg read aid.is_spent --expect false: nullifier livre
+  ✓ ctg read token.balance --expect "0": carteira GD3ZHAVG... com saldo 0
+
+ctg invoke aid.claim, enviado e pago pelo relayer GCFY54B4...
+  ✓ Invoke complete
+  ✓ transação b3675b984d58c891aa6737574980cd46779fa673d980abf23a561e2b3a209950 (2026-12-10T21:39:26Z, bem-sucedida, aid.claim deste nullifier)
+    https://stellar.expert/explorer/testnet/tx/b3675b984d58c891aa6737574980cd46779fa673d980abf23a561e2b3a209950
+
+Depois
+  ✓ ctg read aid.stats --expect {"matcher":"contains","value":"\"claimed\":2,"}: campanha 2 com 2 saques
+  ✓ ctg read aid.is_spent --expect true: nullifier gasto
+  ✓ ctg read token.balance --expect "3000000000": carteira recebeu 3000000000 (o valor da campanha)
+
+✓ Saque enviado só com o ctg invoke, sem assinatura da família.
+# exit 0
+
+$ npm run -s demo -- --pause 7
+Mandacaru · auxílio emergencial com saque anônimo · Stellar testnet
+Contrato aid CBVD3HSJCQAIZCZS2HT4MQPR42E42HVIWGCPMV2PEDIEDA7KPYIVQBJB
+Campanha 1: 32 famílias no cadastro único na abertura, teto de 8 saques, 1 saques, 500,00 BRLt pagos, 500,00 BRLt por família, saldo 3.500,00 BRLt
+  critérios: Canoas/RS, Eldorado do Sul/RS, São Leopoldo/RS, Porto Alegre/RS; renda até R$ 800,00 por pessoa
+Na rede há só folhas (hashes) do cadastro, a raiz e o hash dos critérios. Nenhum nome, nenhum CPF, nenhuma renda.
+
+1.  A família gera uma carteira nova e a prova (no aparelho dela; aqui, no terminal)
+  carteira nova: GBXZRYNV5V6FNA2XA36RAOEGAV5L4TZFIPRSTN7XAQPO3HOQ6DOTS7KU
+  (essa carteira nunca existiu na rede)
+  prova de conhecimento zero gerada em 2,3 s
+  a prova diz: "estou no cadastro, meu município está na lista desta campanha, minha renda está no limite,
+  e este é o meu nullifier desta campanha; pague esta carteira"
+  não diz qual família, nem o município, nem a renda; o contrato confere se o nullifier já foi gasto
+  só para a demo: é a família 2 do cadastro (Canoas/RS, R$ 120,00). A transação não revela isso.
+  o pacote entregue ao relayer: campanha, carteira, nullifier e prova. Nenhum segredo.
+
+2.  O relayer envia o saque. A família não assina nada.
+  ✓ saque confirmado na testnet
+    https://stellar.expert/explorer/testnet/tx/395630fccad894bb6af2a6da1d838bad77246f39b03d80a2307ca18ed70e68e5
+    enviado e pago (taxa) pelo relayer GCFY54B4...AIP2
+    a carteira nova GBXZRYNV...S7KU recebeu 500,00 BRLt
+
+3.  Fraude: prova forjada, enviada direto para a rede
+  pontos válidos da curva, mas a equação de verificação do Groth16 não fecha
+  ✗ recusada pelo contrato: InvalidProof (#8). Transação registrada como FAILED:
+    https://stellar.expert/explorer/testnet/tx/40edad5eba70f3c71cf86235a44b58c019901d38998d86133b3cb64158d983e9
+    nada foi pago; o nullifier continua livre
+
+4.  Fraude: o relayer troca a carteira de destino pela dele
+  ✗ recusada pelo contrato: InvalidProof (#8)
+    a carteira está amarrada na prova; trocar a carteira invalida a prova
+    (testada em simulação no RPC: recusada antes de virar transação, nada foi enviado)
+
+5.  Fraude: sacar de novo com o mesmo pacote
+  ✗ recusada pelo contrato: AlreadyClaimed (#7)
+    o nullifier desta família nesta campanha já está gasto
+    (testada em simulação no RPC: recusada antes de virar transação, nada foi enviado)
+
+6.  Fraude: prova válida desta campanha enviada à campanha 3
+  ✗ recusada pelo contrato: InvalidProof (#8)
+    a prova carrega a raiz, o escopo e os critérios da campanha 1; não vale em outra
+    (testada em simulação no RPC: recusada antes de virar transação, nada foi enviado)
+
+7.  Auditoria: qualquer pessoa confere as contas
+  campanha 1: teto 8, 2 saques, 1.000,00 BRLt pagos, saldo 3.000,00 BRLt
+  um saque a mais, exatamente 500,00 BRLt a mais pagos; as quatro fraudes não mudaram nada
+  dá para ver quanto saiu e quantas famílias sacaram, mas não quem sacou
+
+✓ Demo completa.
+# exit 0
+
+
+[749s] 4c. ataques
+$ npm run -s attack:not-eligible -- --reason municipio --campaign 1
+Campanha 1: Canoas/RS, Eldorado do Sul/RS, São Leopoldo/RS, Porto Alegre/RS; renda até R$ 800,00
+Família 13 do cadastro (folha 12 da árvore da campanha): Novo Hamburgo/RS, renda R$ 400,00 por pessoa
+
+✓ com os atributos verdadeiros (Novo Hamburgo/RS, R$ 400,00): o witness falhou em AssertInList, nenhuma prova gerada
+    Assert Failed no circuito: AssertInList, criteria.circom:20: prod[n - 1] === 0;
+    Assert Failed no circuito: AidClaim, main.circom:82: inList.list[i] <== municipios[i];
+✓ mentindo o município (Canoas/RS): o witness falhou em AidClaim, linha 62, nenhuma prova gerada
+    Assert Failed no circuito: AidClaim, main.circom:62: root === merkle.root;
+
+✓ Sem prova, não há saque: nada foi enviado à rede, e a campanha não mudou
+# exit 0
+
+$ npm run -s attack:not-eligible -- --reason renda --campaign 2
+Campanha 2: Crateús/CE, Quixadá/CE, Tauá/CE, Patos/PB, Sousa/PB, Arcoverde/PE, Salgueiro/PE, Serra Talhada/PE; renda até R$ 600,00
+Família 17 do cadastro (folha 16 da árvore da campanha): Quixadá/CE, renda R$ 610,00 por pessoa
+
+✓ com os atributos verdadeiros (Quixadá/CE, R$ 610,00): o witness falhou em AssertLessEqThan, nenhuma prova gerada
+    Assert Failed no circuito: Num2Bits, bits.circom:17: acc === in;
+    Assert Failed no circuito: AssertLessEqThan, criteria.circom:34: diff.in <== in[1] - in[0];
+    Assert Failed no circuito: AidClaim, main.circom:93: rendaLeq.in[1] <== rendaMax;
+✓ mentindo a renda (R$ 600,00): o witness falhou em AidClaim, linha 62, nenhuma prova gerada
+    Assert Failed no circuito: AidClaim, main.circom:62: root === merkle.root;
+
+✓ Sem prova, não há saque: nada foi enviado à rede, e a campanha não mudou
+# exit 0
+
+$ npm run -s attack:late-family -- --campaign 1
+Campanha 1: aberta com 32 famílias; o cadastro tem 142 agora.
+Família 37 (Canoas/RS, R$ 380,00): se encaixa nos critérios, cadastrada depois da abertura (folha 36).
+
+✓ familia:prove para antes da prova: a família 37 foi cadastrada depois da abertura da campanha 1: não está na raiz dela
+  prova gerada à força com a raiz do cadastro de agora, que tem a folha dela
+antes:  nullifier gasto: false, saldo de GBWS634O...: 0,00 BRLt
+✓ família cadastrada depois da abertura: recusado pelo contrato com InvalidProof
+depois: nullifier gasto: false, saldo de GBWS634O...: 0,00 BRLt
+# exit 0
+
+$ npm run -s attack:cross-campaign -- --from 1 --to 3
+Família 3 (Canoas/RS): elegível na campanha 1 e também na 3. Prova feita para a campanha 1, enviada à 3.
+
+prova da campanha 1 gerada em 2.3 s
+controle: na campanha 1, o pacote seria aceito
+simulação na campanha 3: InvalidProof
+
+antes:  campanha 3: 2 saques; nullifier gasto: false, saldo de GCZ6ZH4X...: 0,00 BRLt
+status no ledger: FAILED  https://stellar.expert/explorer/testnet/tx/bda1d3a65d4fbbeb1e5565fc5b322974bb8f2bbc45af66e0e9e86b77ceb73168
+resultado da operação: invokeHostFunctionTrapped
+erros nos eventos de diagnóstico: contrato #8
+depois: campanha 3: 2 saques; nullifier gasto: false, saldo de GCZ6ZH4X...: 0,00 BRLt
+✓ transação FAILED no ledger com InvalidProof (#8): a prova da campanha 1 não vale na 3; nada pago, e a família continua podendo sacar nas duas
+# exit 0
+
+$ npm run -s attack:tampered -- --campaign 2
+controle: o pacote original seria aceito
+antes:  nullifier gasto: false, saldo de GABEIZPW...: 0,00 BRLt
+✓ prova forjada: recusado pelo contrato com InvalidProof
+depois: nullifier gasto: false, saldo de GABEIZPW...: 0,00 BRLt
+# exit 0
+
+$ npm run -s attack:swap-recipient -- --campaign 1
+controle: o pacote para GBDOAIVC... seria aceito
+ladrão troca o destinatário por GBTUS2JY...
+antes:  nullifier gasto: false, saldo de GBTUS2JY...: 0,00 BRLt
+✓ destinatário trocado: recusado pelo contrato com InvalidProof
+depois: nullifier gasto: false, saldo de GBTUS2JY...: 0,00 BRLt
+# exit 0
+
+$ npm run -s attack:replay
+antes:  nullifier gasto: true, saldo de GBXZRYNV...: 500,00 BRLt
+✓ saque repetido: recusado pelo contrato com AlreadyClaimed
+depois: nullifier gasto: true, saldo de GBXZRYNV...: 500,00 BRLt
+# exit 0
+
+$ npm run -s attack:alias
+nullifier gasto 15bb77ecf9a2..., tentando com + R
+antes:  nullifier gasto: true, saldo de GBXZRYNV...: 500,00 BRLt
+✓ nullifier com alias (n + R): recusado pelo contrato com NonCanonicalNullifier
+depois: nullifier gasto: true, saldo de GBXZRYNV...: 500,00 BRLt
+# exit 0
+
+$ npm run -s attack:failed-tx -- --campaign 1
+antes:  nullifier gasto: false, saldo de GDBE3KHZ...: 0,00 BRLt
+status no ledger: FAILED  https://stellar.expert/explorer/testnet/tx/543827287ab797af41750a56debb0bfda1dc89acb9b50feb61c12d9514da67f4
+resultado da operação: invokeHostFunctionTrapped
+erros nos eventos de diagnóstico: contrato #8
+depois: nullifier gasto: false, saldo de GDBE3KHZ...: 0,00 BRLt
+✓ transação FAILED no ledger com InvalidProof (#8), nada pago, e a família continua podendo sacar
+# exit 0
+
+$ npm run -s familia:prove -- --family 24 --campaign 2
+✓ Prova gerada em 2.3 s
+  destinatário: GBQQK3KS3YW6CI5V5RD6MFONYAW4FUIXAULKIY2WY2YETNPWPZCN2IS6
+  nullifier desta campanha: 450abcdf30e265c1...
+  pacote para o relayer: .secrets/claims/campanha-2-450abcdf30e2.json
+# exit 0
+
+$ npm run -s attack:cli -- .secrets/claims/campanha-2-206d09737363.json .secrets/claims/campanha-2-450abcdf30e2.json
+
+▶ Replay: o mesmo saque enviado de novo
+  ✓ ctg read --expect (antes): campanha com 2 saques, nullifier gasto=true, GD3ZHAVG... com "3000000000"
+  ✓ ctg invoke recusado pelo contrato: Error(Contract, #7) AlreadyClaimed (exit 1)
+  ✓ ctg read --expect (depois): campanha com 2 saques, nullifier gasto=true, GD3ZHAVG... com "3000000000"
+
+▶ Nullifier + R: o mesmo número módulo R (issue #339 do Caatinga)
+  ✓ ctg read --expect (antes): campanha com 2 saques, nullifier gasto=true, GD3ZHAVG... com "3000000000"
+  ✓ ctg invoke recusado pelo contrato: Error(Contract, #5) NonCanonicalNullifier (exit 1)
+  ✓ ctg read --expect (depois): campanha com 2 saques, nullifier gasto=true, GD3ZHAVG... com "3000000000"
+
+controle: ctg read aid.claim com o destinatário original seria aceito
+
+▶ Relayer desonesto: prova intacta, destinatário trocado pelo endereço do relayer
+  ✓ ctg read --expect (antes): campanha com 2 saques, nullifier gasto=false, GCFY54B4... com "0"
+  ✓ ctg invoke recusado pelo contrato: Error(Contract, #8) InvalidProof (exit 1)
+  ✓ ctg read --expect (depois): campanha com 2 saques, nullifier gasto=false, GCFY54B4... com "0"
+
+✓ Todos os ataques foram recusados e o estado não mudou.
+# exit 0
+
+
+[855s] 4d. TTL, campanha 4 do site e auditoria
+$ npm run -s orgao:extend -- --campaigns 4
+Ledger atual 6183060. Renovando 13 entradas até o ledger 9293060 (cerca de 180 dias).
+
+  antes  instância token              vive até 6303940 (7.0 dias)
+  antes  código token                 vive até 9287319 (179.6 dias)
+  antes  instância verifier           vive até 6303942 (7.0 dias)
+  antes  código verifier              vive até 6303941 (7.0 dias)
+  antes  instância aid                vive até 6701384 (30.0 dias)
+  antes  código aid                   vive até 9287319 (179.6 dias)
+  antes  aid Tree()                   vive até 8256588 (120.0 dias)
+  antes  aid Page(0)                  vive até 8256588 (120.0 dias)
+  antes  aid Campaign(1)              vive até 8256589 (120.0 dias)
+  antes  aid Campaign(2)              vive até 8256590 (120.0 dias)
+  antes  aid Campaign(3)              vive até 8256592 (120.0 dias)
+  antes  aid Campaign(4)              vive até 8256597 (120.0 dias)
+  antes  token Balance(aid)           vive até 6701400 (30.0 dias)
+
+✓ TTL renovado  https://stellar.expert/explorer/testnet/tx/e1b918abca88bdfd5798811ea263684ee041929d2cad8a23d3a238d33a1b40e5  taxa cobrada 36.0776092 XLM (máxima oferecida 41.4995962 XLM)
+
+  ✓ depois instância token              vive até 9293062 (180.0 dias)
+  ✓ depois código token                 vive até 9293062 (180.0 dias)
+  ✓ depois instância verifier           vive até 9293062 (180.0 dias)
+  ✓ depois código verifier              vive até 9293062 (180.0 dias)
+  ✓ depois instância aid                vive até 9293062 (180.0 dias)
+  ✓ depois código aid                   vive até 9293062 (180.0 dias)
+  ✓ depois aid Tree()                   vive até 9293062 (180.0 dias)
+  ✓ depois aid Page(0)                  vive até 9293062 (180.0 dias)
+  ✓ depois aid Campaign(1)              vive até 9293062 (180.0 dias)
+  ✓ depois aid Campaign(2)              vive até 9293062 (180.0 dias)
+  ✓ depois aid Campaign(3)              vive até 9293062 (180.0 dias)
+  ✓ depois aid Campaign(4)              vive até 9293062 (180.0 dias)
+  ✓ depois token Balance(aid)           vive até 9293062 (180.0 dias)
+# exit 0
+
+$ npm run -s familia:prove -- --family 43 --campaign 4
+✓ Prova gerada em 2.3 s
+  destinatário: GARMQQ3FH7JHMMUXH7VVUAKHSV2GN36PHOKHL4HH4KYMXPS74MXGTQOU
+  nullifier desta campanha: 12abef1a34665904...
+  pacote para o relayer: .secrets/claims/campanha-4-12abef1a3466.json
+# exit 0
+
+$ npm run -s relayer:submit -- .secrets/claims/campanha-4-12abef1a3466.json
+✓ Saque confirmado  https://stellar.expert/explorer/testnet/tx/c61e1e51dd4d860e1b0a1687632804f9a613499a0c74fd498622ed174218f530
+  enviado pelo relayer GCFY54B4KVNMKFII65ALFHIM5H5UOYCISMWXZV7COAR7FUFGVSE6AIP2
+  GARMQQ3FH7JHMMUXH7VVUAKHSV2GN36PHOKHL4HH4KYMXPS74MXGTQOU recebeu 10,00 BRLt (saldo 10,00 BRLt)
+  nullifier gasto: true
+# exit 0
+
+$ npm run -s site:credentials:v3 -- --spent .secrets/claims/campanha-4-12abef1a3466.json --hash c61e1e51dd4d860e1b0a1687632804f9a613499a0c74fd498622ed174218f530
+✓ 100 credenciais (70 elegíveis) da campanha 4 em web/public/demo/v3/credenciais-campanha-4.json
+  conferidos contra o contrato: cadastro na mesma ordem, raiz da abertura, critérios, e nenhuma família do site na raiz das outras 3 campanhas
+✓ pacote de um saque já feito em web/public/demo/v3/saque-ja-feito.json
+# exit 0
+
+# O site e o site:e2e usam os IDs fixos de web/src/config.ts (os da implantação anterior): troca-se pelos deste grafo.
+$ for c in token verifier aid; do new=$(jq -r ".networks.testnet.contracts.$c.contractId" caatinga.artifacts.json); sed -i -E "s/^(  $c: \")[A-Z0-9]{56}(\",)/\1$new\2/" web/src/config.ts; done; grep -A4 "^export const CONTRACTS" web/src/config.ts
+export const CONTRACTS = {
+  aid: "CBVD3HSJCQAIZCZS2HT4MQPR42E42HVIWGCPMV2PEDIEDA7KPYIVQBJB",
+  verifier: "CDAALTLOWTGTFE6QAESTETBCKYLKZAEROEX2JYLKXCZD4F75PX25PIQR",
+  token: "CB7QYBIMURDI2P7L3CNFB75IJY3BCIMSJYTCZWTTQSN74K4CJMXRFS5J",
+} as const;
+# exit 0
+
+$ npm run -s site:e2e
+[  0.7 s] aid CBVD3HSJCQAIZCZS2HT4MQPR42E42HVIWGCPMV2PEDIEDA7KPYIVQBJB, campanha 4, 100 credenciais de demonstração (70 se encaixam)
+[  0.7 s] regras lidas do stats: Canoas/RS, Porto Alegre/RS, Lajeado/RS, Patos/PB, Quixadá/CE, Recife/PE; renda até R$ 500,00 por pessoa
+[  0.7 s] antes: 1 de 80 saques (teto), 142 famílias no cadastro da abertura, 10,00 BRLt pagos, saldo 790,00 BRLt
+[  1.0 s] saque com a credencial de demonstração nº 2 (família 44 do cadastro, Porto Alegre/RS, renda R$ 150,00): se encaixa, conferido antes de provar
+[  1.1 s]   wallet   GCNN4YP4YZXJQIEEHHOINJT5VWWASCVMCEA5QSRBACIQV7ELLRUFBNLJ
+[  1.5 s]   tree     folha 44 de 142 do cadastro da abertura, raiz e hash dos critérios conferem com os do contrato
+[  1.5 s]   circuit  6136318 bytes
+[  4.0 s]   prove    prova gerada em 2.3 s
+[ 10.6 s]   relayer  GAHGGKZPKB4G5LMEMUAYGYDZZU5LID4I26KAFB7CRVM5R75G7P4Y3RVO
+[ 14.6 s]   submit   https://stellar.expert/explorer/testnet/tx/c70ff732b16f1f294fb872038372ea4d2438e008bf39a03c3c2dba7a5653e0b4
+[ 14.7 s]   balance  10,00 BRLt
+[ 14.7 s]   o que saiu do "navegador": campanha 4, destinatário GCNN4YP4YZXJQIEEHHOINJT5VWWASCVMCEA5QSRBACIQV7ELLRUFBNLJ,
+[ 14.7 s]   nullifier 2b95620caac9c265216f3fe75fef7dcafed478388b02bad81c3642f8991201c7, prova de 384 bytes
+[ 14.7 s]   enviado pela conta descartável GAHGGKZPKB4G5LMEMUAYGYDZZU5LID4I26KAFB7CRVM5R75G7P4Y3RVO
+[ 14.9 s] ✓ a carteira nova recebeu 10,00 BRLt (o valor por família)
+[ 15.1 s] ✓ o nullifier ficou gasto
+[ 15.1 s] ✓ a campanha passou de 1 para 2 saques
+[ 15.1 s] ✓ total pago 20,00 BRLt
+[ 15.1 s] ✓ saldo da campanha 780,00 BRLt
+[ 15.1 s] fraude (a): repetir o saque que acabou de acontecer
+[ 15.5 s] ✓ saque repetido: AlreadyClaimed (#7)
+[ 15.5 s] ✓ saque repetido: nada mudou (nullifier gasto true, saldo de quem receberia 10,00 BRLt)
+[ 15.5 s] fraude (b): a credencial nº 8 (Curitiba/PR, renda R$ 500,00) tenta gerar a prova
+ERROR:  4 Error in template AssertInList_71 line: 20
+Error in template AidClaim_74 line: 82
+
+[ 16.0 s] ✓ fora da regra (municipio): sem prova, o witness falhou em AssertInList, linha 20, em 0.1 s; nada a enviar
+[ 16.0 s] fraude (b): a credencial nº 4 (Patos/PB, renda R$ 790,00) tenta gerar a prova
+ERROR:  4 Error in template Num2Bits_72 line: 17
+Error in template AssertLessEqThan_73 line: 34
+Error in template AidClaim_74 line: 93
+
+[ 16.5 s] ✓ fora da regra (renda): sem prova, o witness falhou em AssertLessEqThan, linha 34, em 0.1 s; nada a enviar
+[ 16.8 s] prova válida de outra credencial (nº 3), sem enviar, para as fraudes (c), (d) e (e)
+[ 18.4 s]   prova gerada em 1.2 s, para GDNV5ZQDBCWN6HXH3NRPIJTZ4FYITRHKW6WFDCLVO2O6AZFQGWU2IGO3
+[ 18.4 s] fraude (c): relayer troca o destinatário
+[ 19.1 s] ✓ destinatário trocado: controle, o pacote original seria aceito
+[ 19.1 s] ✓ destinatário trocado: InvalidProof (#8)
+[ 19.1 s] ✓ destinatário trocado: nada mudou (nullifier gasto false, saldo de quem receberia 0,00 BRLt)
+[ 19.1 s] fraude (d): prova adulterada (C vira A)
+[ 19.8 s] ✓ prova adulterada: controle, o pacote original seria aceito
+[ 19.8 s] ✓ prova adulterada: InvalidProof (#8)
+[ 19.8 s] ✓ prova adulterada: nada mudou (nullifier gasto false, saldo de quem receberia 0,00 BRLt)
+[ 19.8 s] fraude (e): a mesma prova numa campanha com outras regras (a 1)
+[ 20.4 s] ✓ prova de outra campanha: controle, o pacote original seria aceito
+[ 20.4 s] ✓ prova de outra campanha: InvalidProof (#8)
+[ 20.4 s] ✓ prova de outra campanha: nada mudou (nullifier gasto false, saldo de quem receberia 0,00 BRLt)
+[ 20.6 s] ✓ a credencial nº 3 continua podendo sacar
+[ 20.6 s] ✓ ponta a ponta: saque real e cinco fraudes recusadas
+# exit 0
+
+$ npm run -s verify-root
+Contrato aid CBVD3HSJCQAIZCZS2HT4MQPR42E42HVIWGCPMV2PEDIEDA7KPYIVQBJB
+Cadastro único: 142 folhas publicadas, 142 distintas (o contrato registra 142)
+  raiz atual on-chain:    11f75585a67d854ddbd3c4581cf7155c05770b3c151fbaa49fe462a584373783
+  raiz atual recalculada: 11f75585a67d854ddbd3c4581cf7155c05770b3c151fbaa49fe462a584373783
+
+Campanhas que existem: 1, 2, 3, 4
+
+Campanha 1: aberta com as 32 primeiras folhas
+  raiz on-chain:    4f5a287d6ad3758663204bb1bb0498321d2a4be85cf8df50a34f1c9d74d51328
+  raiz recalculada: 4f5a287d6ad3758663204bb1bb0498321d2a4be85cf8df50a34f1c9d74d51328
+  municípios: Canoas/RS, Eldorado do Sul/RS, São Leopoldo/RS, Porto Alegre/RS; renda até R$ 800,00 por pessoa
+  critérios on-chain:     0bd200964ac5342646b4facb745d59e9a431963fdb8d1b0d2380c5b015235c32
+  critérios recalculados: 0bd200964ac5342646b4facb745d59e9a431963fdb8d1b0d2380c5b015235c32
+  saques: 2 de no máximo 8, 1.000,00 BRLt pagos, saldo 3.000,00 BRLt
+  saque até 2027-02-08T21:36:31.000Z, aberta
+
+Campanha 2: aberta com as 32 primeiras folhas
+  raiz on-chain:    4f5a287d6ad3758663204bb1bb0498321d2a4be85cf8df50a34f1c9d74d51328
+  raiz recalculada: 4f5a287d6ad3758663204bb1bb0498321d2a4be85cf8df50a34f1c9d74d51328
+  municípios: Crateús/CE, Quixadá/CE, Tauá/CE, Patos/PB, Sousa/PB, Arcoverde/PE, Salgueiro/PE, Serra Talhada/PE; renda até R$ 600,00 por pessoa
+  critérios on-chain:     3099fcf66062d77c8a3c34e54003bf47116b62e2c1fc67a655014c9cd34952a6
+  critérios recalculados: 3099fcf66062d77c8a3c34e54003bf47116b62e2c1fc67a655014c9cd34952a6
+  saques: 2 de no máximo 9, 600,00 BRLt pagos, saldo 2.100,00 BRLt
+  saque até 2027-02-08T21:36:36.000Z, aberta
+
+Campanha 3: aberta com as 42 primeiras folhas
+  raiz on-chain:    4b4604d1d488a2d7848e3263423fefa4c8e6fe21654bb83195416c3da18733df
+  raiz recalculada: 4b4604d1d488a2d7848e3263423fefa4c8e6fe21654bb83195416c3da18733df
+  municípios: Canoas/RS, Eldorado do Sul/RS, São Leopoldo/RS, Porto Alegre/RS, Novo Hamburgo/RS, Lajeado/RS, Encantado/RS, Cruzeiro do Sul/RS; renda até R$ 1.000,00 por pessoa
+  critérios on-chain:     4b7c28789c89e07a104840ade58f6dffeacb62eadc7c3b70fbedaa99a5805158
+  critérios recalculados: 4b7c28789c89e07a104840ade58f6dffeacb62eadc7c3b70fbedaa99a5805158
+  saques: 2 de no máximo 17, 500,00 BRLt pagos, saldo 3.750,00 BRLt
+  saque até 2027-02-08T21:36:46.000Z, aberta
+
+Campanha 4: aberta com as 142 primeiras folhas
+  raiz on-chain:    11f75585a67d854ddbd3c4581cf7155c05770b3c151fbaa49fe462a584373783
+  raiz recalculada: 11f75585a67d854ddbd3c4581cf7155c05770b3c151fbaa49fe462a584373783
+  municípios: Canoas/RS, Porto Alegre/RS, Lajeado/RS, Patos/PB, Quixadá/CE, Recife/PE; renda até R$ 500,00 por pessoa
+  critérios on-chain:     052aa3482743db5564e0cb955fe0346ae3ce88a73cbcef8c2333cef0714a8f60
+  critérios recalculados: 052aa3482743db5564e0cb955fe0346ae3ce88a73cbcef8c2333cef0714a8f60
+  saques: 2 de no máximo 80, 20,00 BRLt pagos, saldo 780,00 BRLt
+  saque até 2027-02-08T21:37:11.000Z, aberta
+
+✓ Campanhas 1, 2, 3, 4: as raízes são as das folhas publicadas, sem repetidos; os critérios, os publicados; saques, teto e total pago batem
+# exit 0
+
+$ git status --short
+ M caatinga.artifacts.json
+ M web/public/demo/v3/credenciais-campanha-4.json
+ M web/public/demo/v3/saque-ja-feito.json
+ M web/src/config.ts
+# exit 0
+
+
+[903s] fim do passo 4
+
+[928s] 5. conferências do Caatinga sobre o grafo novo
+$ npx ctg status --network testnet
+✔ Project: mandacaru
+
+ℹ Network: testnet (flag)
+ℹ CONTRACT  CONTRACT ID  WASM HASH  DEPLOYED  BINDINGS  DEPS
+ℹ ────────  ───────────  ─────────  ────────  ────────  ───────────────
+ℹ token     CB7QY…FS5J   00d3a917   ✓         unknown   —
+ℹ verifier  CDAAL…PIQR   ceb76c29   ✓         unknown   —
+ℹ aid       CBVD3…QBJB   9a9e8013   ✓         unknown   verifier, token
+⚠ Bindings unknown for token (frontend bindings are not configured)
+⚠   Add a frontend section to caatinga.config.ts:
+⚠ 
+⚠     frontend: {
+⚠       bindingsOutput: "./src/contracts/generated"
+⚠     }
+⚠ 
+⚠   Bindings are written to that directory, one subdirectory per contract.
+⚠ Bindings unknown for verifier (frontend bindings are not configured)
+⚠   Add a frontend section to caatinga.config.ts:
+⚠ 
+⚠     frontend: {
+⚠       bindingsOutput: "./src/contracts/generated"
+⚠     }
+⚠ 
+⚠   Bindings are written to that directory, one subdirectory per contract.
+⚠ Bindings unknown for aid (frontend bindings are not configured)
+⚠   Add a frontend section to caatinga.config.ts:
+⚠ 
+⚠     frontend: {
+⚠       bindingsOutput: "./src/contracts/generated"
+⚠     }
+⚠ 
+⚠   Bindings are written to that directory, one subdirectory per contract.
+
+ℹ ZK circuits:
+ℹ   claim: up to date
+ℹ     ceremony: MPC (imported, verified 2026-12-10)
+ℹ     No input.json found at ./circuits/claim/input.json.
+# exit 0
+
+$ npx ctg inspect token --network testnet
+ℹ Network: testnet (flag)
+ℹ Inspect: token
+ℹ Contract ID: CB7QYBIMURDI2P7L3CNFB75IJY3BCIMSJYTCZWTTQSN74K4CJMXRFS5J
+ℹ Artifact WASM hash: 00d3a917dce5a45fbffcea32d581c705823faeca1d74af337da10754853e87d9
+ℹ Deployed at: 2026-12-10T21:35:56.896Z
+ℹ History entries: 3
+ℹ On-chain: reachable — Contract interface reachable on network.
+ℹ Local WASM: matches artifact
+ℹ   Local hash: 00d3a917dce5a45fbffcea32d581c705823faeca1d74af337da10754853e87d9
+# exit 0
+
+$ npx ctg inspect verifier --network testnet
+ℹ Network: testnet (flag)
+ℹ Inspect: verifier
+ℹ Contract ID: CDAALTLOWTGTFE6QAESTETBCKYLKZAEROEX2JYLKXCZD4F75PX25PIQR
+ℹ Artifact WASM hash: ceb76c29c7f3cc8fc1d8b2957a92818ee4e68e3ef2daff0b7fddc21a74ddabd1
+ℹ Deployed at: 2026-12-10T21:36:07.785Z
+ℹ History entries: 3
+ℹ On-chain: reachable — Contract interface reachable on network.
+ℹ Local WASM: matches artifact
+ℹ   Local hash: ceb76c29c7f3cc8fc1d8b2957a92818ee4e68e3ef2daff0b7fddc21a74ddabd1
+# exit 0
+
+$ npx ctg inspect aid --network testnet
+ℹ Network: testnet (flag)
+ℹ Inspect: aid
+ℹ Contract ID: CBVD3HSJCQAIZCZS2HT4MQPR42E42HVIWGCPMV2PEDIEDA7KPYIVQBJB
+ℹ Artifact WASM hash: 9a9e8013c1e79bd20f57a41747df6267008e2d4e0e5bf2e33ba13b4fcae1022e
+ℹ Deployed at: 2026-12-10T21:36:12.256Z
+ℹ History entries: 3
+ℹ On-chain: reachable — Contract interface reachable on network.
+ℹ Local WASM: matches artifact
+ℹ   Local hash: 9a9e8013c1e79bd20f57a41747df6267008e2d4e0e5bf2e33ba13b4fcae1022e
+ℹ Dependencies: verifier, token
+# exit 0
+
+$ npx ctg zk invoke claim --embed-vk --network testnet --source relayer
+ℹ Network: testnet (flag)
+✔ Proof verified for circuit "claim"
+
+ℹ Verifier: verifier
+ℹ Contract ID: CDAALTLOWTGTFE6QAESTETBCKYLKZAEROEX2JYLKXCZD4F75PX25PIQR
+ℹ Public signals: 8445412346429737580312741208993140660393927051518578138892351394213485891963, 8126319902561650106594258223253687809653092729595048554239273592177607260035, 155252579169401430213935541761342547203075254299531927283144593611426845347, 288872555999939367529074643931111823535562932550683495849065471483394172239, 2336898749542805012320261058961614576119500135618219677844248746425238327136
+# exit 0
+
+# public.json adulterado: criteriaHash + 1
+$ npx ctg zk invoke claim --embed-vk --network testnet --source relayer
+ℹ Network: testnet (flag)
+
+──────────────────────────────────────────────────
+  ✖ Error
+──────────────────────────────────────────────────
+  Verifier returned false.
+
+  Code: CAATINGA_ZK_VERIFICATION_FAILED
+──────────────────────────────────────────────────
+
+# exit 1
+
+$ npx ctg estimate verify claim --network testnet
+ℹ Network: testnet (flag)
+ℹ Estimates for verifying circuit "claim" with 5 public signal(s):
+ℹ   CPU:     58,300,000 / 400,000,000 insn (14.6%)
+ℹ   Memory:  294 KB / 40960 KB (0.7%)
+ℹ Verifier contract: verifier
+⚠ Estimates are fitted to testnet simulations of the Caatinga verifier and depend only on the public-signal count. Simulate the real call with `stellar contract invoke --send=no` (or scripts/zk-verify-benchmark.mjs) for exact numbers.
+# exit 0
+
+
+[937s] fim das conferências
+
+[958s] 6. custos e registros do Horizon
+$ npm run -s tx:costs -- 094dd5137bf77468ad156db4090270b3c3fbab81051e4b550c62e1515cc0ebe3 2d492921a5753d0dae9487176534cbeef6b643f1d4e5b86609f4b1368a513b5d 3c1ce0e74948595fe478681fba6e36b16fcf41ba6906ec4f08795ec6b53ad414 95d192c48ac1ec5a17ec6b7e52e154a6ea67c78cfa969e17de283c5f05a60d02 bd983d369a1a5e2eb419be899b94165edddf26d1913bc55c36c3bfca88d6d13f 120f130ba54a1d51cdc7292b437c8e8bfcfe0cc0dd70909a4c2ce7c578f8abe4 699089c75ca14adc67e2b3c1b3c8969e58681053d79f6d828fb25e62fff841ef e7d6afb8160b781e82f64c9bb106d09e13509c75ce6a94cb06631c1ae1b7e184 0e535ec673b07506ef51bef76a1300cc0ef7f5bc1f80c74d67c0bb5d6dc7d41b 4806a852ce2effec6ab9ee3aa169b62cb0b2dd97cf70a538ff754b075d556e50 c61e1e51dd4d860e1b0a1687632804f9a613499a0c74fd498622ed174218f530 b3675b984d58c891aa6737574980cd46779fa673d980abf23a561e2b3a209950 c70ff732b16f1f294fb872038372ea4d2438e008bf39a03c3c2dba7a5653e0b4 bda1d3a65d4fbbeb1e5565fc5b322974bb8f2bbc45af66e0e9e86b77ceb73168 543827287ab797af41750a56debb0bfda1dc89acb9b50feb61c12d9514da67f4 e1b918abca88bdfd5798811ea263684ee041929d2cad8a23d3a238d33a1b40e5
+hash              status   instruções (% do limite)   footprint só leitura/escrita   bytes escritos (% do limite)   taxa (XLM)
+094dd5137bf77468  SUCCESS    39.839.365 (10.0%)            2 / 34                6.104 (4.6%)              2.5854
+2d492921a5753d0d  SUCCESS    11.847.005 (3.0%)            2 / 12                3.648 (2.8%)              0.6954
+3c1ce0e74948595f  SUCCESS    41.013.175 (10.3%)            2 / 34                7.616 (5.8%)              2.2243
+95d192c48ac1ec5a  SUCCESS     6.055.115 (1.5%)            2 / 6                 6.480 (4.9%)              0.2787
+bd983d369a1a5e2e  SUCCESS    22.497.222 (5.6%)            3 / 1                   536 (0.4%)              0.2274
+120f130ba54a1d51  SUCCESS    22.512.051 (5.6%)            3 / 1                   568 (0.4%)              0.2409
+699089c75ca14adc  SUCCESS    26.811.958 (6.7%)            3 / 1                   568 (0.4%)              0.2411
+e7d6afb8160b781e  SUCCESS    26.802.998 (6.7%)            3 / 1                   552 (0.4%)              0.2343
+0e535ec673b07506  SUCCESS     1.527.688 (0.4%)            4 / 3                   828 (0.6%)              0.0009
+4806a852ce2effec  SUCCESS    62.344.685 (15.6%)            6 / 4                   964 (0.7%)              0.0761
+c61e1e51dd4d860e  SUCCESS    62.346.280 (15.6%)            6 / 4                   980 (0.7%)              0.0761
+b3675b984d58c891  SUCCESS    62.347.876 (15.6%)            6 / 4                   996 (0.8%)              0.0761
+c70ff732b16f1f29  SUCCESS    62.346.280 (15.6%)            6 / 4                   980 (0.7%)              0.0761
+bda1d3a65d4fbbeb  FAILED     74.813.622 (18.7%)            6 / 4                   964 (0.7%)              0.0032
+543827287ab797af  FAILED     62.344.685 (15.6%)            6 / 4                   964 (0.7%)              0.0028
+e1b918abca88bdfd  SUCCESS             0 (0.0%)           13 / 0                     0 (0.0%)              36.0776
+# exit 0
+
+$ python3 /home/<usuario>/limpo-v3/horizon.py /home/<usuario>/limpo-v3/evid /home/<usuario>/limpo-v3/horizon GCBVRXUGT626F3GBKEIPRU6XIGXVLG5EGEJHSXZHODFSHVHUFROZSKIE '*.log' > /home/<usuario>/limpo-v3/evid/horizon-registros.log; wc -l < /home/<usuario>/limpo-v3/evid/horizon-registros.log; grep -c FAILED /home/<usuario>/limpo-v3/evid/horizon-registros.log; grep ^deploy /home/<usuario>/limpo-v3/evid/horizon-registros.log
+40
+3
+deploy 8979d62f4d344162cd988c28e8fe0f4d97f3403509b4e9d05e698f4010bafaef CreateContractV2 2026-12-10T21:35:56Z
+deploy fa1aabfb67a62f22c4329056e18250f965956e1b46fe63a045129b7e585acfe7 UploadContractWasm 2026-12-10T21:36:01Z
+deploy 78db294da94f9deb84b211ebc394dc960eba436ead8bb4c90750163aacb2e3b3 CreateContract 2026-12-10T21:36:06Z
+deploy 9cb626428f1459def82ea17ed373593a5c5fa44fa4123393ca71ffe4c7a5afc7 CreateContractV2 2026-12-10T21:36:11Z
+# exit 0
+
+$ python3 /home/<usuario>/limpo-v3/horizon.py /home/<usuario>/limpo-v3/evid /home/<usuario>/limpo-v3/horizon - 'site/*.log' > /home/<usuario>/limpo-v3/evid/site/horizon-registros.log; cat /home/<usuario>/limpo-v3/evid/site/horizon-registros.log
+c70ff732b16f1f294fb872038372ea4d2438e008bf39a03c3c2dba7a5653e0b4 ok 6183068 2026-12-10T21:43:11Z 761478
+# exit 0
+
+$ ls /home/<usuario>/limpo-v3/horizon | wc -l
+36
+# exit 0
+
+
+[987s] fim
+
+[1511s] 7. custos de novo, com o primeiro fund (a doação do doador à campanha 4)
+$ npm run -s tx:costs -- 094dd5137bf77468ad156db4090270b3c3fbab81051e4b550c62e1515cc0ebe3 2d492921a5753d0dae9487176534cbeef6b643f1d4e5b86609f4b1368a513b5d 3c1ce0e74948595fe478681fba6e36b16fcf41ba6906ec4f08795ec6b53ad414 95d192c48ac1ec5a17ec6b7e52e154a6ea67c78cfa969e17de283c5f05a60d02 bd983d369a1a5e2eb419be899b94165edddf26d1913bc55c36c3bfca88d6d13f 120f130ba54a1d51cdc7292b437c8e8bfcfe0cc0dd70909a4c2ce7c578f8abe4 699089c75ca14adc67e2b3c1b3c8969e58681053d79f6d828fb25e62fff841ef e7d6afb8160b781e82f64c9bb106d09e13509c75ce6a94cb06631c1ae1b7e184 dcb55ddc37c59cd6332daacb089d48a4cc9ab373a9e84bc8aaffb89fd2aa0024 0e535ec673b07506ef51bef76a1300cc0ef7f5bc1f80c74d67c0bb5d6dc7d41b 4806a852ce2effec6ab9ee3aa169b62cb0b2dd97cf70a538ff754b075d556e50 c61e1e51dd4d860e1b0a1687632804f9a613499a0c74fd498622ed174218f530 b3675b984d58c891aa6737574980cd46779fa673d980abf23a561e2b3a209950 c70ff732b16f1f294fb872038372ea4d2438e008bf39a03c3c2dba7a5653e0b4 bda1d3a65d4fbbeb1e5565fc5b322974bb8f2bbc45af66e0e9e86b77ceb73168 543827287ab797af41750a56debb0bfda1dc89acb9b50feb61c12d9514da67f4 e1b918abca88bdfd5798811ea263684ee041929d2cad8a23d3a238d33a1b40e5
+hash              status   instruções (% do limite)   footprint só leitura/escrita   bytes escritos (% do limite)   taxa (XLM)
+094dd5137bf77468  SUCCESS    39.839.365 (10.0%)            2 / 34                6.104 (4.6%)              2.5854
+2d492921a5753d0d  SUCCESS    11.847.005 (3.0%)            2 / 12                3.648 (2.8%)              0.6954
+3c1ce0e74948595f  SUCCESS    41.013.175 (10.3%)            2 / 34                7.616 (5.8%)              2.2243
+95d192c48ac1ec5a  SUCCESS     6.055.115 (1.5%)            2 / 6                 6.480 (4.9%)              0.2787
+bd983d369a1a5e2e  SUCCESS    22.497.222 (5.6%)            3 / 1                   536 (0.4%)              0.2274
+120f130ba54a1d51  SUCCESS    22.512.051 (5.6%)            3 / 1                   568 (0.4%)              0.2409
+699089c75ca14adc  SUCCESS    26.811.958 (6.7%)            3 / 1                   568 (0.4%)              0.2411
+e7d6afb8160b781e  SUCCESS    26.802.998 (6.7%)            3 / 1                   552 (0.4%)              0.2343
+dcb55ddc37c59cd6  SUCCESS     1.499.246 (0.4%)            4 / 3                   844 (0.6%)              0.0162
+0e535ec673b07506  SUCCESS     1.527.688 (0.4%)            4 / 3                   828 (0.6%)              0.0009
+4806a852ce2effec  SUCCESS    62.344.685 (15.6%)            6 / 4                   964 (0.7%)              0.0761
+c61e1e51dd4d860e  SUCCESS    62.346.280 (15.6%)            6 / 4                   980 (0.7%)              0.0761
+b3675b984d58c891  SUCCESS    62.347.876 (15.6%)            6 / 4                   996 (0.8%)              0.0761
+c70ff732b16f1f29  SUCCESS    62.346.280 (15.6%)            6 / 4                   980 (0.7%)              0.0761
+bda1d3a65d4fbbeb  FAILED     74.813.622 (18.7%)            6 / 4                   964 (0.7%)              0.0032
+543827287ab797af  FAILED     62.344.685 (15.6%)            6 / 4                   964 (0.7%)              0.0028
+e1b918abca88bdfd  SUCCESS             0 (0.0%)           13 / 0                     0 (0.0%)              36.0776
+# exit 0
+
+
+[1514s] fim

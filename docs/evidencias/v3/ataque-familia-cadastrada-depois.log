@@ -1,0 +1,10 @@
+$ npm run -s attack:late-family -- --campaign 1
+Campanha 1: aberta com 32 famílias; o cadastro tem 142 agora.
+Família 37 (Canoas/RS, R$ 380,00): se encaixa nos critérios, cadastrada depois da abertura (folha 36).
+
+✓ familia:prove para antes da prova: a família 37 foi cadastrada depois da abertura da campanha 1: não está na raiz dela
+  prova gerada à força com a raiz do cadastro de agora, que tem a folha dela
+antes:  nullifier gasto: false, saldo de GBWS634O...: 0,00 BRLt
+✓ família cadastrada depois da abertura: recusado pelo contrato com InvalidProof
+depois: nullifier gasto: false, saldo de GBWS634O...: 0,00 BRLt
+EXIT 0

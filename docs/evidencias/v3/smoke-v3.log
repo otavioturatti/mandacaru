@@ -1,0 +1,9 @@
+$ npx ctg smoke --network testnet --source relayer
+ℹ Network: testnet (flag)
+✔ token.symbol
+✔ token.decimals
+✔ aid.admin
+✔ verifier.verify_proof_embedded
+✔ verifier.verify_proof_embedded
+✔ Smoke passed (5 reads)
+EXIT 0

@@ -78,3 +78,28 @@ Registro de cada passo, na ordem em que aconteceu. Horários em UTC. Os registro
 - **Ptau final:** `fase1/pot14_final.ptau`, 28.320.124 bytes, sha256 **`b24775b0a5d5a0582f7b0de4e424a0647db51f0ead0f2bfccf5b8ebc26e3fd7d`**.
 - Conferência: `snarkjs powersoftau verify fase1/pot14_final.ptau` lista as contribuições #1 a #3 e o beacon #4 (gerador `5ce51b29...9884`, 2^10 iterações) e termina em `Powers of Tau Ok!`.
 - Registro: `registros/fase1-beacon.log`. O push deste passo dispara um run em que o runner busca ele mesmo o hash do ledger, recalcula o beacon e o prepare phase2 e confere que os dois arquivos são idênticos aos publicados.
+- Commit: `d95dea3`. Run do Actions que recalcula o beacon: https://github.com/otavioturatti/mandacaru/actions/runs/48644094867.
+
+## Fase 2 (chave do circuito)
+
+### Passo 2.0: groth16 setup
+
+- Onde: VM dos autores. Quando: 2026-12-10T20:48:10Z a 20:49:16Z.
+- Comando: `snarkjs groth16 setup fase2/main.r1cs fase1/pot14_final.ptau fase2/claim_0000.zkey` (determinístico, sem entropia).
+- Entradas: `fase2/main.r1cs` (sha256 `46fcde1884a22a3c25c1e891a4b7d337a2063153c9d3b5e55d3f822c638b15c5`) e `fase1/pot14_final.ptau` (sha256 `b24775b0a5d5a0582f7b0de4e424a0647db51f0ead0f2bfccf5b8ebc26e3fd7d`).
+- Saída: `fase2/claim_0000.zkey`, sha256 `4166d9708e6d8fa6a495edc7a4d3e80894e3bcec513bdc935cf984b3ef9d22f1`.
+- Circuit Hash (snarkjs): `7840aab3 856b0c45 b2bc523e 8a5a3c40 55050abb 16e2e272 b1223ae3 b7b6ec78 24813aa6 79626020 5ee1f647 153972dd e18af35e 7a69d8b0 732656b9 fcf825aa`.
+- Conferência: `snarkjs zkey verify fase2/main.r1cs fase1/pot14_final.ptau fase2/claim_0000.zkey`, `ZKey Ok!`.
+- Registro: `registros/claim_0000.zkey.log`.
+
+### Passo 2.1: contribuição 1 de 3, VM dos autores
+
+- Onde: VM dos autores no Google Cloud (região southamerica-east1), Linux x86_64, node v22.23.5.
+- Quando: 2026-12-10T20:49:21Z a 20:50:32Z.
+- Nome gravado no arquivo: `Mandacaru claim v3 fase 2, 1 de 3: VM dos autores (Google Cloud)` (os nomes da fase 2 cabem nos 64 caracteres).
+- Entropia: 64 bytes de `/dev/urandom`, pelo pipe ao snarkjs, não impressos nem gravados.
+- Entrada: `fase2/claim_0000.zkey`, sha256 `4166d9708e6d8fa6a495edc7a4d3e80894e3bcec513bdc935cf984b3ef9d22f1`.
+- Saída: `fase2/claim_0001.zkey`, sha256 `8e3a932c309979dd1a46a9581799c4ba50e4b3f120a83a24b89398226cfaeae6`.
+- Contribution Hash: `f632f861 7511964a ebb66080 1a69e4f3 0f95bdef 62e1cf4b 268e6acd 6098794e 0924f515 69a4fd85 a96357d9 8438064e 53303e16 e0560a62 31e65f91 4556f05a`.
+- Conferência: `zkey verify` da entrada e da saída contra o r1cs e o ptau final, `ZKey Ok!`.
+- Registro: `registros/claim_0001.zkey.log`.

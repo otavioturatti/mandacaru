@@ -119,15 +119,17 @@ describe("saque no site x saque dos scripts (mesmo segredo)", () => {
         onChainRoot: tree.root,
         recipient,
       });
+      // O site publicado ainda é o da v2: as chaves dele ficaram congeladas em
+      // .artifacts/zk/claim-v2/ quando o circuito claim passou à v3.
       const proved = await proveClaim(
         plan.input,
         plan,
-        readFileSync(".artifacts/zk/claim/main_js/main.wasm"),
-        readFileSync(".artifacts/zk/claim/circuit_final.zkey"),
+        readFileSync(".artifacts/zk/claim-v2/main_js/main.wasm"),
+        readFileSync(".artifacts/zk/claim-v2/circuit_final.zkey"),
       );
       expect(proved.publicSignals.map(BigInt)).toEqual([plan.nullifierHash, tree.root, plan.scope, plan.recipientHash]);
       const snarkjs = await import("snarkjs");
-      const vk = JSON.parse(readFileSync(".artifacts/zk/claim/verification_key.json", "utf8"));
+      const vk = JSON.parse(readFileSync(".artifacts/zk/claim-v2/verification_key.json", "utf8"));
       expect(await snarkjs.groth16.verify(vk, proved.publicSignals, proved.proof)).toBe(true);
       const theirs = proofBytes(proved.proof);
       expect(proved.bytes.a.equals(theirs.a) && proved.bytes.b.equals(theirs.b) && proved.bytes.c.equals(theirs.c)).toBe(true);

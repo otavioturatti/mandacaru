@@ -29,9 +29,11 @@ function check(ok: boolean, msg: string): void {
 }
 
 const poseidon = poseidonFromWasm(readFileSync("build/hash2_js/hash2.wasm"));
+// O site publicado e os contratos que ele usa são os da v2: as chaves da v2 ficaram
+// congeladas em .artifacts/zk/claim-v2/ quando o circuito claim passou à v3.
 const circuit: CircuitFiles = {
-  wasm: readFileSync(".artifacts/zk/claim/main_js/main.wasm"),
-  zkey: readFileSync(".artifacts/zk/claim/circuit_final.zkey"),
+  wasm: readFileSync(".artifacts/zk/claim-v2/main_js/main.wasm"),
+  zkey: readFileSync(".artifacts/zk/claim-v2/circuit_final.zkey"),
 };
 const credentials = parseDemoCredentials(
   JSON.parse(readFileSync(join("web", "public", "demo", DEMO_CREDENTIALS_FILE), "utf8")),

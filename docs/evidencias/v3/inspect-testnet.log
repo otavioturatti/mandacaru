@@ -1,0 +1,38 @@
+# npx ctg inspect <contrato> --network testnet (2026-12-10T13:46:38Z, commit cad0e89, contratos da v3)
+$ npx ctg inspect token --network testnet
+ℹ Network: testnet (flag)
+ℹ Inspect: token
+ℹ Contract ID: CBGFYIYQ7LU7WPURJYLIZ7MGSA46DZEB4VDJNXFQPCF4B5IHAS7RW4GP
+ℹ Artifact WASM hash: 00d3a917dce5a45fbffcea32d581c705823faeca1d74af337da10754853e87d9
+ℹ Deployed at: 2026-12-10T13:33:30.246Z
+ℹ History entries: 2
+ℹ On-chain: reachable — Contract interface reachable on network.
+ℹ Local WASM: matches artifact
+ℹ   Local hash: 00d3a917dce5a45fbffcea32d581c705823faeca1d74af337da10754853e87d9
+(saída: 0)
+
+$ npx ctg inspect verifier --network testnet
+ℹ Network: testnet (flag)
+ℹ Inspect: verifier
+ℹ Contract ID: CARTMNTQQZ4LL2C26QIENVUHXEP3A53MOFATM3GNWXGQNIRSW2RQRA5A
+ℹ Artifact WASM hash: f550f550d977dcbaa273aae4e351a2ad2daa34eb3e2a16327e7c78f938ba1aa5
+ℹ Deployed at: 2026-12-10T13:33:41.339Z
+ℹ History entries: 2
+ℹ On-chain: reachable — Contract interface reachable on network.
+ℹ Local WASM: matches artifact
+ℹ   Local hash: f550f550d977dcbaa273aae4e351a2ad2daa34eb3e2a16327e7c78f938ba1aa5
+(saída: 0)
+
+$ npx ctg inspect aid --network testnet
+ℹ Network: testnet (flag)
+ℹ Inspect: aid
+ℹ Contract ID: CANNMRP6YNTNG4T5DDKJHMRAILRH2V7ZGGOOUTZCDCLADHTLY6EAY7UP
+ℹ Artifact WASM hash: 9a9e8013c1e79bd20f57a41747df6267008e2d4e0e5bf2e33ba13b4fcae1022e
+ℹ Deployed at: 2026-12-10T13:33:51.284Z
+ℹ History entries: 2
+ℹ On-chain: reachable — Contract interface reachable on network.
+ℹ Local WASM: matches artifact
+ℹ   Local hash: 9a9e8013c1e79bd20f57a41747df6267008e2d4e0e5bf2e33ba13b4fcae1022e
+ℹ Dependencies: verifier, token
+(saída: 0)
+

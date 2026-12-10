@@ -59,7 +59,7 @@ circuito, os includes que estão na pasta do próprio circuito (issue #332 do Ca
 
 ## Bibliotecas empacotadas no site (`web/`)
 
-O `npm run site:build` junta no pacote publicado no GitHub Pages, sem alterar, código das bibliotecas abaixo e das dependências delas (versões travadas no `package-lock.json`; os textos das licenças estão em `node_modules/<pacote>/` depois do `npm ci`). As dependências têm licenças MIT, Apache-2.0, BSD ou ISC, salvo as GPL-3.0 da última linha.
+O `npm run site:build` junta no pacote publicado no GitHub Pages, sem alterar, código das bibliotecas abaixo e das dependências delas (versões travadas no `package-lock.json`; os textos das licenças estão em `node_modules/<pacote>/` depois do `npm ci`). O próprio site publica os avisos e os textos das licenças em [`web/public/licencas.txt`](web/public/licencas.txt), servido em <https://otavioturatti.github.io/mandacaru/licencas.txt> e ligado no rodapé da página, em português e inglês: o texto integral da GPL-3.0, o da Apache-2.0 e os avisos das demais licenças do pacote. As dependências têm licenças MIT, Apache-2.0, BSD ou ISC, salvo as GPL-3.0 da última linha.
 
 | Pacote | Licença | Para quê |
 |---|---|---|
@@ -69,7 +69,7 @@ O `npm run site:build` junta no pacote publicado no GitHub Pages, sem alterar, c
 | `@caatinga/zk` (`/browser`) | MIT | `serializeProof`, os bytes da prova no formato do verifier |
 | `snarkjs` e as bibliotecas da iden3 que ele usa (`ffjavascript`, `wasmcurves`, `wasmbuilder`, `fastfile`, `@iden3/binfileutils`, `r1csfile`, `@iden3/bigarray`) | GPL-3.0 | a prova Groth16 no navegador (carregada só na primeira prova) |
 
-Como o pacote do site inclui código GPL-3.0, o pacote publicado, como um todo, segue os termos da GPL-3.0; o código-fonte correspondente é este repositório, e o MIT do nosso código é compatível com ela. Os scripts de linha de comando usam o `snarkjs` como dependência e não redistribuem nada dele.
+Como o pacote do site inclui código GPL-3.0, o pacote publicado, como um todo, segue os termos da GPL-3.0: ele leva uma cópia da licença (`licencas.txt`, acima), e o código-fonte correspondente é este repositório, citado no mesmo arquivo e no rodapé do site. O MIT do nosso código é compatível com ela. Os scripts de linha de comando usam o `snarkjs` como dependência e não redistribuem nada dele.
 
 ## Fontes do site (`web/`)
 

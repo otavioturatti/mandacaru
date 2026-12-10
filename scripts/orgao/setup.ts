@@ -128,6 +128,11 @@ async function openCampaign(c: CampaignDef): Promise<void> {
   const amount = BigInt(c.amount) * 10_000_000n;
   let s = await stats(c.id);
   if (!s) {
+    // Os números das campanhas são sequenciais: a auditoria e o site:credentials:v3 acham
+    // as campanhas de 1 até a primeira que não existe (existingCampaigns, public-leaves.ts).
+    if (c.id > 1 && !(await stats(c.id - 1))) {
+      throw new Error(`a campanha ${c.id} só abre depois da ${c.id - 1}: os números das campanhas são sequenciais. Nada foi enviado`);
+    }
     const registryNow = await read<RegistryStats>(aid, "registry_stats");
     if (registryNow.enrolled !== atOpening.length) {
       throw new Error(

@@ -6,7 +6,7 @@ import type { CampaignStatsV3 } from "../../scripts/lib/aid-types.ts";
 import { auditProblemsV3 } from "../../scripts/lib/audit.ts";
 import { claimsLeft, missingFunds } from "../../scripts/lib/funding.ts";
 import { openCampaignCheckedV3, openingProblems, publicLeavesProblem, type OpenArgsV3 } from "../../scripts/lib/open-campaign-v3.ts";
-import { existingCampaigns, PUBLIC_CREDENTIALS_DIR, publicDemoLeaves, publicLeavesIn } from "../../scripts/lib/public-leaves.ts";
+import { PUBLIC_CREDENTIALS_DIR, publicDemoLeaves, publicLeavesIn } from "../../scripts/lib/public-leaves.ts";
 import type { StoredFamily } from "../../scripts/lib/registry-store.ts";
 
 const args: OpenArgsV3 = {
@@ -119,16 +119,6 @@ describe("folhas de credenciais públicas na raiz", () => {
     expect(publicLeavesProblem({ leavesAtOpening: atOpening, publicLeaves: leaves, demonstracao: false })).toMatch(/100 folhas/);
   });
 
-  it("existingCampaigns acha campanhas com buracos e para depois de `gap` números vazios", async () => {
-    const ids = new Set([1, 2, 4, 9]);
-    const asked: number[] = [];
-    const found = await existingCampaigns(async (id) => {
-      asked.push(id);
-      return ids.has(id) ? id * 10 : undefined;
-    }, 5);
-    expect(found).toEqual([[1, 10], [2, 20], [4, 40], [9, 90]]);
-    expect(Math.max(...asked)).toBe(14);
-  });
 });
 
 describe("funding na v3: o teto de saques, não o cadastro inteiro", () => {

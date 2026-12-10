@@ -27,7 +27,9 @@ const pt = {
   "hero.audit": "Conferir as contas",
   "field.label": "Campo com as {total} famílias do cadastro único. Use as setas para ver a folha de cada uma.",
   "field.caption":
-    "Passe o mouse, toque ou use as setas para ver a folha de cada flor: o hash do segredo da família com o município e a renda. Quem já sacou não está marcado, porque não há como saber.",
+    "Passe o mouse, toque ou use as setas para ver a folha de cada flor: o hash do segredo da família com o município e a renda. Quem já sacou não está marcado.",
+  "field.privacy":
+    "As {demo} famílias de demonstração têm os segredos públicos, por isso este site consegue ver quais delas já sacaram. A rede, sozinha, não liga um saque a uma flor. Numa campanha real, só a própria família sabe.",
   "field.readout": "Folha nº {n} do cadastro",
   "field.loading": "Lendo o cadastro publicado na rede…",
   "field.error": "Não foi possível ler o cadastro: {message}",
@@ -47,7 +49,8 @@ const pt = {
   "claim.credential.outsideLink": "Ver essa tentativa",
   "reason.municipio": "o município não está na lista",
   "reason.renda": "a renda passa do limite",
-  "claim.credential.none": "Todas as credenciais que se encaixam já sacaram.",
+  "claim.credential.none":
+    "As {fit} credenciais de demonstração que se encaixam já sacaram, e cada uma saca uma vez só: não há mais saque de demonstração na campanha {campaign}.",
   "claim.credential.note":
     "Para dizer se a credencial já sacou, o site pergunta ao contrato pelo nullifier dela. Uma família de verdade não faria essa consulta, porque quem opera a RPC veria o nullifier antes do saque.",
   "claim.start": "Gerar a prova e sacar",
@@ -73,7 +76,7 @@ const pt = {
   "step.detail.balance": "{amount} na carteira nova",
 
   "browser.title": "Só no seu navegador",
-  "browser.flower.mine": "A flor em destaque é a da credencial nº {family}. Só esta aba sabe qual é.",
+  "browser.flower.mine": "A flor em destaque é a da credencial nº {family}. Numa campanha real, só a família saberia qual é; aqui a credencial é pública.",
   "browser.flower.back": "A prova saiu, e a sua flor voltou para o meio das outras. A prova não diz qual é.",
   "browser.flower.none": "Escolha uma credencial para ver a flor dela.",
   "browser.secrets": "Os dois segredos da credencial",
@@ -102,7 +105,7 @@ const pt = {
   "browser.climb.ok": "Igual à raiz gravada no contrato.",
 
   "network.title": "O que a rede vê",
-  "network.text": "Tudo o que sai do seu navegador aparece aqui. Nada disto diz qual família sacou.",
+  "network.text": "Tudo o que sai do seu navegador aparece aqui. Sozinho, nada disto diz qual família sacou; como as credenciais de demonstração são públicas, quem tem o arquivo delas liga este nullifier à credencial.",
   "network.campaign": "Campanha",
   "network.root": "Raiz do cadastro",
   "network.criteria": "Regras (criteriaHash)",
@@ -164,6 +167,8 @@ const pt = {
   "attacks.valid.needed": "Antes, o site gera uma prova válida de outra família que se encaixa, e não a envia.",
   "attacks.valid.making": "Gerando uma prova válida de outra família…",
   "attacks.valid.ready": "Parte de uma prova válida da credencial nº {family}, gerada em {seconds} s e não enviada.",
+  "attacks.valid.none":
+    "Não há credencial livre para a prova de controle: as {fit} credenciais de demonstração que se encaixam já sacaram. Sem uma prova válida ainda não usada, esta fraude não tem de onde partir.",
   "attacks.thief": "Carteira do ladrão:",
   "attacks.control.ok": "Sem a fraude, o mesmo pacote seria aceito.",
   "attacks.control.bad": "Sem a fraude, o pacote seria recusado ({name}, erro {code}).",
@@ -225,7 +230,7 @@ const pt = {
   "audit.contract.token": "BRLt: o real de teste",
   "audit.txs": "Transações do cadastro e das campanhas",
   "audit.txs.registry": "Cadastro",
-  "audit.txs.batch": "{size} folhas",
+  "audit.txs.batch": "+{added} folhas (total {size})",
   "audit.files": "Arquivos do circuito que o seu navegador usa",
   "audit.files.text":
     "Os mesmos do repositório, conferidos pelo sha256 depois do download. A chave de prova vem da cerimônia de desenvolvimento descrita no modelo de ameaças.",
@@ -252,6 +257,8 @@ const pt = {
   "footer.video": "Vídeo da demonstração",
   "footer.threat": "Modelo de ameaças",
   "footer.txs": "Transações da demo",
+  "footer.licenses": "Licenças de terceiros (GPL-3.0 e outras)",
+  "link.newTab": "(abre em nova aba)",
   "footer.note": "Tudo roda na testnet da Stellar. O BRLt é um token de teste, sem valor.",
 } as const;
 
@@ -283,7 +290,9 @@ const en: Record<Key, string> = {
   "hero.audit": "Check the numbers",
   "field.label": "Field with the {total} families in the single registry. Use the arrow keys to see each leaf.",
   "field.caption":
-    "Hover, tap or use the arrow keys to see each flower's leaf: the hash of the family's secret with its municipality and income. The families that have claimed are not marked, because there is no way to tell.",
+    "Hover, tap or use the arrow keys to see each flower's leaf: the hash of the family's secret with its municipality and income. Families that have claimed are not marked.",
+  "field.privacy":
+    "The {demo} demo families have public secrets, so this site can tell which of them have claimed. The network alone does not link a claim to a flower. In a real campaign, only the family itself knows.",
   "field.readout": "Leaf #{n} in the registry",
   "field.loading": "Reading the published registry from the network…",
   "field.error": "Could not read the registry: {message}",
@@ -304,7 +313,8 @@ const en: Record<Key, string> = {
   "claim.credential.outsideLink": "See that attempt",
   "reason.municipio": "the municipality is not on the list",
   "reason.renda": "the income is above the limit",
-  "claim.credential.none": "Every credential that fits has already claimed.",
+  "claim.credential.none":
+    "All {fit} demo credentials that fit have already claimed, and each claims only once: there are no demo claims left in campaign {campaign}.",
   "claim.credential.note":
     "To tell whether a credential has claimed, the site asks the contract about its nullifier. A real family would not make this query, because whoever runs the RPC would see the nullifier before the claim.",
   "claim.start": "Generate the proof and claim",
@@ -330,7 +340,7 @@ const en: Record<Key, string> = {
   "step.detail.balance": "{amount} in the fresh wallet",
 
   "browser.title": "Only in your browser",
-  "browser.flower.mine": "The highlighted flower belongs to credential #{family}. Only this tab knows which one it is.",
+  "browser.flower.mine": "The highlighted flower belongs to credential #{family}. In a real campaign only the family would know which one it is; here the credential is public.",
   "browser.flower.back": "The proof is out, and your flower went back among the others. The proof does not say which one it is.",
   "browser.flower.none": "Pick a credential to see its flower.",
   "browser.secrets": "The two secrets of the credential",
@@ -359,7 +369,7 @@ const en: Record<Key, string> = {
   "browser.climb.ok": "Same as the root stored in the contract.",
 
   "network.title": "What the network sees",
-  "network.text": "Everything that leaves your browser shows up here. None of it says which family claimed.",
+  "network.text": "Everything that leaves your browser shows up here. On its own, none of it says which family claimed; since the demo credentials are public, anyone with their file can link this nullifier to the credential.",
   "network.campaign": "Campaign",
   "network.root": "Registry root",
   "network.criteria": "Rules (criteriaHash)",
@@ -421,6 +431,8 @@ const en: Record<Key, string> = {
   "attacks.valid.needed": "First, the site generates a valid proof for another family that fits, and does not send it.",
   "attacks.valid.making": "Generating a valid proof for another family…",
   "attacks.valid.ready": "Starts from a valid proof for credential #{family}, generated in {seconds} s and not sent.",
+  "attacks.valid.none":
+    "There is no free credential for the control proof: all {fit} demo credentials that fit have already claimed. Without a valid, unused proof, this attack has nothing to start from.",
   "attacks.thief": "Thief's wallet:",
   "attacks.control.ok": "Without the attack, the same package would be accepted.",
   "attacks.control.bad": "Without the attack, the package would be refused ({name}, error {code}).",
@@ -482,7 +494,7 @@ const en: Record<Key, string> = {
   "audit.contract.token": "BRLt: the test real",
   "audit.txs": "Registry and campaign transactions",
   "audit.txs.registry": "Registry",
-  "audit.txs.batch": "{size} leaves",
+  "audit.txs.batch": "+{added} leaves (total {size})",
   "audit.files": "Circuit files your browser uses",
   "audit.files.text":
     "The same as in the repository, checked by sha256 after download. The proving key comes from the development ceremony described in the threat model.",
@@ -509,6 +521,8 @@ const en: Record<Key, string> = {
   "footer.video": "Demo video",
   "footer.threat": "Threat model",
   "footer.txs": "Demo transactions",
+  "footer.licenses": "Third-party licenses (GPL-3.0 and others)",
+  "link.newTab": "(opens in a new tab)",
   "footer.note": "Everything runs on the Stellar testnet. BRLt is a test token with no value.",
 };
 

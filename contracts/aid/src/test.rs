@@ -971,7 +971,12 @@ fn the_test_verifier_accepts_only_the_exact_signals_in_order() {
 #[test]
 fn claim_sends_the_five_public_signals_in_the_circuit_order() {
     // Ordem do circuito v3: nullifierHash, root, scope, recipientHash, criteriaHash. Os
-    // quatro últimos vêm do contrato; aqui cada um é calculado por fora, sem o contrato.
+    // quatro últimos vêm do contrato. Aqui só a raiz (naive_root) e o criteriaHash
+    // (criteria_hash_by_nodes) saem de cálculos do próprio teste; o escopo e o hash do
+    // destinatário vêm de scope_of e recipient_hash_of do contrato, e por isso este teste
+    // confere a ordem dos sinais, não a codificação deles. A codificação é conferida contra
+    // valores independentes em the_contract_reproduces_the_public_signals_of_the_real_proofs.
+    // Usa o verifier de teste, que guarda os sinais recebidos.
     let t = ready();
     let env = &t.env;
     let recipient = Address::generate(env);
@@ -1388,7 +1393,8 @@ type CriteriaCase = (&'static [u32], u32, Option<[u8; 32]>);
 #[test]
 fn criteria_hash_matches_poseidon_node_by_node_and_the_circuit_values() {
     // Os critérios das duas campanhas das provas reais (os hashes vêm do script que gerou
-    // a fixture) e outros três calculados à parte com o Poseidon do circuito.
+    // a fixture), outros dois calculados à parte com o Poseidon do circuito e mais dois
+    // conferidos só nó a nó (None).
     let t = setup();
     t.enroll_all();
     let cases: [CriteriaCase; 6] = [

@@ -1,7 +1,7 @@
 // v3: cadastro único com critérios por campanha (docs/design-v3.html). As fórmulas vivem
 // em shared/registry.ts; aqui elas usam o Poseidon dos scripts (o witness do hash2), e
 // ficam a família com município e renda, as entradas gravadas e a prova v3.
-// As funções da v2 (family.ts, claim-input.ts, proof.ts) continuam como estavam.
+// As funções da v2 que ainda servem (family.ts, proof.ts) continuam como estavam.
 import { chmodSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { SnarkjsProof } from "@caatinga/zk";

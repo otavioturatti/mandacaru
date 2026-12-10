@@ -1,6 +1,8 @@
-# 2026-12-07T13:10:47Z, commit bde43ea, ctg 3.14.1, contratos da v2
-# npx ctg doctor --network testnet --source relayer
-# Os ✗ são das bindings de frontend: o projeto não tem frontend (ver docs/METRICS.md, "Comandos que não usamos").
+# 2026-12-10T15:34:45Z, commit 815a883 (main), ctg 3.14.1, contratos da v3
+# Num clone limpo (git clone do GitHub e npm ci numa pasta temporária), só leitura: nada foi implantado nem invocado.
+# npx ctg doctor --network testnet --source relayer3
+# Os ✗ são das bindings de frontend do Caatinga, que não estão configuradas: o site (web/) e os scripts leem os contratos com o cliente dinâmico do @stellar/stellar-sdk (contract.Client), sem bindings geradas (ver docs/METRICS.md, "Comandos que não usamos").
+# O aviso da 3.14.2 aparece porque o projeto continua fixado no 3.14.1. A saída anterior, de 7/12, com os contratos da v2, fica no histórico do git.
 ℹ Caatinga Doctor
 
 ℹ ✓ Node.js 22.23.5
@@ -12,14 +14,16 @@
 ℹ ✓ caatinga.config.ts found
 ℹ ✓ caatinga.artifacts.json found
 ℹ ✓ network testnet found
-ℹ ✓ source identity relayer found
+ℹ ✓ source identity relayer3 found
+
+⚠ Running @caatinga/cli 3.14.1, but the 'latest' npm tag is 3.14.2 — update with: npm install -g @caatinga/cli@latest
 
 ℹ Network: testnet (flag)
 
 ℹ Deploy coverage (testnet):
-ℹ ✓ token — CCAWBZVFFRW7GKTHMCDXS7JZQSN3TUC55UNYNOJEPJ2JTQDZW6YUL4XA
-ℹ ✓ verifier — CCO2HGKZ3VANRGX3JA45XFUPDBBSHBR4BURZCBIGMA7OP3SGAKD6M6FB
-ℹ ✓ aid — CCRAI5HHNRTMWBTL4WZIXAO7LAWXITYBCIBFAPUNJVNCEC47SIANDT6J
+ℹ ✓ token — CBGFYIYQ7LU7WPURJYLIZ7MGSA46DZEB4VDJNXFQPCF4B5IHAS7RW4GP
+ℹ ✓ verifier — CARTMNTQQZ4LL2C26QIENVUHXEP3A53MOFATM3GNWXGQNIRSW2RQRA5A
+ℹ ✓ aid — CANNMRP6YNTNG4T5DDKJHMRAILRH2V7ZGGOOUTZCDCLADHTLY6EAY7UP
 
 ℹ Bindings (testnet):
 ℹ ✗ token — bindings unknown (frontend bindings are not configured)

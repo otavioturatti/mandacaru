@@ -1,14 +1,13 @@
 // Fixtures da v3 (cadastro único com critérios por campanha): provas reais do circuito
-// claim v3 para os testes dos contratos. Grava dois arquivos:
+// claim v3 para os testes dos contratos. Grava:
 //
 //   contracts/verifier/src/test_fixtures.rs   uma prova com os 5 sinais públicos, para os
 //                                             testes do verifier e para o smoke do ctg
-//   tests/vectors/aid_v3_fixtures.rs          o cenário completo para os testes do aid v3
-//                                             (ou o caminho de --aid-out)
-//
-// O arquivo do aid fica fora de contracts/aid/ enquanto o contrato v3 é escrito noutra
-// branch; para gravá-lo direto no contrato: `npm run fixtures:aid -- --aid-out
-// contracts/aid/src/test_fixtures.rs`.
+//   contracts/aid/src/test_fixtures.rs        o cenário completo, o arquivo que os testes
+//                                             do aid compilam (lib.rs, mod test_fixtures)
+//   tests/vectors/aid_v3_fixtures.rs          o mesmo cenário, cópia idêntica fora do
+//                                             contrato (tests/lib/fixtures-copies.test.ts
+//                                             confere que as duas são iguais byte a byte)
 //
 // O script também copia a prova do verifier para o smoke do caatinga.config.ts
 // (tests/smoke-config.test.ts confere que as duas são a mesma).
@@ -33,11 +32,8 @@ import {
 } from "./lib/registry.ts";
 import { buildTree, type MerkleTree } from "./lib/tree.ts";
 
-const arg = (name: string) => {
-  const i = process.argv.indexOf(name);
-  return i >= 0 ? process.argv[i + 1] : undefined;
-};
-const AID_OUT = arg("--aid-out") ?? "tests/vectors/aid_v3_fixtures.rs";
+/** As duas cópias do cenário do aid: a que os testes do contrato compilam e a de tests/vectors. */
+const AID_OUTS = ["contracts/aid/src/test_fixtures.rs", "tests/vectors/aid_v3_fixtures.rs"] as const;
 const VERIFIER_OUT = "contracts/verifier/src/test_fixtures.rs";
 
 const scopeCheck = scopeOf(vectors.aidContractId, vectors.campaignId);
@@ -303,7 +299,7 @@ ${claims.map(claimRs).join("\n\n")}
 
 const smoke = claims[0];
 const verifierRs = `// @generated por scripts/export-fixtures.ts (npm run fixtures:aid); não editar à mão.
-// Prova real do circuito claim v3, a mesma ${smoke.name} de ${AID_OUT}:
+// Prova real do circuito claim v3, a mesma ${smoke.name} de tests/vectors/aid_v3_fixtures.rs:
 // ${smoke.doc}.
 // Vale só para a VK embutida em vk.rs. O smoke do caatinga.config.ts usa esta mesma
 // prova (o script a copia para lá; tests/smoke-config.test.ts confere).
@@ -339,7 +335,7 @@ if (!newConfig.includes(smokeProof) || !newConfig.includes(smokeSignals)) {
   throw new Error("não achei SMOKE_PROOF e SMOKE_SIGNALS no caatinga.config.ts");
 }
 
-writeFileSync(AID_OUT, aidRs);
+for (const out of AID_OUTS) writeFileSync(out, aidRs);
 writeFileSync(VERIFIER_OUT, verifierRs);
 writeFileSync("caatinga.config.ts", newConfig);
-console.log(`${AID_OUT}, ${VERIFIER_OUT} e o smoke do caatinga.config.ts gravados`);
+console.log(`${AID_OUTS.join(", ")}, ${VERIFIER_OUT} e o smoke do caatinga.config.ts gravados`);

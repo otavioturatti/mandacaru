@@ -1,4 +1,6 @@
 // Um ajudante mínimo para montar o DOM sem framework.
+import { t } from "./i18n.ts";
+
 export type Child = Node | string | number | null | undefined | false | Child[];
 type Attrs = Record<string, string | number | boolean | null | undefined | ((e: Event) => void)>;
 
@@ -30,9 +32,9 @@ function append(el: Node, children: Child[]): void {
   }
 }
 
-/** Link externo, aberto em outra aba, com aviso para leitores de tela. */
+/** Link externo, aberto em outra aba, com aviso para leitores de tela ("abre em nova aba", fora da tela). */
 export function ext(href: string, ...children: Child[]): HTMLAnchorElement {
-  return h("a", { href, target: "_blank", rel: "noopener noreferrer" }, ...children);
+  return h("a", { href, target: "_blank", rel: "noopener noreferrer" }, ...children, h("span", { class: "sr-only" }, ` ${t("link.newTab")}`));
 }
 
 /** Texto em fonte monoespaçada (hashes, endereços), com o valor inteiro no título. */

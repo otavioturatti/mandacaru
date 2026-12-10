@@ -403,3 +403,42 @@ describe("textos do site", () => {
     expect(readFileSync(join("web", "index.html"), "utf8")).not.toMatch(/[\u2013\u2014]/);
   });
 });
+
+describe("avisos do site", () => {
+  it("o campo explica, nas duas línguas, que só as credenciais públicas deixam ver quem sacou", () => {
+    for (const l of ["pt", "en"] as const) {
+      setLang(l);
+      const caption = t("field.caption");
+      const privacy = t("field.privacy", { demo: DEMO_FAMILIES });
+      expect(caption).not.toMatch(/não há como saber|no way to tell/);
+      expect(privacy).toContain(String(DEMO_FAMILIES));
+      expect(privacy).not.toMatch(/\{\w+\}/);
+    }
+    setLang("pt");
+  });
+
+  it("credenciais esgotadas e prova de controle sem credencial livre têm mensagem própria, com os números", () => {
+    for (const l of ["pt", "en"] as const) {
+      setLang(l);
+      const none = t("claim.credential.none", { fit: DEMO_FIT, campaign: DEMO_CAMPAIGN });
+      expect(none).toContain(String(DEMO_FIT));
+      expect(none).toContain(String(DEMO_CAMPAIGN));
+      expect(t("attacks.valid.none", { fit: DEMO_FIT })).toContain(String(DEMO_FIT));
+      expect(t("link.newTab")).toMatch(/^\(.+\)$/);
+    }
+    setLang("pt");
+  });
+
+  it("o aviso de licenças publicado com o site traz a GPL-3.0, a Apache-2.0 e as versões instaladas dos pacotes empacotados", () => {
+    const text = readFileSync(join("web", "public", "licencas.txt"), "utf8");
+    expect(text).toContain("GNU GENERAL PUBLIC LICENSE");
+    expect(text).toContain("Apache License");
+    expect(text).toContain("https://github.com/otavioturatti/mandacaru");
+    for (const name of ["snarkjs", "ffjavascript", "@stellar/stellar-sdk", "circom_runtime", "@caatinga/zk", "buffer"]) {
+      const { version } = JSON.parse(readFileSync(join("node_modules", name, "package.json"), "utf8")) as { version: string };
+      expect(text, `${name} ${version}`).toContain(`## ${name} - ${version}`);
+    }
+    // O cabeçalho é nosso; os textos das licenças, copiados sem alteração, vêm depois do traço.
+    expect(text.split("-----")[0]).not.toMatch(/[\u2013\u2014]/);
+  });
+});

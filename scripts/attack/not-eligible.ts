@@ -10,12 +10,18 @@
 // de propósito: as entradas vão direto ao circuito, como faria um cliente adulterado.
 // Nada é enviado à rede: sem prova não há o que enviar.
 //
+// Cada tentativa só conta como recusada se o witness falhou no ponto esperado: o
+// AssertInList (município) ou o AssertLessEqThan (renda) com os atributos verdadeiros, e a
+// conferência da raiz (`root === merkle.root`, main.circom) na mentira. Qualquer outro erro
+// (snarkjs que não instalou, artefato que falta) sai com código 1.
+//
 //   npm run attack:not-eligible -- --reason municipio|renda [--campaign 1] [--family N]
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
 import type { CampaignStatsV3 } from "../lib/aid-types.ts";
 import { flag, intFlag } from "../lib/args.ts";
+import { CRITERION_TEMPLATE, failedAt, MAIN_TEMPLATE, rootCheckLine, witnessFailures, type WitnessFrame } from "../lib/attack-verdicts.ts";
 import { municipioName, reais } from "../lib/demo-v3.ts";
 import { recipientHashOf, scopeOf } from "../lib/field.ts";
 import { proveClaim } from "../lib/proof.ts";
@@ -64,7 +70,7 @@ function circuitLine(where: string): string {
 }
 
 const recipient = Keypair.random().publicKey();
-async function attempt(label: string, attrs: FamilyAttributes): Promise<boolean> {
+async function attempt(label: string, attrs: FamilyAttributes, expected: WitnessFrame | { template: string }): Promise<boolean> {
   const input = claimInputV3({
     family: { ...family, ...attrs },
     path: tree.path(tree.leaves.indexOf(family.leaf)),
@@ -83,11 +89,16 @@ async function attempt(label: string, attrs: FamilyAttributes): Promise<boolean>
     return false;
   } catch (e) {
     // O snarkjs diz em qual template e linha do circuito a restrição falhou.
-    const all = [e instanceof Error ? e.message : String(e), ...Object.values(e as object).map(String)].join("\n");
-    const where = [...new Set([...all.matchAll(/Error in template (\S+) line: (\d+)/g)].map((m) => `${m[1]}:${m[2]}`))];
-    console.log(`✓ ${label}: o witness falhou, nenhuma prova gerada`);
-    if (where.length === 0) console.log(`    ${all.split("\n")[0].slice(0, 160)}`);
-    for (const w of where) console.log(`    Assert Failed no circuito: ${circuitLine(w)}`);
+    const frames = witnessFailures(e);
+    const where = "line" in expected ? `${expected.template}, linha ${expected.line}` : expected.template;
+    if (!failedAt(frames, expected)) {
+      console.error(`✗ ${label}: falhou, mas não em ${where}; isso não prova nada sobre o circuito`);
+      console.error(`    ${(e instanceof Error ? e.message : String(e)).split("\n")[0].slice(0, 160)}`);
+      for (const f of frames) console.error(`    Assert Failed no circuito: ${circuitLine(`${f.template}:${f.line}`)}`);
+      return false;
+    }
+    console.log(`✓ ${label}: o witness falhou em ${where}, nenhuma prova gerada`);
+    for (const f of frames) console.log(`    Assert Failed no circuito: ${circuitLine(`${f.template}:${f.line}`)}`);
     return true;
   }
 }
@@ -95,10 +106,16 @@ async function attempt(label: string, attrs: FamilyAttributes): Promise<boolean>
 const honest = await attempt(
   `com os atributos verdadeiros (${municipioName(family.municipio)}, ${reais(family.renda)})`,
   family,
+  { template: CRITERION_TEMPLATE[REASON] },
 );
+const rootCheck = { template: MAIN_TEMPLATE, line: rootCheckLine(readFileSync(join(CIRCUIT_DIR, "main.circom"), "utf8")) };
 const lie: FamilyAttributes =
   REASON === "municipio" ? { municipio: criteria.municipios[0], renda: family.renda } : { municipio: family.municipio, renda: criteria.rendaMax };
-const lying = await attempt(`mentindo ${REASON === "municipio" ? `o município (${municipioName(lie.municipio)})` : `a renda (${reais(lie.renda)})`}`, lie);
+const lying = await attempt(
+  `mentindo ${REASON === "municipio" ? `o município (${municipioName(lie.municipio)})` : `a renda (${reais(lie.renda)})`}`,
+  lie,
+  rootCheck,
+);
 if (!honest || !lying) process.exit(1);
 console.log("\n✓ Sem prova, não há saque: nada foi enviado à rede, e a campanha não mudou");
 process.exit(0);

@@ -28,22 +28,18 @@ export function publicLeavesIn(leaves: readonly bigint[], publicLeaves: Readonly
 }
 
 /**
- * As campanhas que existem, de 1 em diante, parando depois de `gap` números seguidos sem
- * campanha (o contrato aceita qualquer número; a demonstração usa 1, 2, 3...).
+ * As campanhas que existem: 1, 2, 3... até a primeira que não existe. O contrato não tem
+ * contador nem lista de campanhas (só `stats` por número), e os números são sequenciais:
+ * o `orgao:setup` abre as campanhas de scripts/lib/demo-v3.ts em ordem e recusa abrir a N
+ * sem a N - 1. Uma campanha aberta fora dessa sequência (um `ctg invoke` direto com
+ * campaign_id 20, por exemplo) não aparece aqui; por isso o critério é a sequência, sem
+ * lacuna, e não um palpite sobre quantos números vazios pular.
  */
-export async function existingCampaigns<S>(
-  statsOf: (id: number) => Promise<S | undefined>,
-  gap = 10,
-): Promise<Array<[number, S]>> {
+export async function existingCampaigns<S>(statsOf: (id: number) => Promise<S | undefined>): Promise<Array<[number, S]>> {
   const out: Array<[number, S]> = [];
-  for (let id = 1, missing = 0; missing < gap; id++) {
+  for (let id = 1; ; id++) {
     const s = await statsOf(id);
-    if (s === undefined) {
-      missing++;
-    } else {
-      out.push([id, s]);
-      missing = 0;
-    }
+    if (s === undefined) return out;
+    out.push([id, s]);
   }
-  return out;
 }

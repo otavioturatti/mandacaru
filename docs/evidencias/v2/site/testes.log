@@ -14,7 +14,7 @@ $ npm test
 
 build/hash2_js pronto
 
- RUN  v5.1.2 /home/dumdu/mandacaru-site
+ RUN  v5.1.2 ~/mandacaru-site
 
  ✓ tests/lib/secret-dir.test.ts (6 tests) 1272ms
    ✓ withSecretDir (onde o input com os segredos da família vive durante a prova) (6)

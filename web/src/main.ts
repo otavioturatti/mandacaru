@@ -104,7 +104,15 @@ type CampaignRow = { id: number; stats: CampaignStatsV3; root: RootState };
 type RegistryState = { status: "pending" } | { status: "done"; check: RegistryCheck } | { status: "error"; message: string };
 type StepState = { status: "waiting" | "running" | "done" | "error"; detail?: Record<string, string | number> };
 type AttackId = "replay" | "swap" | "forged" | "cross";
-type AttackState = { running: boolean; outcome?: AttackOutcome; error?: string; /** Quando a resposta chegou (para o carimbo bater uma vez só). */ at?: number };
+type AttackState = {
+  running: boolean;
+  outcome?: AttackOutcome;
+  error?: string;
+  /** Sem credencial livre para a prova válida de que a fraude parte. */
+  none?: boolean;
+  /** Quando a resposta chegou (para o carimbo bater uma vez só). */
+  at?: number;
+};
 /** A família de fora da regra: a credencial escolhida e onde o circuito parou. */
 type OutsideState = { running: boolean; cred?: Credential; attempt?: IneligibleAttempt; error?: string; at?: number };
 
@@ -142,6 +150,8 @@ const state = {
   credentials: { status: "loading" as "loading" | "ready" | "error", error: "", list: [] as Credential[] },
   /** A credencial escolhida (número de 1 a 100) e se ela já sacou. */
   selected: { number: 0, spent: undefined as boolean | undefined, checking: false },
+  /** Nenhuma credencial pública que se encaixa está livre: não há mais saque de demonstração. */
+  exhausted: false,
   claim: freshClaim(),
   attacks: {
     demoSpent: undefined as { pkg: ClaimPackage; hash: string } | undefined,
@@ -150,6 +160,8 @@ const state = {
     valid: undefined as (ProvedPackage & { number: number }) | undefined,
     validRunning: false,
     validError: "",
+    /** Não há credencial livre para a prova válida de controle (as que se encaixam já sacaram). */
+    validNone: false,
     results: {
       replay: { running: false },
       swap: { running: false },
@@ -397,7 +409,7 @@ function heroText(): Child {
 function fieldNote(): Child {
   const f = state.field;
   heroFieldHost.setAttribute("aria-label", t("field.label", { total: f.leaves.length ? integer(f.leaves.length, lang()) : "…" }));
-  heroFieldHost.setAttribute("aria-describedby", "campo-legenda");
+  heroFieldHost.setAttribute("aria-describedby", "campo-legenda campo-privacidade");
   if (f.status === "loading") return h("p", { class: "campo-estado", role: "status" }, t("field.loading"));
   if (f.status === "error")
     return h(
@@ -415,6 +427,7 @@ function fieldNote(): Child {
       i === undefined ? "" : [h("span", {}, t("field.readout", { n: i + 1 })), " ", short(hex64(f.leaves[i]), 16, 10)],
     ),
     h("p", { id: "campo-legenda", class: "campo-legenda" }, t("field.caption")),
+    h("p", { id: "campo-privacidade", class: "campo-legenda" }, t("field.privacy", { demo: DEMO_FAMILIES })),
   ];
 }
 
@@ -527,6 +540,9 @@ async function pickFree(except = 0): Promise<Credential | undefined> {
   return undefined;
 }
 
+/** O aviso de que as credenciais públicas que se encaixam já sacaram todas. */
+const exhaustedText = () => t("claim.credential.none", { fit: DEMO_FIT, campaign: DEMO_CAMPAIGN });
+
 async function randomCredential(): Promise<void> {
   state.selected.checking = true;
   state.selected.spent = undefined;
@@ -535,11 +551,13 @@ async function randomCredential(): Promise<void> {
   try {
     const cred = await pickFree(state.selected.number);
     if (cred) {
+      state.exhausted = false;
       selectCredential(cred.number, false);
       announce(t("claim.credential.free", { family: cred.number }));
     } else {
       state.selected.checking = false;
-      state.claim.error = t("claim.credential.none");
+      state.exhausted = true;
+      announce(exhaustedText());
     }
   } catch (e) {
     state.selected.checking = false;
@@ -561,6 +579,8 @@ function claimHead(): Child {
   if (state.credentials.status === "loading") status = t("claim.credential.loading");
   else if (state.credentials.status === "error") status = state.credentials.error;
   else if (sel.checking) status = cred ? t("claim.credential.checking", { family: cred.number }) : t("claim.credential.picking");
+  else if (state.exhausted && (!cred || sel.spent !== false) && !miss && !c.result)
+    status = h("span", { id: "cred-exhausted", class: "aviso" }, exhaustedText());
   else if (cred && miss)
     status = h(
       "span",
@@ -911,7 +931,13 @@ async function makeValidProof(): Promise<void> {
   paint("attacks");
   try {
     const cred = await pickFree(state.selected.number);
-    if (!cred) throw new Error(t("claim.credential.none"));
+    if (!cred) {
+      state.exhausted = true;
+      a.validNone = true;
+      return;
+    }
+    a.validNone = false;
+    state.exhausted = false;
     const proved = await proveFor({ credential: cred, aidId: CONTRACTS.aid, campaignId: DEMO_CAMPAIGN, poseidon: await poseidon(), loadCircuit });
     a.valid = { ...proved, number: cred.number };
   } catch (e) {
@@ -935,6 +961,12 @@ async function runAttack(id: AttackId): Promise<void> {
     } else {
       await ensureValidProof();
       const valid = state.attacks.valid;
+      if (!valid && state.attacks.validNone) {
+        r[id] = { running: false, none: true };
+        announce(t("attacks.valid.none", { fit: DEMO_FIT }));
+        paint("attacks", "claimHead");
+        return;
+      }
       if (!valid) throw new Error(state.attacks.validError);
       announce(t("attacks.running"));
       paint("attacks");
@@ -1074,6 +1106,7 @@ function attackRow(id: AttackId, extra: Child): HTMLElement {
       extra,
       making ? h("p", { class: "nota", role: "status" }, t("attacks.valid.making")) : null,
       s.error ? h("p", { class: "erro", role: "alert" }, t("attacks.error", { message: s.error })) : null,
+      s.none ? h("p", { id: `atk-${id}-none`, class: "aviso", role: "status" }, t("attacks.valid.none", { fit: DEMO_FIT })) : null,
       o
         ? h(
             "div",
@@ -1317,7 +1350,10 @@ function auditSection(): Child {
             "li",
             {},
             h("span", { class: "par-nome" }, `${t("audit.txs.registry")}: `),
-            ...REGISTRY_TXS.flatMap((x, i) => [i > 0 ? ", " : "", ext(txLink(x.hash), `${t("audit.txs.batch", { size: x.size })} `, mono(x.hash.slice(0, 8), x.hash))]),
+            ...REGISTRY_TXS.flatMap((x, i) => [
+              i > 0 ? ", " : "",
+              ext(txLink(x.hash), `${t("audit.txs.batch", { added: x.size - (i > 0 ? REGISTRY_TXS[i - 1].size : 0), size: x.size })} `, mono(x.hash.slice(0, 8), x.hash)),
+            ]),
           ),
           ...Object.entries(CAMPAIGN_TXS).map(([id, txs]) =>
             h(
@@ -1424,6 +1460,7 @@ function footer(): Child {
       h("li", {}, ext(VIDEO_URL, t("footer.video"))),
       h("li", {}, ext(repoFile("docs/THREAT_MODEL.md"), t("footer.threat"))),
       h("li", {}, ext(repoFile("docs/DEMO_TXS.md"), t("footer.txs"))),
+      h("li", {}, h("a", { id: "rodape-licencas", href: `${BASE}licencas.txt`, type: "text/plain" }, t("footer.licenses"))),
     ),
   );
 }

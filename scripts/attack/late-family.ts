@@ -9,6 +9,7 @@
 import { Keypair } from "@stellar/stellar-sdk";
 import type { CampaignStatsV3 } from "../lib/aid-types.ts";
 import { intFlag } from "../lib/args.ts";
+import { refusedAsLateFamily } from "../lib/attack-verdicts.ts";
 import { claimArgs } from "../lib/claim-package.ts";
 import { municipioName, reais } from "../lib/demo-v3.ts";
 import { recipientHashOf, scopeOf } from "../lib/field.ts";
@@ -46,7 +47,13 @@ try {
   console.error("✗ o script da família deveria parar antes de provar");
   process.exit(1);
 } catch (e) {
-  console.log(`✓ familia:prove para antes da prova: ${(e as Error).message}`);
+  const message = e instanceof Error ? e.message : String(e);
+  // Só vale a recusa pelo motivo certo; outro erro (RPC, raiz divergente) é falha do script.
+  if (!refusedAsLateFamily(message)) {
+    console.error(`✗ familia:prove parou, mas não por a família ter sido cadastrada depois da abertura: ${message}`);
+    process.exit(1);
+  }
+  console.log(`✓ familia:prove para antes da prova: ${message}`);
 }
 
 const recipient = Keypair.random().publicKey();

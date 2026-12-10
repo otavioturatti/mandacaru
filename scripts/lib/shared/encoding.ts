@@ -5,8 +5,8 @@ import { Address, hash } from "@stellar/stellar-sdk";
 /** Ordem do campo escalar do BLS12-381 (onde vivem os sinais do circuito). */
 export const R = 0x73eda753299d7d483339d80809a1d80553bda402fffe5bfeffffffff00000001n;
 
-/** Ordem dos sinais públicos no public.json e no verificador (conferida pelo .sym do circuito). */
-export const PUBLIC_SIGNAL_ORDER = ["nullifierHash", "root", "scope", "recipientHash"] as const;
+// A ordem dos sinais públicos da v3 é PUBLIC_SIGNAL_ORDER_V3, em shared/registry.ts
+// (conferida pelo .sym do circuito em tests/circuit/claim.test.ts).
 
 /** Bytes em hexadecimal, dois dígitos por byte. */
 export function toHex(bytes: Uint8Array): string {

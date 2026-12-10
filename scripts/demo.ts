@@ -8,7 +8,7 @@
 // para repetir a demo enquanto houver famílias livres. As fraudes usam a família reservada
 // para elas (ATTACK_FAMILIES, scripts/lib/demo-v3.ts), que nunca saca: a prova forjada vai
 // à rede como transação FAILED com o nullifier dela. --other é a campanha para onde a
-// fraude 6 manda uma prova desta (pulada se ela não existir).
+// fraude 6 manda uma prova desta (pulada se ela não existir ou se for a própria campanha).
 import { setTimeout as sleep } from "node:timers/promises";
 import { attackFamily, forged, sendWithoutSimulation, simulateClaim, unclaimedFamily } from "./attack/common.ts";
 import type { CampaignStatsV3 } from "./lib/aid-types.ts";
@@ -29,6 +29,8 @@ const red = (s: string) => `\x1b[31m${s}\x1b[0m`;
 const dim = (s: string) => `\x1b[2m${s}\x1b[0m`;
 const short = (g: string) => `${g.slice(0, 8)}...${g.slice(-4)}`;
 const pause = (factor = 1) => sleep(PAUSE * factor);
+const COUNT = ["nenhuma", "uma", "duas", "três", "quatro"];
+let frauds = 0;
 
 function title(n: string, text: string) {
   console.log(`\n${b(`${n}  ${text}`)}`);
@@ -103,6 +105,7 @@ if (failed.status !== "FAILED" || !failed.codes.includes("contrato #8")) {
 console.log(red(`  ✗ recusada pelo contrato: InvalidProof (#8). Transação registrada como FAILED:`));
 console.log(`    ${txLink(failed.hash)}`);
 console.log(`    nada foi pago; o nullifier continua livre`);
+frauds++;
 await pause();
 
 title("4.", "Fraude: o relayer troca a carteira de destino pela dele");
@@ -112,6 +115,7 @@ if (swapError !== "InvalidProof") throw new Error(`esperado InvalidProof, veio $
 console.log(red(`  ✗ recusada pelo contrato: InvalidProof (#8)`));
 console.log(`    a carteira está amarrada na prova; trocar a carteira invalida a prova`);
 console.log(dim("    (testada em simulação no RPC: recusada antes de virar transação, nada foi enviado)"));
+frauds++;
 await pause();
 
 title("5.", "Fraude: sacar de novo com o mesmo pacote");
@@ -120,6 +124,7 @@ if (replayError !== "AlreadyClaimed") throw new Error(`esperado AlreadyClaimed, 
 console.log(red(`  ✗ recusada pelo contrato: AlreadyClaimed (#7)`));
 console.log(`    o nullifier desta família nesta campanha já está gasto`);
 console.log(dim("    (testada em simulação no RPC: recusada antes de virar transação, nada foi enviado)"));
+frauds++;
 await pause();
 
 title("6.", `Fraude: prova válida desta campanha enviada à campanha ${OTHER}`);
@@ -130,14 +135,17 @@ try {
   if (!(e instanceof ContractCallError && e.errorName === "CampaignNotFound")) throw e;
   otherExists = false;
 }
-if (otherExists && OTHER !== CAMPAIGN) {
+if (OTHER === CAMPAIGN) {
+  console.log(dim(`  --other ${OTHER} é a própria campanha do saque; escolha outra com --other N. Fraude pulada`));
+} else if (!otherExists) {
+  console.log(dim(`  campanha ${OTHER} não existe nesta implantação; fraude pulada`));
+} else {
   const crossError = await simulateClaim({ ...otherArgs, campaign_id: OTHER });
   if (crossError !== "InvalidProof") throw new Error(`esperado InvalidProof, veio ${crossError ?? "ACEITO"}`);
   console.log(red(`  ✗ recusada pelo contrato: InvalidProof (#8)`));
   console.log(`    a prova carrega a raiz, o escopo e os critérios da campanha ${CAMPAIGN}; não vale em outra`);
   console.log(dim("    (testada em simulação no RPC: recusada antes de virar transação, nada foi enviado)"));
-} else {
-  console.log(dim(`  campanha ${OTHER} não existe nesta implantação; fraude pulada`));
+  frauds++;
 }
 await pause();
 
@@ -155,7 +163,8 @@ console.log(
   `  campanha ${CAMPAIGN}: teto ${after.max_claims}, ${b(String(after.claimed))} saques, ${b(brl(after.paid))} pagos, ` +
     `saldo ${brl(after.balance)}`,
 );
-console.log(`  um saque a mais, exatamente ${brl(after.paid - before.paid)} a mais pagos; as quatro fraudes não mudaram nada`);
+const fraudsText = frauds === 1 ? "a fraude não mudou nada" : `as ${COUNT[frauds] ?? frauds} fraudes não mudaram nada`;
+console.log(`  um saque a mais, exatamente ${brl(after.paid - before.paid)} a mais pagos; ${fraudsText}`);
 console.log(dim("  dá para ver quanto saiu e quantas famílias sacaram, mas não quem sacou"));
 console.log(green(b("\n✓ Demo completa.")));
 

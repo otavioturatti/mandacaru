@@ -54,7 +54,8 @@ if (criteria.municipios.join() !== def.municipios.join() || criteria.rendaMax !=
   throw new Error(`a campanha ${SITE_CAMPAIGN} on-chain não tem os critérios de scripts/lib/demo-v3.ts`);
 }
 // Nenhuma família do site pode estar na raiz de outra campanha: os segredos publicados
-// valeriam lá também. Confere todas as campanhas que existem, antes e depois da 4.
+// valeriam lá também. Confere todas as campanhas que existem, antes e depois da 4 (de 1
+// até a primeira que não existe; os números são sequenciais, ver existingCampaigns).
 const campaigns = await existingCampaigns(async (id) => {
   try {
     return await read<CampaignStatsV3>(aid, "stats", { campaign_id: id });

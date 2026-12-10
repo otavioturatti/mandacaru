@@ -16,7 +16,7 @@ Medições feitas em 5/12/2026 (v1), 7/12/2026 (v2) e 10/12/2026 (v3), numa VM U
 | `soroban-sdk` / `soroban-token-sdk` | 27.0.6 |
 | `soroban-poseidon` (na v1, só para gerar os vetores de teste; na v2, também dentro do contrato aid, com a feature `hazmat-crypto` do `soroban-sdk`) | 27.0.0 |
 
-Saídas do `ctg doctor`: [`doctor-first.txt`](doctor-first.txt) (primeira execução, antes de existir projeto) e [`doctor-last.txt`](doctor-last.txt) (a última, com os contratos da v2 implantados; a da v1 fica no histórico do git, na tag `v1-testnet`).
+Saídas do `ctg doctor`: [`doctor-first.txt`](doctor-first.txt) (primeira execução, antes de existir projeto) e [`doctor-last.txt`](doctor-last.txt) (a última, de 10/12, com os contratos da v3, num clone limpo e só de leitura; os três ✗ são das bindings de frontend do Caatinga, que não estão configuradas porque o site e os scripts leem os contratos pelo `contract.Client` do `@stellar/stellar-sdk`; a da v2 fica no histórico do git, e a da v1, na tag `v1-testnet`).
 
 ## Tempo até o primeiro deploy
 
@@ -47,7 +47,7 @@ As transações desse teste estão na conta da identidade [`alice`](https://stel
 | Restrições do circuito `claim` (árvore de profundidade 16) | 6.772 | 4.299 | `snarkjs r1cs info` no build da cerimônia v3 ([`evidencias/v3/cerimonia-claim-v3.log`](evidencias/v3/cerimonia-claim-v3.log)) |
 | Sinais públicos | 5 (`nullifierHash`, `root`, `scope`, `recipientHash`, `criteriaHash`) | 4 | `main.sym`, teste de ordem |
 | Prova isolada (witness + Groth16, `proveRegistryClaim` pelo `proveCircuit` do Caatinga) | 2,3 s (2,36, 2,30 e 2,30 s em três provas) | cerca de 1,5 s | [`evidencias/v3/fixtures-v3.log`](evidencias/v3/fixtures-v3.log) |
-| `npm run familia:prove` inteiro (lê as folhas e a campanha na rede, monta a árvore, prova e grava o pacote) | 2,5 a 2,7 s | 1,4 a 1,6 s | saídas dos saques em [`evidencias/v3/`](evidencias/v3/) |
+| Prova e gravação do pacote no `npm run familia:prove` (witness, Groth16 e conferência dos sinais; o tempo que o script imprime, sem as leituras na rede, que vêm antes) | 2,5 a 2,7 s | 1,4 a 1,6 s | saídas dos saques em [`evidencias/v3/`](evidencias/v3/) |
 | Custo estimado da verificação | 58.300.000 instruções (14,6% do teto), 294 KB de memória | 54.740.000 (4 sinais) | `ctg estimate verify claim`, [`evidencias/v3/estimate-verify-claim.txt`](evidencias/v3/estimate-verify-claim.txt) |
 
 O que o circuito v3 acrescenta: a folha com os atributos (`P2(familyCommit, P2(município, renda))`, dois Poseidon a mais), a árvore de 8 folhas sobre os municípios e o hash dos critérios (8 Poseidon), a pertença do município à lista (um produto de 8 diferenças) e a comparação `renda <= rendaMax` com as duas decomposições de 32 bits.
@@ -109,7 +109,7 @@ O `claim` da v2 custa praticamente o mesmo que o da v1 (58.052.908 instruções 
 | Renovar o TTL de 9 entradas (código e instância dos 3 contratos, campanha 1, página da lista, saldo do aid) por cerca de 180 dias | uma transação, 125,49 XLM de teste cobrados (taxa máxima oferecida: 144,32 XLM), quase tudo aluguel do código, que na v2 é maior por causa do aid | [`evidencias/v2/ttl-extend-testnet.log`](evidencias/v2/ttl-extend-testnet.log) |
 | Tempo para gerar a prova na demo | 1,6 s | [`evidencias/v2/demo-testnet.log`](evidencias/v2/demo-testnet.log) |
 
-WASM de release (`wasm32v1-none`) da v2, os mesmos arquivos cujo hash está em `caatinga.artifacts.json` e que o `check:wasm` confere contra a rede ([`evidencias/v2/check-wasm-testnet.log`](evidencias/v2/check-wasm-testnet.log)):
+WASM de release (`wasm32v1-none`) da v2, cujos hashes estão no `history` de `caatinga.artifacts.json` desde a v3; o `check:wasm` os conferiu contra a rede em 7/12 ([`evidencias/v2/check-wasm-testnet.log`](evidencias/v2/check-wasm-testnet.log)) e hoje confere os da v3:
 
 | Contrato | Tamanho | Hash implantado |
 |---|---|---|
@@ -145,7 +145,7 @@ WASM de release (`wasm32v1-none`) da v1, cujos hashes estão no `history` de `ca
 | `verifier` (com a VK embutida) | 8.175 bytes | `98d624e5...5429` |
 | `aid` | 9.409 bytes | `24ff26fd...2d28` |
 
-Os três WASM saem do `npx ctg build` (1 min 28 s na VM). Em 5/12, no commit `ea0e382` com as correções da segunda revisão (que viraram o commit `6505ec9`), o build gerou exatamente esses hashes, conferidos por `npm run check:wasm`, que compara cada arquivo com o hash registrado e com o código que a própria testnet devolve para aquele contractId, e confere que o aid implantado chama esse verifier e esse token (saída em [`evidencias/check-wasm-testnet.log`](evidencias/check-wasm-testnet.log)). A tag `v1-testnet` (commit `9ad0979`, de 7/12) só difere disso, no código dos contratos, num comentário do aid e nos testes, então deve gerar os mesmos bytes, mas o `check:wasm` não foi rodado num clone da tag. Hoje o job `wasm-implantado` do CI faz a mesma conferência com os WASM da v2. Um `cargo build` puro gera bytes diferentes (o `ctg build` passa pelo `stellar contract build`, que pós-processa o WASM), por isso a conferência usa o `ctg build`.
+Os três WASM saem do `npx ctg build` (1 min 28 s na VM). Em 5/12, no commit `ea0e382` com as correções da segunda revisão (que viraram o commit `6505ec9`), o build gerou exatamente esses hashes, conferidos por `npm run check:wasm`, que compara cada arquivo com o hash registrado e com o código que a própria testnet devolve para aquele contractId, e confere que o aid implantado chama esse verifier e esse token (saída em [`evidencias/check-wasm-testnet.log`](evidencias/check-wasm-testnet.log)). A tag `v1-testnet` (commit `9ad0979`, de 7/12) só difere disso, no código dos contratos, num comentário do aid e nos testes, então deve gerar os mesmos bytes, mas o `check:wasm` não foi rodado num clone da tag. Hoje o job `wasm-implantado` do CI faz a mesma conferência com os WASM da v3 (o script lê só os contratos atuais do `caatinga.artifacts.json`, não o `history`). Um `cargo build` puro gera bytes diferentes (o `ctg build` passa pelo `stellar contract build`, que pós-processa o WASM), por isso a conferência usa o `ctg build`.
 
 `ctg inspect <contrato> --network testnet` confirma, para os três, que o WASM local é o registrado no artefato e que o contrato responde na rede ([`evidencias/inspect-testnet.log`](evidencias/inspect-testnet.log)).
 
@@ -154,7 +154,7 @@ Os três WASM saem do `npx ctg build` (1 min 28 s na VM). Em 5/12, no commit `ea
 | Comando ou recurso | Onde entra |
 |---|---|
 | `ctg zk init --minimal` | Ponto de partida do projeto (commit `7736cd7`). O circuito `main` virou `claim`. |
-| `ctg zk build claim --embed-vk` (`npm run zk:rebuild-keys-PERIGO`) | Compila o circuito, roda a cerimônia de dev e grava a VK em `contracts/verifier/src/vk.rs`. Rodado uma vez; o nome do script avisa que rodar de novo troca as chaves. |
+| `ctg zk build claim --embed-vk` (`npm run zk:rebuild-keys-PERIGO`) | Compila o circuito, roda a cerimônia de dev e grava a VK em `contracts/verifier/src/vk.rs`. Rodado duas vezes: em 5/12, para a v1 (chaves reaproveitadas na v2, hoje em `.artifacts/zk/claim-v2/`), e em 10/12, para a v3 ([`evidencias/v3/cerimonia-claim-v3.log`](evidencias/v3/cerimonia-claim-v3.log), com o powers of tau em cache). O nome do script avisa que rodar de novo troca as chaves. |
 | `ctg estimate verify claim` | Custo estimado da verificação com 4 sinais (54,74M instruções) e, na v3, com 5 (58,3M, [`evidencias/v3/estimate-verify-claim.txt`](evidencias/v3/estimate-verify-claim.txt)), conferido depois contra o `claim` real na testnet. |
 | API `proveCircuit` e `serializeProof` do `@caatinga/zk` (o `ctg zk prove` de linha de comando só no zk-starter, às 06:23) | Prova da família (`scripts/lib/proof.ts`), com o input numa pasta temporária fora do repositório: o `ctg zk prove claim` lê `circuits/claim/input.json`, o que poria os segredos da família dentro do projeto. Serialização dos pontos no formato do host Soroban. |
 | `ctg zk invoke claim --embed-vk` | Verificação direta no verifier implantado, em simulação no RPC (sem transação): prova aceita, e recusada com `public.json` adulterado (v3 em [`evidencias/v3/zk-invoke-testnet.log`](evidencias/v3/zk-invoke-testnet.log), com o `criteriaHash` + 1; v2 em [`evidencias/v2/zk-invoke-testnet.log`](evidencias/v2/zk-invoke-testnet.log); v1 em [`evidencias/zk-invoke-testnet.log`](evidencias/zk-invoke-testnet.log)). |
@@ -166,13 +166,13 @@ Os três WASM saem do `npx ctg build` (1 min 28 s na VM). Em 5/12, no commit `ea
 | `ctg invoke aid.claim` | Um saque válido enviado só com este comando (`npm run relayer:submit:ctg`; o script usa ainda `stellar keys address` e o Horizon para achar o hash; na v2, transação [`ed6a1a8e...`](https://stellar.expert/explorer/testnet/tx/ed6a1a8e781c354a32418ae878e5070e3675ff5747f808267abe9a4fe4ff0ff8), [`evidencias/v2/saque-ctg-cli-testnet.log`](evidencias/v2/saque-ctg-cli-testnet.log); na v3, [`f427f3b4...`](https://stellar.expert/explorer/testnet/tx/f427f3b4ba27a00a03cf67d4f967bcc66ed6c8f3679c0dbb8855c56096043d26), [`evidencias/v3/saque-ctg-familia-22-campanha-2.log`](evidencias/v3/saque-ctg-familia-22-campanha-2.log)) e os ataques pela CLI (`npm run attack:cli`): replay (#7), `nullifier + R` (#5) e destinatário trocado (#8). |
 | `ctg inspect <contrato>` | WASM local contra o artefato; na rede, confere que a interface responde. O hash do código implantado é conferido pelo `npm run check:wasm`. |
 | `ctg status` | Estado do grafo por rede. |
-| `ctg doctor` | Primeira e última execução, salvas em `docs/`. |
+| `ctg doctor` | Primeira e última execução, salvas em `docs/` (a última, de 10/12, contra os contratos da v3); também dentro do `ctg ci run`, no CI. |
 
 ## Comandos que não usamos, e por quê
 
 | Comando | Motivo |
 |---|---|
-| `ctg generate` / `@caatinga/client` e bindings | Sem frontend. Os scripts usam o cliente dinâmico do `@stellar/stellar-sdk` (`contract.Client.from`), que lê a interface do contrato na rede. Não editamos bindings à mão. O `@caatinga/client`, que veio do template, saiu das dependências. |
+| `ctg generate` / `@caatinga/client` e bindings | O site (`web/`) e os scripts usam o cliente dinâmico do `@stellar/stellar-sdk` (`contract.Client`), que lê a interface do contrato na rede; não há bindings geradas, e por isso o `ctg doctor` e o `ctg status` marcam as bindings de frontend como não configuradas. Não editamos bindings à mão. O `@caatinga/client`, que veio do template, saiu das dependências. |
 | `ctg sync-env` | Só escreve variáveis de ambiente de frontend. No deploy da v3 usamos `--no-sync-env`, para o deploy não escrever nada no site. |
 | `ctg upgrade` / `ctg rollback` | Na v1, a VK foi embutida antes do primeiro deploy, então nenhum contrato precisou ser trocado. Na v2, nenhum dos três contratos tem `upgrade` (tiramos o do verifier do template): uma versão nova é um deploy novo, como foi a própria v2 (`ctg deploy --force`). |
 | `ctg zk import-ceremony` / `ctg zk verify-ceremony` | Não houve cerimônia multipartes. A cerimônia de dev está declarada no modelo de ameaças. O `verify-ceremony` tem a issue #330 aberta. |

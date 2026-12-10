@@ -1,42 +1,13 @@
-// Parte pura do saque (entradas da prova, bytes da prova, pacote do relayer e argumentos
-// do `claim`), sem dependência do Node: usada pelos scripts (claim-input.ts, proof.ts,
-// claim-package.ts, attack/common.ts) e pelo site (web/). O `Buffer` vem do pacote
-// "buffer": no Node é o próprio Buffer do Node; no navegador, o mesmo que o stellar-sdk usa.
+// Parte pura do saque (bytes da prova, pacote do relayer e argumentos do `claim`), sem
+// dependência do Node: usada pelos scripts (proof.ts, claim-package.ts, attack/common.ts)
+// e pelo site (web/). As entradas da prova v3 ficam em shared/registry.ts (claimInputV3).
+// O `Buffer` vem do pacote "buffer": no Node é o próprio Buffer do Node; no navegador, o
+// mesmo que o stellar-sdk usa.
 import { Buffer } from "buffer";
 import type { SerializedProof } from "@caatinga/zk/browser";
-import type { MerklePath } from "./tree.ts";
-
-/** Entradas do circuito claim, em decimal, com os mesmos nomes dos sinais. */
-export type ClaimInput = {
-  nullifierKey: string;
-  secret: string;
-  pathSiblings: string[];
-  leafIndex: string;
-  root: string;
-  scope: string;
-  recipientHash: string;
-};
 
 /** Os dois segredos da família (o `Family` dos scripts serve aqui). */
 export type FamilySecrets = { nullifierKey: bigint; secret: bigint };
-
-export function claimInput(
-  f: FamilySecrets,
-  path: MerklePath,
-  root: bigint,
-  scope: bigint,
-  recipientHash: bigint,
-): ClaimInput {
-  return {
-    nullifierKey: f.nullifierKey.toString(),
-    secret: f.secret.toString(),
-    pathSiblings: path.siblings.map(String),
-    leafIndex: path.index.toString(),
-    root: root.toString(),
-    scope: scope.toString(),
-    recipientHash: recipientHash.toString(),
-  };
-}
 
 /** Prova no formato do contrato: G1 com 96 bytes (x||y), G2 com 192 bytes. */
 export type ProofBytes = { a: Buffer; b: Buffer; c: Buffer };

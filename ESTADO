@@ -1,5 +1,5 @@
 # Estado da cerimônia, lido por ferramentas/runner.sh (chave=valor, nunca executado).
 FASE=2
-VEZ=aguardando-ledger
+VEZ=beacon
 ENTRADA=fase2/claim_0003.zkey
 LEDGER=65929084

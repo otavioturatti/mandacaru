@@ -1,0 +1,65 @@
+# Fase 2: beacon e exportação da chave de verificação
+onde: VM dos autores no Google Cloud (região southamerica-east1)
+início (UTC): 2026-12-10T21:05:00Z
+comando: bash ferramentas/beacon.sh 2 fase2/claim_0003.zkey 65929084 fase2
+ledger: 65929084
+hash do ledger (beacon): a4601e3754550cd58c09dfc06093754dbd52c03605bee06cb4d5dc7230eb9b10
+iterações: 2^10
+nome: Mandacaru claim v3, fase 2, beacon: hash do ledger 65929084 da rede principal Stellar
+sha256 da entrada fase2/claim_0003.zkey: f2f6184a391b8e67b68c2a1ddd5f7780f3bcdde382ad21e8de145b3b6225ab30
+[INFO]  snarkJS: Contribution Hash: 
+		f86be646 b26f13cf bb8d7417 8d07c015
+		4908b600 c6ddb886 85881861 250cfa26
+		d4222cd3 dc56fdfe 8b72c5fe d5fa4a3a
+		9e20a93a 99bfc9de a2f7f167 1d5931a5
+sha256 claim_final.zkey: 674b782a0fa34cad5c86e946860bcc9c33411aae829ebe5f3063118030c83e0f
+[INFO]  snarkJS: > Detected protocol: groth16
+[INFO]  snarkJS: EXPORT VERIFICATION KEY FINISHED
+sha256 verification_key.json: 3a2225a024d55c1fdb18cb44f20b5dc34c941e74ff10db250c7555fcd45749fa
+
+## Conferência da zkey final (zkey verify contra o r1cs e o ptau final)
+[INFO]  snarkJS: Reading r1cs
+[INFO]  snarkJS: Reading tauG1
+[INFO]  snarkJS: Reading tauG2
+[INFO]  snarkJS: Reading alphatauG1
+[INFO]  snarkJS: Reading betatauG1
+[INFO]  snarkJS: Circuit hash: 
+		7840aab3 856b0c45 b2bc523e 8a5a3c40
+		55050abb 16e2e272 b1223ae3 b7b6ec78
+		24813aa6 79626020 5ee1f647 153972dd
+		e18af35e 7a69d8b0 732656b9 fcf825aa
+[INFO]  snarkJS: Circuit Hash: 
+		7840aab3 856b0c45 b2bc523e 8a5a3c40
+		55050abb 16e2e272 b1223ae3 b7b6ec78
+		24813aa6 79626020 5ee1f647 153972dd
+		e18af35e 7a69d8b0 732656b9 fcf825aa
+[INFO]  snarkJS: -------------------------
+[INFO]  snarkJS: contribution #4 Mandacaru claim v3, fase 2, beacon: hash do ledger 65929084 da r:
+		f86be646 b26f13cf bb8d7417 8d07c015
+		4908b600 c6ddb886 85881861 250cfa26
+		d4222cd3 dc56fdfe 8b72c5fe d5fa4a3a
+		9e20a93a 99bfc9de a2f7f167 1d5931a5
+[INFO]  snarkJS: Beacon generator: a4601e3754550cd58c09dfc06093754dbd52c03605bee06cb4d5dc7230eb9b10
+[INFO]  snarkJS: Beacon iterations Exp: 10
+[INFO]  snarkJS: -------------------------
+[INFO]  snarkJS: contribution #3 Mandacaru claim v3 fase 2, 3 de 3: runner do GitHub Actions:
+		c8b6fcb9 cb6f5b06 ca88df8f 586fe57c
+		27d99929 a258482a 0c1ee50a b3ddd843
+		979806ad 3fa1b7f8 3fc86d53 7574bf65
+		1de8bd25 825653ef f8b94704 384ad9ac
+[INFO]  snarkJS: -------------------------
+[INFO]  snarkJS: contribution #2 Mandacaru claim v3 fase 2, 2 de 3: computador local dos autores:
+		a9fa86ef adb12c1a 396d4764 510d8947
+		caa0ad80 2d9873ff b001171b d9204dc4
+		bcb38b2e 2abd1ce1 6f0448c2 d116e2c6
+		3a20d10e d69c7f8b 4314cf86 addd531e
+[INFO]  snarkJS: -------------------------
+[INFO]  snarkJS: contribution #1 Mandacaru claim v3 fase 2, 1 de 3: VM dos autores (Google Cloud):
+		f632f861 7511964a ebb66080 1a69e4f3
+		0f95bdef 62e1cf4b 268e6acd 6098794e
+		0924f515 69a4fd85 a96357d9 8438064e
+		53303e16 e0560a62 31e65f91 4556f05a
+[INFO]  snarkJS: -------------------------
+[INFO]  snarkJS: ZKey Ok!
+CONFERIDO: fase2/claim_final.zkey
+fim (UTC): 2026-12-10T21:05:38Z

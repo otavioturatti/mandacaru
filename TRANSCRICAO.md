@@ -132,3 +132,16 @@ Registro de cada passo, na ordem em que aconteceu. Horários em UTC. Os registro
 ### Passo 2.4: anúncio do beacon da fase 2
 
 - Depois da última contribuição da fase (commit `8599916`), os autores anunciaram o ledger **65929084** da rede principal da Stellar em `anuncios/fase2.md`, às 2026-12-10T20:54:50Z, quando o último ledger fechado era o 65928964 (120 ledgers antes, cerca de 10 minutos).
+- Commit do anúncio: `63ae4fd`. O push disparou o run https://github.com/otavioturatti/mandacaru/actions/runs/48645374039 (criado pelo GitHub às 2026-12-10T20:54:57Z), em que o runner consultou o Horizon às 20:55:10Z: último ledger fechado 65928968 (fechado às 20:55:05Z), `GET /ledgers/65929084` com HTTP 404, ou seja, o ledger anunciado ainda estava 116 ledgers à frente. O runner gravou a observação em `registros/fase2-anuncio-observado.txt` e a empurrou no commit `145feb4` (autor `github-actions[bot]`).
+
+### Passo 2.5: beacon e chave de verificação
+
+- O ledger 65929084 da rede principal fechou às 2026-12-10T21:04:45Z. Hash (`https://horizon.stellar.org/ledgers/65929084`, campo `hash`): `a4601e3754550cd58c09dfc06093754dbd52c03605bee06cb4d5dc7230eb9b10` (prev_hash `488b11edad2bd870d603b6b1a8bf767e89e40cc215414d10bf3ae2c14f53123f`).
+- Onde: VM dos autores. Quando: 2026-12-10T21:05:00Z a 21:05:38Z.
+- Comando: `bash ferramentas/beacon.sh 2 fase2/claim_0003.zkey 65929084 fase2`, que roda `snarkjs zkey beacon fase2/claim_0003.zkey fase2/claim_final.zkey a4601e37...9b10 10 --name="Mandacaru claim v3, fase 2, beacon: hash do ledger 65929084 da rede principal Stellar"` e `snarkjs zkey export verificationkey fase2/claim_final.zkey fase2/verification_key.json`.
+- Entrada: `fase2/claim_0003.zkey`, sha256 `f2f6184a391b8e67b68c2a1ddd5f7780f3bcdde382ad21e8de145b3b6225ab30`.
+- Contribution Hash do beacon: `f86be646 b26f13cf bb8d7417 8d07c015 4908b600 c6ddb886 85881861 250cfa26 d4222cd3 dc56fdfe 8b72c5fe d5fa4a3a 9e20a93a 99bfc9de a2f7f167 1d5931a5`.
+- **Zkey final:** `fase2/claim_final.zkey`, 5.114.286 bytes, sha256 **`674b782a0fa34cad5c86e946860bcc9c33411aae829ebe5f3063118030c83e0f`**.
+- **Chave de verificação:** `fase2/verification_key.json`, sha256 **`3a2225a024d55c1fdb18cb44f20b5dc34c941e74ff10db250c7555fcd45749fa`**.
+- Conferência: `snarkjs zkey verify fase2/main.r1cs fase1/pot14_final.ptau fase2/claim_final.zkey` lista as contribuições #1 a #3 e o beacon #4 (gerador `a4601e37...9b10`, 2^10 iterações) e termina em `ZKey Ok!`.
+- Registro: `registros/fase2-beacon.log`.

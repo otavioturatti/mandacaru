@@ -350,6 +350,8 @@ code,
 .heroi-numeros {
   max-width: 31em;
   margin-top: 16px;
+  /* reserva o espaço do texto final, para nada pular quando os números chegam da rede */
+  min-height: 6.6em;
   color: var(--areia);
 }
 

@@ -15,6 +15,7 @@ import {
   CONTRACTS,
   contractLink,
   DEMO_CAMPAIGN,
+  DEMO_FAMILIES,
   DEMO_CREDENTIALS_FILE,
   FAILED_TXS,
   repoFile,
@@ -25,7 +26,7 @@ import {
 import { ext, h, mono, type Child } from "./dom.ts";
 import { buildField, flowerSprite, type FieldView } from "./field.ts";
 import { hex64, integer, megabytes, middle, money, seconds, utcDate, utcDay } from "./format.ts";
-import { countWord, hasKey, lang, setLang, t, type Key, type Lang } from "./i18n.ts";
+import { hasKey, lang, setLang, t, type Key, type Lang } from "./i18n.ts";
 import { replay, swapRecipient, tamperedProof, type AttackOutcome } from "./lib/attacks.ts";
 import { commitmentsOf, isSpent, listCampaigns } from "./lib/chain.ts";
 import {
@@ -297,13 +298,8 @@ function demoStats(): CampaignStats | undefined {
 function heroText(): Child {
   const l = lang();
   const s = demoStats();
-  const total = s ? s.enrolled : state.field.commitments.length || 100;
-  let title: string;
-  if (!s) title = t("hero.title.loading", { campaign: DEMO_CAMPAIGN });
-  else if (s.claimed === 0) title = t("hero.title.none", { total });
-  else if (s.claimed === 1) title = t("hero.title.one", { total });
-  else if (s.claimed >= total) title = t("hero.title.all", { total });
-  else title = t("hero.title.many", { count: countWord(s.claimed), total });
+  const total = DEMO_FAMILIES;
+  const title = t("hero.title", { total });
   return [
     h("h1", { id: "hero-title" }, title),
     h("p", { class: "heroi-corpo" }, t("hero.text")),
@@ -313,6 +309,8 @@ function heroText(): Child {
       s
         ? t("hero.stats", {
             campaign: DEMO_CAMPAIGN,
+            claimed: s.claimed,
+            total: s.enrolled,
             amount: money(BigInt(s.amount), l),
             deadline: utcDay(BigInt(s.claim_until), l),
             balance: money(BigInt(s.balance), l),

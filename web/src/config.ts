@@ -11,6 +11,8 @@ export const CONTRACTS = {
 
 /** Campanha aberta para o site: 100 famílias sintéticas com credenciais públicas. */
 export const DEMO_CAMPAIGN = 4;
+/** Famílias da campanha de demonstração: fixo, para o título não mudar quando os números chegam da rede. */
+export const DEMO_FAMILIES = 100;
 
 /** Nome do arquivo das credenciais de demonstração, em web/public/demo/. */
 export const DEMO_CREDENTIALS_FILE = `credenciais-campanha-${DEMO_CAMPAIGN}.json`;

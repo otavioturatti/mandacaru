@@ -10,15 +10,11 @@ const pt = {
   "nav.attacks": "Tentar enganar",
   "nav.audit": "Conferir",
 
-  "hero.title.loading": "Estas são as famílias da campanha {campaign}. Quem já recebeu, nem a rede sabe.",
-  "hero.title.none": "Nenhuma destas {total} famílias sacou ainda. Quando uma sacar, nem a rede vai saber qual.",
-  "hero.title.one": "Uma destas {total} famílias já recebeu o auxílio. Nem a rede sabe qual.",
-  "hero.title.many": "{count} destas {total} famílias já receberam o auxílio. Nem a rede sabe quais.",
-  "hero.title.all": "As {total} famílias já receberam o auxílio, e a rede não sabe qual pagamento foi para quem.",
+  "hero.title": "Algumas destas {total} famílias já receberam o auxílio. Nem a rede sabe quais.",
   "hero.text":
     "Cada flor é uma família cadastrada, desenhada a partir do compromisso que ela publicou na rede Stellar. Para sacar, a família prova que a flor dela está neste campo sem dizer qual é, e o dinheiro vai para uma carteira nova.",
   "hero.stats":
-    "Na testnet, cada família da campanha {campaign} pode sacar {amount} de teste uma vez, até {deadline}. O saldo da campanha é de {balance}.",
+    "Na testnet, {claimed} das {total} famílias da campanha {campaign} já sacaram. Cada uma pode sacar {amount} de teste uma vez, até {deadline}, e o saldo da campanha é de {balance}.",
   "hero.stats.loading": "Lendo a campanha {campaign} no contrato…",
   "hero.cta": "Sacar como uma das famílias",
   "hero.audit": "Conferir as contas",
@@ -213,15 +209,11 @@ const en: Record<Key, string> = {
   "nav.attacks": "Try to cheat",
   "nav.audit": "Check",
 
-  "hero.title.loading": "These are the families of campaign {campaign}. Not even the network knows who has been paid.",
-  "hero.title.none": "None of these {total} families has claimed yet. When one does, not even the network will know which.",
-  "hero.title.one": "One of these {total} families has already received the aid. Not even the network knows which.",
-  "hero.title.many": "{count} of these {total} families have already received the aid. Not even the network knows which.",
-  "hero.title.all": "All {total} families have received the aid, and the network cannot tell which payment went to whom.",
+  "hero.title": "Some of these {total} families have already received the aid. Not even the network knows which.",
   "hero.text":
     "Each flower is an enrolled family, drawn from the commitment it published on the Stellar network. To claim, a family proves its flower is in this field without saying which one, and the money goes to a fresh wallet.",
   "hero.stats":
-    "On testnet, each family in campaign {campaign} can claim {amount} of test money once, until {deadline}. The campaign balance is {balance}.",
+    "On testnet, {claimed} of the {total} families in campaign {campaign} have claimed. Each can claim {amount} of test money once, until {deadline}, and the campaign balance is {balance}.",
   "hero.stats.loading": "Reading campaign {campaign} from the contract…",
   "hero.cta": "Claim as one of the families",
   "hero.audit": "Check the numbers",

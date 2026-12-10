@@ -1,0 +1,4 @@
+# Estado da cerimônia, lido por ferramentas/runner.sh (chave=valor, nunca executado).
+FASE=1
+VEZ=vm
+ENTRADA=fase1/pot14_0000.ptau

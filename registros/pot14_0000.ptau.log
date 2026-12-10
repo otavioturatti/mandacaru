@@ -1,0 +1,28 @@
+# Fase 1, passo inicial: powersoftau new (determinístico, sem entropia)
+onde: VM dos autores no Google Cloud (região southamerica-east1)
+início (UTC): 2026-12-10T20:26:08Z
+sistema: Linux 7.0.0-1021-gcp x86_64
+node: v22.23.5
+snarkjs: 0.7.5
+
+$ snarkjs powersoftau new bls12-381 14 fase1/pot14_0000.ptau
+[INFO]  snarkJS: First Contribution Hash:
+		30d9dacc 89766e9d 985ec7a2 d8d8c16b
+		9c3d308f 016a9a47 cfd7bcc4 1a07ceee
+		f4b8c2d4 345ebe31 256055dc 82e8644a
+		db7d8941 136b6e90 da6eaa0a 7aae4211
+
+saída: fase1/pot14_0000.ptau
+sha256 da saída: 07c098825f787f7c45e503034ba2cc5bc22a3a870a17a9690dcac08288800135
+
+## Circuito da fase 2, fixado antes da cerimônia
+fase2/main.r1cs copiado de .artifacts/zk/claim/main.r1cs do commit 4afd2ffcb44e5b94157c4f14ffad717946e90902 (main)
+sha256 fase2/main.r1cs: 46fcde1884a22a3c25c1e891a4b7d337a2063153c9d3b5e55d3f822c638b15c5
+[INFO]  snarkJS: Curve: bls12-381
+[INFO]  snarkJS: # of Wires: 6800
+[INFO]  snarkJS: # of Constraints: 6772
+[INFO]  snarkJS: # of Private Inputs: 30
+[INFO]  snarkJS: # of Public Inputs: 4
+[INFO]  snarkJS: # of Labels: 30791
+[INFO]  snarkJS: # of Outputs: 1
+fim (UTC): 2026-12-10T20:26:11Z

@@ -1,0 +1,9 @@
+{
+  "name": "mandacaru-cerimonia-v3",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ferramentas fixadas da cerimonia MPC do circuito claim do Mandacaru",
+  "dependencies": {
+    "snarkjs": "0.7.5"
+  }
+}

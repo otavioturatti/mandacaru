@@ -1,0 +1,27 @@
+# Cerimônia MPC (Groth16, BLS12-381) do circuito claim do Mandacaru, versão 3.
+# Dispara em todo push no branch cerimonia-v3 e executa ferramentas/runner.sh, que
+# lê o arquivo ESTADO: confere o último arquivo publicado, contribui quando é a vez
+# do GitHub, observa o ledger anunciado para o beacon ou recalcula o beacon.
+# O runner é efêmero: é criado para este job e destruído no fim.
+name: cerimonia-mpc-claim-v3
+
+on:
+  push:
+    branches: [cerimonia-v3]
+
+permissions:
+  contents: write
+
+jobs:
+  passo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Instala o snarkjs 0.7.5 fixado em ferramentas/package-lock.json
+        run: npm ci --prefix ferramentas --ignore-scripts --no-audit --no-fund
+      - name: Executa o passo indicado em ESTADO
+        run: bash ferramentas/runner.sh

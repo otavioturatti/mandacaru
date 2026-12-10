@@ -1,0 +1,7 @@
+*.ptau binary
+*.zkey binary
+*.r1cs binary
+*.sh text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+ESTADO text eol=lf

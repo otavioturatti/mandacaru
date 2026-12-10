@@ -66,3 +66,15 @@ Registro de cada passo, na ordem em que aconteceu. Horários em UTC. Os registro
 ### Passo 1.4: anúncio do beacon da fase 1
 
 - Depois da última contribuição da fase (commit `7f9a9b2`), os autores anunciaram o ledger **65928808** da rede principal da Stellar em `anuncios/fase1.md`, às 2026-12-10T20:31:51Z, quando o último ledger fechado era o 65928688 (120 ledgers antes, cerca de 10 minutos).
+- Commit do anúncio: `0eda235`. O push disparou o run https://github.com/otavioturatti/mandacaru/actions/runs/48641079844 (criado pelo GitHub às 2026-12-10T20:32:09Z), em que o runner consultou o Horizon às 20:32:31Z: último ledger fechado 65928696 (fechado às 20:32:25Z), `GET /ledgers/65928808` com HTTP 404, ou seja, o ledger anunciado ainda estava 112 ledgers à frente. O runner gravou a observação em `registros/fase1-anuncio-observado.txt` e a empurrou no commit `a046a0b` (autor `github-actions[bot]`).
+
+### Passo 1.5: beacon e prepare phase2
+
+- O ledger 65928808 da rede principal fechou às 2026-12-10T20:41:45Z. Hash (`https://horizon.stellar.org/ledgers/65928808`, campo `hash`): `5ce51b291d79c2f86008da65b5edbcf866437f26f96cfcb45b635e6079539884` (prev_hash `26e0e2ebf930a5f20d6b3c00ac18b1cf8a7d758e9005f5cf9230d63a72dcb067`).
+- Onde: VM dos autores. Quando: 2026-12-10T20:41:58Z a 20:47:31Z.
+- Comando: `bash ferramentas/beacon.sh 1 fase1/pot14_0003.ptau 65928808 fase1`, que roda `snarkjs powersoftau beacon fase1/pot14_0003.ptau fase1/pot14_beacon.ptau 5ce51b29...9884 10 --name="Mandacaru claim v3, fase 1, beacon: hash do ledger 65928808 da rede principal Stellar"` e `snarkjs powersoftau prepare phase2 fase1/pot14_beacon.ptau fase1/pot14_final.ptau`. O snarkjs guarda só os 64 primeiros caracteres do nome (`... ledger 65928808 da r`).
+- Entrada: `fase1/pot14_0003.ptau`, sha256 `f5294b7a0d5053f4041e7c59e943e7a3abff0b82d8bb2b120407dadcf7ee5412`.
+- Beacon: `fase1/pot14_beacon.ptau`, sha256 `e0afd830c855d29a8d89ca63473325f3256fa1eb7295fd1626f6d873c52112bd`. Contribution Response Hash `d02badbb 7a07da5a 7a2c3e18 18d7082a 35ba0343 1efd60f7 4add4e84 d4f8e06b 98f94a7c 0c4a7d20 f090f7a9 1c2ad201 6256ab77 221528fa 2ddadf4e e85a768b`; Next Challenge Hash `74c14030 bed16694 cd13336b 26d2ce89 8bf5b70a 8401b5c3 d59797b5 22ebcb1f c399719e eb172726 4a3de552 d6f3d773 8d575d67 611722a9 5abd1ebe 669c50eb`.
+- **Ptau final:** `fase1/pot14_final.ptau`, 28.320.124 bytes, sha256 **`b24775b0a5d5a0582f7b0de4e424a0647db51f0ead0f2bfccf5b8ebc26e3fd7d`**.
+- Conferência: `snarkjs powersoftau verify fase1/pot14_final.ptau` lista as contribuições #1 a #3 e o beacon #4 (gerador `5ce51b29...9884`, 2^10 iterações) e termina em `Powers of Tau Ok!`.
+- Registro: `registros/fase1-beacon.log`. O push deste passo dispara um run em que o runner busca ele mesmo o hash do ledger, recalcula o beacon e o prepare phase2 e confere que os dois arquivos são idênticos aos publicados.

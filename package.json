@@ -10,6 +10,8 @@
     "doctor": "ctg doctor",
     "test": "npm run test:ts && npm run test:contracts",
     "circuit:hash2": "tsx scripts/build-hash2.ts",
+    "circuit:circomspect": "bash tests/circuit/circomspect/check.sh",
+    "circuit:picus": "bash tests/circuit/picus/check.sh",
     "test:ts": "npm run circuit:hash2 && vitest run",
     "vectors:poseidon": "cargo run -q --release --manifest-path tools/poseidon-vectors/Cargo.toml > tests/vectors/poseidon.json.tmp && mv tests/vectors/poseidon.json.tmp tests/vectors/poseidon.json",
     "build:wasm": "ctg build",

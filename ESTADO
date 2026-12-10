@@ -1,5 +1,5 @@
 # Estado da cerimônia, lido por ferramentas/runner.sh (chave=valor, nunca executado).
+# A cerimônia terminou: nenhum passo pendente.
 FASE=2
-VEZ=beacon
-ENTRADA=fase2/claim_0003.zkey
-LEDGER=65929084
+VEZ=concluida
+ENTRADA=fase2/claim_final.zkey

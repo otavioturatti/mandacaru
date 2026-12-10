@@ -1,0 +1,255 @@
+﻿2026-12-10T20:53:02.4621396Z Current runner version: '2.338.2'
+2026-12-10T20:53:02.4657011Z ##[group]Runner Image Provisioner
+2026-12-10T20:53:02.4658524Z Hosted Compute Agent
+2026-12-10T20:53:02.4659512Z Version: 20261111.635
+2026-12-10T20:53:02.4660690Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-10T20:53:02.4661983Z Build Date: 2026-11-11T01:49:01Z
+2026-12-10T20:53:02.4663165Z Worker ID: {cc64d1b8-5e15-42b1-ac48-f7f74cd9e486}
+2026-12-10T20:53:02.4664593Z Region: eastus2
+2026-12-10T20:53:02.4665778Z Cloud: Azure
+2026-12-10T20:53:02.4666742Z ##[endgroup]
+2026-12-10T20:53:02.4669190Z ##[group]Operating System
+2026-12-10T20:53:02.4670249Z Ubuntu
+2026-12-10T20:53:02.4671212Z 24.04.5
+2026-12-10T20:53:02.4672110Z LTS
+2026-12-10T20:53:02.4673019Z ##[endgroup]
+2026-12-10T20:53:02.4673970Z ##[group]Runner Image
+2026-12-10T20:53:02.4675107Z Image: ubuntu-24.04
+2026-12-10T20:53:02.4676412Z Version: 20261129.29.1
+2026-12-10T20:53:02.4678565Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-10T20:53:02.4681392Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-10T20:53:02.4683601Z ##[endgroup]
+2026-12-10T20:53:02.4685938Z ##[group]GITHUB_TOKEN Permissions
+2026-12-10T20:53:02.4689022Z Contents: write
+2026-12-10T20:53:02.4689997Z Metadata: read
+2026-12-10T20:53:02.4690899Z ##[endgroup]
+2026-12-10T20:53:02.4693936Z Secret source: Actions
+2026-12-10T20:53:02.4695849Z Cache mode: write
+2026-12-10T20:53:02.4697326Z Prepare workflow directory
+2026-12-10T20:53:02.5174429Z Prepare all required actions
+2026-12-10T20:53:02.5276850Z Getting action download info
+2026-12-10T20:53:02.8309864Z Download action repository 'actions/checkout@11d5960a326750d5838078e36cf38b85af677262' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-10T20:53:02.9639845Z Download action repository 'actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-10T20:53:03.1570402Z Complete job name: passo
+2026-12-10T20:53:03.2449454Z ##[group]Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+2026-12-10T20:53:03.2450595Z with:
+2026-12-10T20:53:03.2451069Z   repository: otavioturatti/mandacaru
+2026-12-10T20:53:03.2454856Z   token: ***
+2026-12-10T20:53:03.2455470Z   ssh-strict: true
+2026-12-10T20:53:03.2455928Z   ssh-user: git
+2026-12-10T20:53:03.2456372Z   persist-credentials: true
+2026-12-10T20:53:03.2456866Z   clean: true
+2026-12-10T20:53:03.2457311Z   sparse-checkout-cone-mode: true
+2026-12-10T20:53:03.2457835Z   fetch-depth: 1
+2026-12-10T20:53:03.2458264Z   fetch-tags: false
+2026-12-10T20:53:03.2458696Z   show-progress: true
+2026-12-10T20:53:03.2459143Z   lfs: false
+2026-12-10T20:53:03.2459560Z   submodules: false
+2026-12-10T20:53:03.2460009Z   set-safe-directory: true
+2026-12-10T20:53:03.2460532Z   allow-unsafe-pr-checkout: false
+2026-12-10T20:53:03.2461313Z ##[endgroup]
+2026-12-10T20:53:03.5662885Z Syncing repository: otavioturatti/mandacaru
+2026-12-10T20:53:03.5666188Z ##[group]Getting Git version info
+2026-12-10T20:53:03.5667744Z Working directory is '/home/runner/work/mandacaru/mandacaru'
+2026-12-10T20:53:03.5670008Z [command]/usr/bin/git version
+2026-12-10T20:53:03.5785952Z git version 2.56.1
+2026-12-10T20:53:03.5817016Z ##[endgroup]
+2026-12-10T20:53:03.5825895Z Temporarily overriding HOME='/home/runner/work/_temp/eae2e58e-6a1b-4960-9afe-6f12fde2b6a9' before making global git config changes
+2026-12-10T20:53:03.5829346Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-10T20:53:03.5832402Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/mandacaru/mandacaru
+2026-12-10T20:53:03.5899165Z Deleting the contents of '/home/runner/work/mandacaru/mandacaru'
+2026-12-10T20:53:03.5903943Z ##[group]Initializing the repository
+2026-12-10T20:53:03.5909402Z [command]/usr/bin/git init /home/runner/work/mandacaru/mandacaru
+2026-12-10T20:53:03.6106750Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-10T20:53:03.6108346Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-10T20:53:03.6109405Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-10T20:53:03.6110231Z hint: call:
+2026-12-10T20:53:03.6110670Z hint:
+2026-12-10T20:53:03.6111572Z hint: 	git config --global init.defaultBranch <name>
+2026-12-10T20:53:03.6112651Z hint:
+2026-12-10T20:53:03.6113726Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-10T20:53:03.6115661Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-10T20:53:03.6117038Z hint:
+2026-12-10T20:53:03.6117790Z hint: 	git branch -m <name>
+2026-12-10T20:53:03.6118675Z hint:
+2026-12-10T20:53:03.6119848Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-10T20:53:03.6127356Z Initialized empty Git repository in /home/runner/work/mandacaru/mandacaru/.git/
+2026-12-10T20:53:03.6144335Z [command]/usr/bin/git remote add origin https://github.com/otavioturatti/mandacaru
+2026-12-10T20:53:03.6218102Z ##[endgroup]
+2026-12-10T20:53:03.6219430Z ##[group]Disabling automatic garbage collection
+2026-12-10T20:53:03.6222363Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-10T20:53:03.6271299Z ##[endgroup]
+2026-12-10T20:53:03.6272636Z ##[group]Setting up auth
+2026-12-10T20:53:03.6278995Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-10T20:53:03.6330763Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-10T20:53:03.6792699Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-10T20:53:03.6842583Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-10T20:53:03.7088232Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-10T20:53:03.7131840Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-10T20:53:03.7373471Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-10T20:53:03.7464989Z ##[endgroup]
+2026-12-10T20:53:03.7466905Z ##[group]Fetching the repository
+2026-12-10T20:53:03.7480922Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +385614d433fb71e9b5607d4c65ac45b08916ead0:refs/remotes/origin/cerimonia-v3
+2026-12-10T20:53:08.1628625Z From https://github.com/otavioturatti/mandacaru
+2026-12-10T20:53:08.1629886Z  * [new ref]         385614d433fb71e9b5607d4c65ac45b08916ead0 -> origin/cerimonia-v3
+2026-12-10T20:53:08.1636432Z ##[endgroup]
+2026-12-10T20:53:08.1637392Z ##[group]Determining the checkout info
+2026-12-10T20:53:08.1638241Z ##[endgroup]
+2026-12-10T20:53:08.1644089Z [command]/usr/bin/git sparse-checkout disable
+2026-12-10T20:53:08.1717666Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-10T20:53:08.1770630Z ##[group]Checking out the ref
+2026-12-10T20:53:08.1771502Z [command]/usr/bin/git checkout --progress --force -B cerimonia-v3 refs/remotes/origin/cerimonia-v3
+2026-12-10T20:53:08.2972824Z Switched to a new branch 'cerimonia-v3'
+2026-12-10T20:53:08.2978283Z branch 'cerimonia-v3' set up to track 'origin/cerimonia-v3'.
+2026-12-10T20:53:08.2984562Z ##[endgroup]
+2026-12-10T20:53:08.3039914Z [command]/usr/bin/git log -1 --format=%H
+2026-12-10T20:53:08.3076370Z 385614d433fb71e9b5607d4c65ac45b08916ead0
+2026-12-10T20:53:08.3379985Z ##[group]Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+2026-12-10T20:53:08.3380559Z with:
+2026-12-10T20:53:08.3380859Z   node-version: 22
+2026-12-10T20:53:08.3381169Z   always-auth: false
+2026-12-10T20:53:08.3381753Z   check-latest: false
+2026-12-10T20:53:08.3384431Z   token: ***
+2026-12-10T20:53:08.3384730Z ##[endgroup]
+2026-12-10T20:53:08.4922762Z Found in cache @ /opt/hostedtoolcache/node/22.23.5/x64
+2026-12-10T20:53:08.4927378Z (node:2346) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-10T20:53:08.4928714Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-10T20:53:08.4930827Z ##[group]Environment details
+2026-12-10T20:53:08.9693891Z node: v22.23.5
+2026-12-10T20:53:08.9694430Z npm: 10.9.9
+2026-12-10T20:53:08.9694924Z yarn: 1.22.22
+2026-12-10T20:53:08.9696454Z ##[endgroup]
+2026-12-10T20:53:08.9934747Z ##[group]Run npm ci --prefix ferramentas --ignore-scripts --no-audit --no-fund
+2026-12-10T20:53:08.9935843Z [36;1mnpm ci --prefix ferramentas --ignore-scripts --no-audit --no-fund[0m
+2026-12-10T20:53:08.9991937Z shell: /usr/bin/bash -e {0}
+2026-12-10T20:53:08.9992280Z ##[endgroup]
+2026-12-10T20:53:10.7463141Z 
+2026-12-10T20:53:10.7472216Z added 38 packages in 2s
+2026-12-10T20:53:10.7951268Z ##[group]Run bash ferramentas/runner.sh
+2026-12-10T20:53:10.7951639Z [36;1mbash ferramentas/runner.sh[0m
+2026-12-10T20:53:10.7999727Z shell: /usr/bin/bash -e {0}
+2026-12-10T20:53:10.8000021Z ##[endgroup]
+2026-12-10T20:53:10.8168637Z run: https://github.com/otavioturatti/mandacaru/actions/runs/48645002406 (tentativa 1)
+2026-12-10T20:53:10.8169846Z commit: 385614d433fb71e9b5607d4c65ac45b08916ead0
+2026-12-10T20:53:10.8170648Z estado: FASE=2 VEZ=github ENTRADA=fase2/claim_0002.zkey
+2026-12-10T20:53:10.8181434Z runner: GitHub Actions 1000000243, imagem ubuntu24 20261129.29.1, Linux 7.0.0-1020-azure x86_64
+2026-12-10T20:53:10.8530388Z node v22.23.5, snarkjs 0.7.5
+2026-12-10T20:53:10.8545903Z hora (UTC): 2026-12-10T20:53:10Z
+2026-12-10T20:53:10.8546219Z 
+2026-12-10T20:53:10.8631626Z # Contribuição: Mandacaru claim v3 fase 2, 3 de 3: runner do GitHub Actions
+2026-12-10T20:53:10.8634182Z onde: runner efêmero do GitHub Actions, https://github.com/otavioturatti/mandacaru/actions/runs/48645002406, commit de entrada 385614d433fb71e9b5607d4c65ac45b08916ead0
+2026-12-10T20:53:10.8636486Z início (UTC): 2026-12-10T20:53:10Z
+2026-12-10T20:53:10.8649575Z sistema: Linux 7.0.0-1020-azure x86_64
+2026-12-10T20:53:10.8692184Z node: v22.23.5
+2026-12-10T20:53:10.8971802Z snarkjs: 0.7.5
+2026-12-10T20:53:10.8972360Z entrada: fase2/claim_0002.zkey
+2026-12-10T20:53:10.9039303Z sha256 da entrada: d7fb7d6dff489a694aa95fc7fa517f36406b6d0e210a8e50781568b61ca0ee26
+2026-12-10T20:53:10.9040218Z 
+2026-12-10T20:53:10.9040751Z ## Conferência da entrada
+2026-12-10T20:53:37.6356475Z [INFO]  snarkJS: Reading r1cs
+2026-12-10T20:53:37.6360261Z [INFO]  snarkJS: Reading tauG1
+2026-12-10T20:53:37.6360879Z [INFO]  snarkJS: Reading tauG2
+2026-12-10T20:53:37.6361506Z [INFO]  snarkJS: Reading alphatauG1
+2026-12-10T20:53:37.6362121Z [INFO]  snarkJS: Reading betatauG1
+2026-12-10T20:53:37.6362682Z [INFO]  snarkJS: Circuit hash: 
+2026-12-10T20:53:37.6363224Z 		7840aab3 856b0c45 b2bc523e 8a5a3c40
+2026-12-10T20:53:37.6363834Z 		55050abb 16e2e272 b1223ae3 b7b6ec78
+2026-12-10T20:53:37.6364329Z 		24813aa6 79626020 5ee1f647 153972dd
+2026-12-10T20:53:37.6364833Z 		e18af35e 7a69d8b0 732656b9 fcf825aa
+2026-12-10T20:53:37.6365697Z [INFO]  snarkJS: Circuit Hash: 
+2026-12-10T20:53:37.6366196Z 		7840aab3 856b0c45 b2bc523e 8a5a3c40
+2026-12-10T20:53:37.6366537Z 		55050abb 16e2e272 b1223ae3 b7b6ec78
+2026-12-10T20:53:37.6366872Z 		24813aa6 79626020 5ee1f647 153972dd
+2026-12-10T20:53:37.6367186Z 		e18af35e 7a69d8b0 732656b9 fcf825aa
+2026-12-10T20:53:37.6367574Z [INFO]  snarkJS: -------------------------
+2026-12-10T20:53:37.6368222Z [INFO]  snarkJS: contribution #2 Mandacaru claim v3 fase 2, 2 de 3: computador local dos autores:
+2026-12-10T20:53:37.6368770Z 		a9fa86ef adb12c1a 396d4764 510d8947
+2026-12-10T20:53:37.6369078Z 		caa0ad80 2d9873ff b001171b d9204dc4
+2026-12-10T20:53:37.6369386Z 		bcb38b2e 2abd1ce1 6f0448c2 d116e2c6
+2026-12-10T20:53:37.6369689Z 		3a20d10e d69c7f8b 4314cf86 addd531e
+2026-12-10T20:53:37.6370329Z [INFO]  snarkJS: -------------------------
+2026-12-10T20:53:37.6370958Z [INFO]  snarkJS: contribution #1 Mandacaru claim v3 fase 2, 1 de 3: VM dos autores (Google Cloud):
+2026-12-10T20:53:37.6371484Z 		f632f861 7511964a ebb66080 1a69e4f3
+2026-12-10T20:53:37.6371789Z 		0f95bdef 62e1cf4b 268e6acd 6098794e
+2026-12-10T20:53:37.6372092Z 		0924f515 69a4fd85 a96357d9 8438064e
+2026-12-10T20:53:37.6372893Z 		53303e16 e0560a62 31e65f91 4556f05a
+2026-12-10T20:53:37.6373267Z [INFO]  snarkJS: -------------------------
+2026-12-10T20:53:37.6373598Z [INFO]  snarkJS: ZKey Ok!
+2026-12-10T20:53:37.6376037Z CONFERIDO: fase2/claim_0002.zkey
+2026-12-10T20:53:37.6376695Z 
+2026-12-10T20:53:37.6377740Z ## Contribuição (a entropia vai pelo pipe e não aparece aqui)
+2026-12-10T20:53:41.6952791Z Enter a random text. (Entropy): [INFO]  snarkJS: Circuit Hash: 
+2026-12-10T20:53:41.6953687Z 		7840aab3 856b0c45 b2bc523e 8a5a3c40
+2026-12-10T20:53:41.6954124Z 		55050abb 16e2e272 b1223ae3 b7b6ec78
+2026-12-10T20:53:41.6954534Z 		24813aa6 79626020 5ee1f647 153972dd
+2026-12-10T20:53:41.6955578Z 		e18af35e 7a69d8b0 732656b9 fcf825aa
+2026-12-10T20:53:41.6956091Z [INFO]  snarkJS: Contribution Hash: 
+2026-12-10T20:53:41.6956540Z 		c8b6fcb9 cb6f5b06 ca88df8f 586fe57c
+2026-12-10T20:53:41.6956961Z 		27d99929 a258482a 0c1ee50a b3ddd843
+2026-12-10T20:53:41.6957463Z 		979806ad 3fa1b7f8 3fc86d53 7574bf65
+2026-12-10T20:53:41.6958062Z 		1de8bd25 825653ef f8b94704 384ad9ac
+2026-12-10T20:53:41.6959183Z 
+2026-12-10T20:53:41.6959780Z saída: fase2/claim_0003.zkey
+2026-12-10T20:53:41.7027199Z sha256 da saída: f2f6184a391b8e67b68c2a1ddd5f7780f3bcdde382ad21e8de145b3b6225ab30
+2026-12-10T20:53:41.7027758Z 
+2026-12-10T20:53:41.7027977Z ## Conferência da saída
+2026-12-10T20:54:07.3018163Z [INFO]  snarkJS: Reading r1cs
+2026-12-10T20:54:07.3019140Z [INFO]  snarkJS: Reading tauG1
+2026-12-10T20:54:07.3019783Z [INFO]  snarkJS: Reading tauG2
+2026-12-10T20:54:07.3020403Z [INFO]  snarkJS: Reading alphatauG1
+2026-12-10T20:54:07.3021117Z [INFO]  snarkJS: Reading betatauG1
+2026-12-10T20:54:07.3021773Z [INFO]  snarkJS: Circuit hash: 
+2026-12-10T20:54:07.3022310Z 		7840aab3 856b0c45 b2bc523e 8a5a3c40
+2026-12-10T20:54:07.3022879Z 		55050abb 16e2e272 b1223ae3 b7b6ec78
+2026-12-10T20:54:07.3023258Z 		24813aa6 79626020 5ee1f647 153972dd
+2026-12-10T20:54:07.3023648Z 		e18af35e 7a69d8b0 732656b9 fcf825aa
+2026-12-10T20:54:07.3024050Z [INFO]  snarkJS: Circuit Hash: 
+2026-12-10T20:54:07.3024406Z 		7840aab3 856b0c45 b2bc523e 8a5a3c40
+2026-12-10T20:54:07.3024720Z 		55050abb 16e2e272 b1223ae3 b7b6ec78
+2026-12-10T20:54:07.3025022Z 		24813aa6 79626020 5ee1f647 153972dd
+2026-12-10T20:54:07.3025596Z 		e18af35e 7a69d8b0 732656b9 fcf825aa
+2026-12-10T20:54:07.3025965Z [INFO]  snarkJS: -------------------------
+2026-12-10T20:54:07.3027488Z [INFO]  snarkJS: contribution #3 Mandacaru claim v3 fase 2, 3 de 3: runner do GitHub Actions:
+2026-12-10T20:54:07.3028462Z 		c8b6fcb9 cb6f5b06 ca88df8f 586fe57c
+2026-12-10T20:54:07.3029001Z 		27d99929 a258482a 0c1ee50a b3ddd843
+2026-12-10T20:54:07.3029546Z 		979806ad 3fa1b7f8 3fc86d53 7574bf65
+2026-12-10T20:54:07.3030176Z 		1de8bd25 825653ef f8b94704 384ad9ac
+2026-12-10T20:54:07.3030875Z [INFO]  snarkJS: -------------------------
+2026-12-10T20:54:07.3032136Z [INFO]  snarkJS: contribution #2 Mandacaru claim v3 fase 2, 2 de 3: computador local dos autores:
+2026-12-10T20:54:07.3033224Z 		a9fa86ef adb12c1a 396d4764 510d8947
+2026-12-10T20:54:07.3033852Z 		caa0ad80 2d9873ff b001171b d9204dc4
+2026-12-10T20:54:07.3034424Z 		bcb38b2e 2abd1ce1 6f0448c2 d116e2c6
+2026-12-10T20:54:07.3034944Z 		3a20d10e d69c7f8b 4314cf86 addd531e
+2026-12-10T20:54:07.3035742Z [INFO]  snarkJS: -------------------------
+2026-12-10T20:54:07.3036785Z [INFO]  snarkJS: contribution #1 Mandacaru claim v3 fase 2, 1 de 3: VM dos autores (Google Cloud):
+2026-12-10T20:54:07.3037813Z 		f632f861 7511964a ebb66080 1a69e4f3
+2026-12-10T20:54:07.3038453Z 		0f95bdef 62e1cf4b 268e6acd 6098794e
+2026-12-10T20:54:07.3038972Z 		0924f515 69a4fd85 a96357d9 8438064e
+2026-12-10T20:54:07.3039478Z 		53303e16 e0560a62 31e65f91 4556f05a
+2026-12-10T20:54:07.3040508Z [INFO]  snarkJS: -------------------------
+2026-12-10T20:54:07.3041040Z [INFO]  snarkJS: ZKey Ok!
+2026-12-10T20:54:07.3041754Z CONFERIDO: fase2/claim_0003.zkey
+2026-12-10T20:54:07.3042155Z 
+2026-12-10T20:54:07.3051424Z fim (UTC): 2026-12-10T20:54:07Z
+2026-12-10T20:54:09.5461697Z To https://github.com/otavioturatti/mandacaru
+2026-12-10T20:54:09.5462552Z    385614d..8599916  HEAD -> cerimonia-v3
+2026-12-10T20:54:09.5526553Z publicado: 8599916f4719ad23776e8c811380b3567e1b74c0
+2026-12-10T20:54:09.5634353Z Post job cleanup.
+2026-12-10T20:54:09.6902835Z (node:2530) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-10T20:54:09.6904020Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-10T20:54:09.7096226Z Post job cleanup.
+2026-12-10T20:54:09.8091256Z [command]/usr/bin/git version
+2026-12-10T20:54:09.8136925Z git version 2.56.1
+2026-12-10T20:54:09.8185863Z Temporarily overriding HOME='/home/runner/work/_temp/b64fdc9b-ab93-4749-a3ba-babe57e6bccb' before making global git config changes
+2026-12-10T20:54:09.8187681Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-10T20:54:09.8190012Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/mandacaru/mandacaru
+2026-12-10T20:54:09.8233977Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-10T20:54:09.8275861Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-10T20:54:09.8587133Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-10T20:54:09.8621829Z http.https://github.com/.extraheader
+2026-12-10T20:54:09.8656284Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-10T20:54:09.8767523Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-10T20:54:09.9094991Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-10T20:54:09.9150683Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-10T20:54:09.9636212Z Cleaning up orphan processes
+2026-12-10T20:54:10.0073998Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262, actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

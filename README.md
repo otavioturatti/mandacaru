@@ -29,7 +29,7 @@ O beacon, aplicado depois da última contribuição, impede que o último contri
 | `ferramentas/` | `package.json` e `package-lock.json` (snarkjs 0.7.5 com integridade fixada) e os scripts usados em todas as máquinas |
 | `fase1/` | `pot14_0000.ptau` (inicial), `pot14_0001..0003.ptau` (contribuições), `pot14_beacon.ptau`, `pot14_final.ptau` (preparado para a fase 2) |
 | `fase2/` | `main.r1cs` (circuito fixado antes da cerimônia), `claim_0000.zkey` (setup), `claim_0001..0003.zkey`, `claim_final.zkey`, `verification_key.json` |
-| `registros/` | Saída de cada passo: sha256, hashes de contribuição, conferências e observações do runner |
+| `registros/` | Saída de cada passo: sha256, hashes de contribuição, conferências e observações do runner; em `registros/actions/`, cópias dos logs dos runs do Actions baixadas pela API do GitHub |
 | `anuncios/` | Os anúncios de beacon |
 
 ## Como conferir
@@ -59,10 +59,10 @@ O beacon é determinístico: com o mesmo arquivo de entrada e o mesmo hash de le
 
 ```bash
 # Busca o hash do ledger no Horizon público da Stellar, aplica o beacon e o prepare phase2
-bash ferramentas/beacon.sh 1 fase1/pot14_0003.ptau <ledger da fase 1> /tmp/b1
+bash ferramentas/beacon.sh 1 fase1/pot14_0003.ptau 65928808 /tmp/b1
 sha256sum /tmp/b1/pot14_beacon.ptau fase1/pot14_beacon.ptau /tmp/b1/pot14_final.ptau fase1/pot14_final.ptau
 
-bash ferramentas/beacon.sh 2 fase2/claim_0003.zkey <ledger da fase 2> /tmp/b2
+bash ferramentas/beacon.sh 2 fase2/claim_0003.zkey 65929084 /tmp/b2
 sha256sum /tmp/b2/claim_final.zkey fase2/claim_final.zkey /tmp/b2/verification_key.json fase2/verification_key.json
 ```
 

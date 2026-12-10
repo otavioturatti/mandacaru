@@ -145,3 +145,36 @@ Registro de cada passo, na ordem em que aconteceu. Horários em UTC. Os registro
 - **Chave de verificação:** `fase2/verification_key.json`, sha256 **`3a2225a024d55c1fdb18cb44f20b5dc34c941e74ff10db250c7555fcd45749fa`**.
 - Conferência: `snarkjs zkey verify fase2/main.r1cs fase1/pot14_final.ptau fase2/claim_final.zkey` lista as contribuições #1 a #3 e o beacon #4 (gerador `a4601e37...9b10`, 2^10 iterações) e termina em `ZKey Ok!`.
 - Registro: `registros/fase2-beacon.log`.
+- Commit: `8ecf294`. No run https://github.com/otavioturatti/mandacaru/actions/runs/48647473349 (sucesso), disparado por esse push, o runner buscou ele mesmo o hash do ledger 65929084 no Horizon, recalculou o beacon e a exportação da chave de verificação e obteve `claim_final.zkey` e `verification_key.json` idênticos byte a byte aos publicados; depois rodou `zkey verify` na zkey final, `ZKey Ok!`.
+
+## Pushes no branch, segundo o GitHub
+
+A API de atividade do GitHub (`GET /repos/otavioturatti/mandacaru/activity?ref=refs/heads/cerimonia-v3`) registra o horário de cada push e quem o fez. Os dois anúncios chegaram ao GitHub antes de os ledgers fecharem, e as contribuições 3 foram empurradas pelo `github-actions[bot]`.
+
+| Horário do push (UTC) | Antes | Depois | Quem | Passo |
+| --- | --- | --- | --- | --- |
+| 20:27:04 | (criação) | `a529dbe` | otavioturatti | 1.0 |
+| 20:29:10 | `a529dbe` | `74ee994` | otavioturatti | 1.1 |
+| 20:30:28 | `74ee994` | `10b3ca5` | otavioturatti | 1.2 |
+| 20:31:17 | `10b3ca5` | `7f9a9b2` | github-actions[bot] | 1.3 |
+| 20:32:07 | `7f9a9b2` | `0eda235` | otavioturatti | 1.4, anúncio do ledger 65928808 (fechou às 20:41:45) |
+| 20:32:32 | `0eda235` | `a046a0b` | github-actions[bot] | 1.4, observação do runner |
+| 20:48:04 | `a046a0b` | `d95dea3` | otavioturatti | 1.5 |
+| 20:51:00 | `d95dea3` | `ce64303` | otavioturatti | 2.0 e 2.1 (commits `1853cd9` e `ce64303`) |
+| 20:52:56 | `ce64303` | `385614d` | otavioturatti | 2.2 |
+| 20:54:09 | `385614d` | `8599916` | github-actions[bot] | 2.3 |
+| 20:54:55 | `8599916` | `63ae4fd` | otavioturatti | 2.4, anúncio do ledger 65929084 (fechou às 21:04:45) |
+| 20:55:11 | `63ae4fd` | `145feb4` | github-actions[bot] | 2.4, observação do runner |
+| 21:05:57 | `145feb4` | `8ecf294` | otavioturatti | 2.5 |
+
+## Resultado
+
+- Ptau final (fase 1): `fase1/pot14_final.ptau`, sha256 `b24775b0a5d5a0582f7b0de4e424a0647db51f0ead0f2bfccf5b8ebc26e3fd7d`.
+- Zkey final (fase 2): `fase2/claim_final.zkey`, sha256 `674b782a0fa34cad5c86e946860bcc9c33411aae829ebe5f3063118030c83e0f`.
+- Chave de verificação: `fase2/verification_key.json`, sha256 `3a2225a024d55c1fdb18cb44f20b5dc34c941e74ff10db250c7555fcd45749fa`.
+- Os três arquivos foram baixados de `raw.githubusercontent.com` no commit `8ecf294` às 21:06:16Z e importados no Mandacaru com `npx ctg zk import-ceremony claim` (Caatinga 3.14.1, `ceremony.json` do tipo `mpc-multi-party`); `npx ctg zk verify-ceremony claim` passou (hashes fixados, `snarkjs zkey verify` contra o `main.r1cs` e o ptau, e VK igual à exportada da zkey). O `vk.rs` do verifier foi regenerado com `npx ctg zk build claim --embed-vk`, que reaproveitou as chaves importadas. Tudo isso está no commit `4c57802` do branch `r3-cerimonia` e em `docs/evidencias/v3/cerimonia-mpc.log`.
+- Em quem é preciso confiar: basta uma das três contribuições de cada fase ter sido honesta. As contribuições 1 e 2 são dos autores; a 3 foi feita por um runner do GitHub que os autores não controlam. Veja o `README.md` deste branch.
+
+## Cópias dos logs dos runs
+
+O GitHub guarda os logs do Actions de repositórios públicos por tempo limitado. Para o registro não depender disso, `registros/actions/run-<id>.txt` tem a cópia do log de cada um dos nove runs acima, baixada às 2026-12-10T21:08Z pela API do GitHub (`GET /repos/otavioturatti/mandacaru/actions/jobs/<job>/logs`), sem edição. São cópias: a fonte é o run no GitHub, enquanto o log existir lá.

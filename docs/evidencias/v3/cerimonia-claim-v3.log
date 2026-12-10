@@ -1,0 +1,97 @@
+# Cerimônia de desenvolvimento do circuito claim v3 (Mandacaru v3)
+# Gerado por: npx ctg zk build claim --embed-vk (o mesmo comando do npm run zk:rebuild-keys-PERIGO da v2)
+
+$ date -u
+Thu Dec 10 12:58:35 UTC 2026
+$ git rev-parse HEAD   (commit de partida; o circuito v3 ainda não estava commitado)
+176a6e329062e65da67ec8107ddee38f2be4367a
+$ npx ctg --version
+3.14.1
+$ ~/.caatinga/zk-tools/circom/2.1.9/circom-linux-amd64 --version
+circom compiler 2.1.9
+$ sha256sum ~/.caatinga/zk-tools/circom/2.1.9/circom-linux-amd64
+e5575829252d763b7818049df9de2ef9304df834697de77fa63ce7babc23c967  ~/.caatinga/zk-tools/circom/2.1.9/circom-linux-amd64
+
+## Fontes do circuito (o ctg só considera os .circom do nível superior de circuits/claim/, issue #332)
+$ sha256sum circuits/claim/*.circom
+3507ac71f15e24326c44556230ad94330d221f44097bd2ea3ce6c90dd9d217b5  circuits/claim/bits.circom
+02ede79f2b99b624b8a74b208e7a2abde3d5361a4a54f3613e604bdae94ab0a4  circuits/claim/criteria.circom
+c63a83c2e34a0bedbfcd9cf528a5666aad84d416e4fdfb1180a1d1bbaf3c00e8  circuits/claim/main.circom
+9a9727905dfcb6b82c6022210a581e3e0afa5bb5c9583cf8d36390472c97d9e0  circuits/claim/merkle_proof.circom
+4efc667cc1d0091824eb0525cb0a19783639dfcdb57132aa5de3325bec2d0899  circuits/claim/poseidon255.circom
+77aa69beaffe8686bae8cc022bc414203a81879c3aeac83247b8e94fa6657396  circuits/claim/poseidon255_constants.circom
+
+## Powers of tau: o ctg usa o ptau em cache e o versionado é o mesmo arquivo
+$ sha256sum ~/.caatinga/zk-tools/ptau/bls12-381/pot14_final.ptau ceremony/pot14_final.ptau
+c894b4127f2c01b2170c703c29ea5f6b47a243b66ed16a3813c29938d89c8156  ~/.caatinga/zk-tools/ptau/bls12-381/pot14_final.ptau
+c894b4127f2c01b2170c703c29ea5f6b47a243b66ed16a3813c29938d89c8156  ceremony/pot14_final.ptau
+
+## Artefatos da v2 antes da troca (cópia congelada em .artifacts/zk/claim-v2/)
+$ sha256sum .artifacts/zk/claim/circuit_final.zkey .artifacts/zk/claim/verification_key.json contracts/verifier/src/vk.rs
+a921a55d13b21dcdda72e4976b3bab888712b17a09b0aade063679d213ae21f8  .artifacts/zk/claim/circuit_final.zkey
+fae667040978ac491414cc3e26aa5dceecbd7b7d43d87c2990e3796c3c655014  .artifacts/zk/claim/verification_key.json
+cdfc890eb663d454b4dd197f44dd5af03621ce239fd5e273fb4fca5aa0a199e4  contracts/verifier/src/vk.rs
+
+## Cerimônia
+$ time npx ctg zk build claim --embed-vk
+ℹ Network: testnet (config)
+⚠ `--embed-vk` writes contracts/verifier/src/vk.rs and enables the `verify_proof_embedded` entrypoint.
+⚠ The key is compiled into the contract: run `ctg build verifier` and `ctg upgrade verifier --source <admin>` (same contractId) before `ctg zk invoke <circuit> --embed-vk`. A verifier deployed without an upgrade entrypoint needs one `ctg deploy verifier --upgrade` (new contractId) instead.
+⚠ Prefer the dynamic VK flow (`verify_proof`) while the circuit is still changing; embedded VK suits a frozen circuit.
+ℹ Building circuit "claim" with curve bls12381...
+ℹ Using cached circom v2.1.9
+ℹ Compiling ~/mandacaru-v3c/circuits/claim/main.circom...
+ℹ Using cached snarkjs v0.7.5
+ℹ Using cached powers-of-tau (bls12-381, size 14)
+ℹ Running Groth16 trusted setup...
+✔ Built circuit "claim"
+⚠ Single-party development trusted setup (network: testnet). Do not use on mainnet for production.
+⚠ New proving and verification keys were generated: re-run `ctg zk prove claim` before invoking.
+tempo total: 41.3 s
+
+$ cat .artifacts/zk/claim/ceremony.json
+{
+  "type": "dev-single-party",
+  "generatedAt": "2026-12-10T12:59:17.934Z"
+}
+
+
+## Circuito compilado
+$ snarkjs r1cs info .artifacts/zk/claim/main.r1cs
+[INFO]  snarkJS: Curve: bls12-381
+[INFO]  snarkJS: # of Wires: 6800
+[INFO]  snarkJS: # of Constraints: 6772
+[INFO]  snarkJS: # of Private Inputs: 30
+[INFO]  snarkJS: # of Public Inputs: 4
+[INFO]  snarkJS: # of Labels: 30791
+[INFO]  snarkJS: # of Outputs: 1
+
+## Hashes dos arquivos gerados (versionados; circuit_0000.zkey fica fora do git)
+$ sha256sum (artefatos e vk.rs)
+46fcde1884a22a3c25c1e891a4b7d337a2063153c9d3b5e55d3f822c638b15c5  .artifacts/zk/claim/main.r1cs
+530558812a78371abe087c4e43849100ec54bd83ce1ce3d0c8bc85e6239ccbca  .artifacts/zk/claim/main.sym
+f3e1a97cdee06836626b9c5fc0788c80ffb3e90a14b64e1627b6465495dc4b80  .artifacts/zk/claim/main_js/main.wasm
+2bf018b05cb6dc399e72f57721d0f7b236b1a4a2d438d8b1c6763e9cd38ac8a8  .artifacts/zk/claim/main_js/witness_calculator.js
+e9f90211859797466368231b5f02afeb84afa497c3ccd04129e0a57a5c5a3eff  .artifacts/zk/claim/main_js/generate_witness.js
+1490f05f8452bbc1d65875f14a1ab7f28ba387f81c0b39339e7b31ee30322ec9  .artifacts/zk/claim/circuit_final.zkey
+87f4fb0b12e05eaa41f2ead33ffadd35f50b226d038731c18b6396fd8c0d2cea  .artifacts/zk/claim/verification_key.json
+0dabc4b9bab1aea28dee0a89d5ba87e12fa6cb87853cb71393432a14acfd82be  contracts/verifier/src/vk.rs
+
+## Conferência: a zkey deriva deste r1cs e do ptau versionado
+$ snarkjs zkey verify .artifacts/zk/claim/main.r1cs ceremony/pot14_final.ptau .artifacts/zk/claim/circuit_final.zkey
+[INFO]  snarkJS: -------------------------
+[INFO]  snarkJS: contribution #1 :
+		908778c9 1246355f 558c37a2 757f34be
+		53afa3f8 624e6388 84781e2f c59d9189
+		882f6adb 2832187e 26ef3a45 7aa0f602
+		0b1f4511 90c2cc3f 40501f27 3f8551e7
+[INFO]  snarkJS: -------------------------
+[INFO]  snarkJS: ZKey Ok!
+
+## Conferência: o mesmo circom 2.1.9, chamado direto como no CI, gera os mesmos bytes
+cmp main.r1cs: iguais
+cmp main_js/main.wasm: iguais
+cmp main.sym: iguais
+
+$ date -u
+Thu Dec 10 12:59:54 UTC 2026

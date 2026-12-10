@@ -29,7 +29,7 @@ describe("chaves do circuito claim", () => {
     const embedded = Buffer.from([...src.matchAll(/0x([0-9a-f]{2})/g)].map((m) => parseInt(m[1], 16)));
     const s = serializeVk(vkJson) as unknown as { alpha: G1; beta: G2; gamma: G2; delta: G2; ic: G1[] };
     const expected = Buffer.concat([g1(s.alpha), g2(s.beta), g2(s.gamma), g2(s.delta), ...s.ic.map(g1)]);
-    expect(s.ic.length).toBe(5); // 4 sinais públicos + 1
+    expect(s.ic.length).toBe(6); // 5 sinais públicos (v3) + 1
     expect(embedded.length).toBe(expected.length);
     expect(embedded.equals(expected)).toBe(true);
   });

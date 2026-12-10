@@ -5,32 +5,38 @@ import { defineConfig } from "@caatinga/core";
 // `ctg deploy --source orgao` preenche ${source.address} com o órgão, que vira
 // admin do token e do aid. O verifier não tem admin nem upgrade (v2): o código
 // implantado é o definitivo.
-// Prova real do snarkjs para o circuito claim: a mesma de
-// contracts/aid/src/test_fixtures.rs, conferida por tests/smoke-config.test.ts.
+// Prova real do snarkjs para o circuito claim v3: a mesma de
+// contracts/verifier/src/test_fixtures.rs (gerada por scripts/export-fixtures.ts),
+// conferida por tests/smoke-config.test.ts.
 // O smoke só pede ao verifier implantado que a verifique (simulação, nada é
 // gravado nem pago): com os sinais certos tem de dar true, e com o hash do
 // destinatário trocado tem de dar false.
 const SMOKE_PROOF = {
   a:
-    "13b6ce2ee21a52b065f8563406217d49c15209813292e8ba9b7309d783c751ef75fd43f37d739747449ce1771a444b4d" +
-    "08cf3553b297d873d23fa55ffbda3405f47fe876792b4b52e717bcefa2bf224d284e940b62ce7765111b9daf6f9484e0",
+    "08827eccc8b210f6a462ff2a6993ebc0a5d4c22dd55d4b168d9dea01e7ff53f67ca0cfa81dbebdf876989090b08ab960" +
+    "11e0bd6097f30ea0e125034310c1817208021ff607487234577568aa393dae8a7f772eed9aa4755bcc090a651ebd84b6",
   b:
-    "0c7b7ef0aac78335f67ef778d3fd2f3030d0aed4937732b0516c67556bc384e1fcfb3414a384fce51eb87f8a8c074c93" +
-    "0f49a0e89191557cdcc4c85b737a7e5eb55c4522a67df56052e78165ccb36f27635c01189a0b29e1a64c4e0de76b226e" +
-    "08d9a41b388eb236e292be20d170ac071b6f0c306073e873e4847927a8c308ce810db29efff3239b751da2244bef779c" +
-    "01104bf7c165d5d6e6ecd16aa649c627439eeeb8c7061fe5b79b0ee6fa771f8d27e3011136f5f3f100498050a1e1c83e",
+    "183baf28d6de011b6a01dcaad17cfff146ae4dfb20deb06776b5970b1d3edc5915f396c2c7f7e8fd2b8d788b29e0e8cb" +
+    "06615514d4f1055fc607ab08a9bd3f4d134825264b90838c04d755a73ec16ec027189b17062fa73c8accf95fa6518fb6" +
+    "03a54a7a922f1bdc5b07a4fe3b7c5444a3f4a6c661635ab273b02df706440b2f39dfc7efb0015bf9192fb812361945bc" +
+    "09f5ae9f0e8468527cb4bc2cd4ff8ef7230d557ecf8bae42401527c59c988a05fa73a194a2efc9250fa29f8a580f09d2",
   c:
-    "0425e43f630248b2ed209ea1913b5a428f4af80d6ea537b0146f7f8d01164ff8cdc30701c74e331e7738a066b4900203" +
-    "0cafcf18ea05187a93f3a486d3b165262f2e03bcf754638077049d0a5166a2f6c57d07be68006a074048ecc22b50ae20"
+    "042fc8ea16d2bc99cbb14ebbbaddfae3649f1693efb46fa0c9673514ed20645b5f2243033418c4cb5cf8e635553ce90a" +
+    "195c4ce78d6627327faa0eb4c5f4c30f8952bc1cc70700435588cde6973e4c1b8e4b88b8364740b5092f7f2664c8c0d5"
 };
-// Ordem do circuito: nullifierHash, root, scope, recipientHash.
+// Ordem do circuito v3: nullifierHash, root, scope, recipientHash, criteriaHash.
 const SMOKE_SIGNALS = [
-  "35556734854979494743566727826630909133087351618307429406536888028981533626163",
-  "2411930960722463357489966287389288156174928061446492633213864836188552790704",
+  "47425491777765845986908235971628284795908990482066852620449785037401890514459",
+  "50967875476273441622988524827369908173646874367834472828412704129316933905000",
   "100205556048801187035876571325090813286890007421839316760380847662642646199",
-  "441935959511202335802262021971652703984648072216574444400101706097310836514"
+  "441935959511202335802262021971652703984648072216574444400101706097310836514",
+  "5346483269885625537878225476769081028654385162753058310731735484158995291186"
 ];
-const SMOKE_SIGNALS_OTHER_RECIPIENT = [...SMOKE_SIGNALS.slice(0, 3), (BigInt(SMOKE_SIGNALS[3]) + 1n).toString()];
+const SMOKE_SIGNALS_OTHER_RECIPIENT = [
+  ...SMOKE_SIGNALS.slice(0, 3),
+  (BigInt(SMOKE_SIGNALS[3]) + 1n).toString(),
+  ...SMOKE_SIGNALS.slice(4)
+];
 
 export default defineConfig({
   project: "mandacaru",

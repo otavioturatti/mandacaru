@@ -1,6 +1,6 @@
-// O site (web/src/lib/) faz o mesmo que os scripts: mesmo Poseidon, mesma árvore, mesmo
-// nullifier, mesmas entradas da prova, mesmos bytes da prova, mesmo pacote e os mesmos
-// argumentos do claim. Os testes comparam o caminho do site com o dos scripts e com os
+// O site (web/src/lib/) faz o mesmo que os scripts da v3: mesmo Poseidon, mesma árvore,
+// mesma folha do cadastro, mesmos critérios, mesmo nullifier, mesmas entradas da prova,
+// mesmos bytes da prova, mesmo pacote e os mesmos argumentos do claim. Os testes comparam o caminho do site com o dos scripts e com os
 // vetores versionados. Nada aqui usa a rede.
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -9,25 +9,24 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { afterEach, describe, expect, it } from "vitest";
 import poseidonVectors from "../vectors/poseidon.json" with { type: "json" };
 import encodingVectors from "../vectors/encoding.json" with { type: "json" };
-import { claimInput } from "../../scripts/lib/claim-input.ts";
 import { claimArgs, readClaimPackage, writeClaimPackage } from "../../scripts/lib/claim-package.ts";
-import { newFamily } from "../../scripts/lib/family.ts";
 import { randomField, recipientHashOf, scopeOf } from "../../scripts/lib/field.ts";
 import { campaignState } from "../../scripts/lib/funding.ts";
 import { poseidon2 } from "../../scripts/lib/poseidon.ts";
 import { proofBytes } from "../../scripts/lib/proof.ts";
+import { claimInputV3, criteriaHashOf, fitsCriteria, leafOf, newRegistryFamily, type Criteria } from "../../scripts/lib/registry.ts";
 import { forged as scriptsForged } from "../../scripts/attack/common.ts";
 import { claimPackage } from "../../scripts/lib/shared/claim.ts";
 import { brl } from "../../scripts/lib/shared/stellar.ts";
 import { buildTree } from "../../scripts/lib/tree.ts";
-import { CONTRACTS, DEMO_CAMPAIGN, DEMO_CREDENTIALS_FILE, SPENT_PACKAGE_FILE } from "../../web/src/config.ts";
+import { CONTRACTS, DEMO_CAMPAIGN, DEMO_CREDENTIALS_FILE, DEMO_FAMILIES, DEMO_FIT, SPENT_PACKAGE_FILE } from "../../web/src/config.ts";
 import { money } from "../../web/src/format.ts";
 import { keysOf, setLang, t } from "../../web/src/i18n.ts";
-import { climb, nullifierOf, planClaim } from "../../web/src/lib/claim.ts";
-import { cellCenter, flowerTraits, JITTER, PETAL_COUNTS } from "../../web/src/lib/flowers.ts";
+import { climb, mismatchOf, nullifierOf, planClaim } from "../../web/src/lib/claim.ts";
+import { cellCenter, columnsFor, fieldHeight, flowerTraits, JITTER, PETAL_COUNTS } from "../../web/src/lib/flowers.ts";
 import { parseDemoCredentials } from "../../web/src/lib/credentials.ts";
 import { campaignStateKey } from "../../web/src/lib/panel.ts";
-import { poseidonFromWasm, proveClaim } from "../../web/src/lib/zk.ts";
+import { poseidonFromWasm, proveClaim, witnessRefusal } from "../../web/src/lib/zk.ts";
 import { buildTreeWith } from "../../scripts/lib/shared/tree.ts";
 
 const site = poseidonFromWasm(readFileSync("build/hash2_js/hash2.wasm"));
@@ -81,7 +80,7 @@ describe("o caminho que o site desenha", () => {
 });
 
 describe("as flores do campo", () => {
-  it("vêm só do compromisso, ficam dentro dos limites e variam sem que nenhuma se destaque", () => {
+  it("vêm só da folha, ficam dentro dos limites e variam sem que nenhuma se destaque", () => {
     const commitments = Array.from({ length: 100 }, () => randomField());
     const traits = commitments.map(flowerTraits);
     expect(commitments.map(flowerTraits)).toEqual(traits);
@@ -98,31 +97,86 @@ describe("as flores do campo", () => {
     expect(cellCenter(0)).toEqual({ x: 20, y: 20 });
     expect(cellCenter(99)).toEqual({ x: 380, y: 380 });
   });
+
+  it("o campo do cadastro fica perto de um quadrado: 142 folhas em linhas de 12", () => {
+    expect(columnsFor(100)).toBe(10);
+    expect(columnsFor(142)).toBe(12);
+    expect(columnsFor(5)).toBe(10);
+    expect(cellCenter(141, 12)).toEqual({ x: 380, y: 460 });
+    expect(fieldHeight(142, 12)).toBe(480);
+  });
 });
 
-describe("saque no site x saque dos scripts (mesmo segredo)", () => {
-  it("mesmo nullifier, mesma raiz e as mesmas entradas da prova que o makeClaim montaria", async () => {
-    const family = await newFamily();
-    const commitments = [randomField(), randomField(), family.commitment, randomField(), randomField()];
-    const tree = await buildTree(commitments);
+// Campanha de teste: dois municípios (a ordem importa para o hash) e renda até R$ 500.
+const CRITERIA: Criteria = { municipios: [4304606, 4314902], rendaMax: 50_000 };
+const CANOAS_300 = { municipio: 4304606, renda: 30_000 };
+
+/** O stats que o contrato devolveria para uma campanha aberta com as `enrolled` primeiras folhas. */
+async function statsFor(leaves: bigint[], criteria: Criteria = CRITERIA, enrolled = leaves.length) {
+  return {
+    enrolled,
+    root: (await buildTree(leaves.slice(0, enrolled))).root,
+    municipios: [...criteria.municipios],
+    renda_max: criteria.rendaMax,
+    criteria_hash: await criteriaHashOf(criteria),
+  };
+}
+
+describe("saque no site x saque dos scripts (mesmo segredo, v3)", () => {
+  it("mesma folha, raiz, critérios, nullifier e as mesmas entradas da prova que o makeClaim montaria", async () => {
+    const family = await newRegistryFamily(CANOAS_300);
+    const leaves = [randomField(), randomField(), family.leaf, randomField(), randomField()];
+    const tree = await buildTree(leaves);
     const recipient = Keypair.random().publicKey();
     const plan = await planClaim({
       poseidon: site,
       aidId: CONTRACTS.aid,
       campaignId: DEMO_CAMPAIGN,
       credential: family,
-      commitments,
-      onChainRoot: tree.root,
+      leaves,
+      stats: await statsFor(leaves),
       recipient,
     });
     const scope = scopeOf(CONTRACTS.aid, DEMO_CAMPAIGN);
     const nullifier = await poseidon2(family.nullifierKey, scope);
+    const criteriaHash = await criteriaHashOf(CRITERIA);
+    expect(plan.leaf).toBe(await leafOf(family.commitment, CANOAS_300));
+    expect(plan.leaf).toBe(family.leaf);
     expect(plan.root).toBe(tree.root);
     expect(plan.leafIndex).toBe(2);
+    expect(plan.criteriaHash).toBe(criteriaHash);
+    expect(plan.fits).toBe(true);
     expect(plan.nullifierHash).toBe(nullifier);
     expect(await nullifierOf(site, CONTRACTS.aid, DEMO_CAMPAIGN, family.nullifierKey)).toBe(nullifier);
     expect(plan.recipientHash).toBe(recipientHashOf(recipient));
-    expect(plan.input).toEqual(claimInput(family, tree.path(2), tree.root, scope, recipientHashOf(recipient)));
+    expect(plan.input).toEqual(
+      claimInputV3({
+        family,
+        path: tree.path(2),
+        root: tree.root,
+        scope,
+        recipientHash: recipientHashOf(recipient),
+        criteria: CRITERIA,
+        criteriaHash,
+      }),
+    );
+  });
+
+  it("monta a árvore só com as folhas da abertura, mesmo com o cadastro maior hoje", async () => {
+    const family = await newRegistryFamily(CANOAS_300);
+    const leaves = [randomField(), family.leaf, randomField(), randomField()];
+    const plan = await planClaim({
+      poseidon: site,
+      aidId: CONTRACTS.aid,
+      campaignId: DEMO_CAMPAIGN,
+      credential: family,
+      leaves,
+      stats: await statsFor(leaves, CRITERIA, 2),
+      recipient: Keypair.random().publicKey(),
+    });
+    expect(plan.enrolled).toBe(2);
+    expect(plan.registry).toBe(4);
+    expect(plan.root).toBe((await buildTree(leaves.slice(0, 2))).root);
   });
 
   it("escopo e destinatário do site batem com os vetores compartilhados com o contrato", () => {
@@ -130,46 +184,63 @@ describe("saque no site x saque dos scripts (mesmo segredo)", () => {
     expect(recipientHashOf(encodingVectors.recipient)).toBe(BigInt(encodingVectors.recipientHash));
   });
 
-  it("recusa credencial fora da lista e raiz que não é a da lista publicada", async () => {
-    const family = await newFamily();
-    const others = [randomField(), randomField()];
+  it("recusa folha fora do cadastro ou de depois da abertura, raiz errada e critérios que não batem", async () => {
+    const family = await newRegistryFamily(CANOAS_300);
     const base = { poseidon: site, aidId: CONTRACTS.aid, campaignId: 4, credential: family, recipient: Keypair.random().publicKey() };
-    await expect(planClaim({ ...base, commitments: others, onChainRoot: (await buildTree(others)).root })).rejects.toThrow(
-      "não está cadastrada",
+    const others = [randomField(), randomField()];
+    await expect(planClaim({ ...base, leaves: others, stats: await statsFor(others) })).rejects.toThrow("não está no cadastro");
+    const later = [...others, family.leaf];
+    await expect(planClaim({ ...base, leaves: later, stats: await statsFor(later, CRITERIA, 2) })).rejects.toThrow(
+      "depois da abertura",
     );
-    const list = [...others, family.commitment];
-    await expect(planClaim({ ...base, commitments: list, onChainRoot: (await buildTree(list)).root + 1n })).rejects.toThrow(
-      "raiz on-chain",
+    const good = await statsFor(later);
+    await expect(planClaim({ ...base, leaves: later, stats: { ...good, root: good.root + 1n } })).rejects.toThrow("raiz da campanha");
+    await expect(planClaim({ ...base, leaves: later, stats: { ...good, criteria_hash: good.criteria_hash + 1n } })).rejects.toThrow(
+      "hash dos critérios",
     );
+    // Os municípios na ordem trocada dão outro hash: o site usa a ordem que o contrato devolve.
+    await expect(
+      planClaim({ ...base, leaves: later, stats: { ...good, municipios: [...CRITERIA.municipios].reverse() } }),
+    ).rejects.toThrow("hash dos critérios");
   });
 
+  it("a conferência do navegador diz por que a família não se encaixa, como o fitsCriteria", () => {
+    const cases = [
+      { a: CANOAS_300, want: undefined },
+      { a: { municipio: 4304606, renda: 50_000 }, want: undefined },
+      { a: { municipio: 4304606, renda: 50_001 }, want: "renda" },
+      { a: { municipio: 2927408, renda: 10_000 }, want: "municipio" },
+      { a: { municipio: 2927408, renda: 90_000 }, want: "municipio" },
+    ] as const;
+    for (const c of cases) {
+      expect(mismatchOf(c.a, CRITERIA)).toBe(c.want);
+      expect(fitsCriteria(c.a, CRITERIA)).toBe(c.want === undefined);
+    }
+  });
+
+  const CLAIM = ".artifacts/zk/claim";
+  const wasm = () => readFileSync(`${CLAIM}/main_js/main.wasm`);
+  const zkey = () => readFileSync(`${CLAIM}/circuit_final.zkey`);
+
   it(
-    "a prova do site verifica com a VK versionada, com os mesmos sinais públicos, e os bytes são os do proofBytes dos scripts",
+    "a prova do site verifica com a VK versionada da v3, com os 5 sinais públicos, e os bytes são os do proofBytes dos scripts",
     async () => {
-      const family = await newFamily();
-      const commitments = [randomField(), family.commitment, randomField()];
-      const tree = await buildTree(commitments);
+      const family = await newRegistryFamily(CANOAS_300);
+      const leaves = [randomField(), family.leaf, randomField()];
       const recipient = Keypair.random().publicKey();
       const plan = await planClaim({
         poseidon: site,
         aidId: CONTRACTS.aid,
         campaignId: DEMO_CAMPAIGN,
         credential: family,
-        commitments,
-        onChainRoot: tree.root,
+        leaves,
+        stats: await statsFor(leaves),
         recipient,
       });
-      // O site publicado ainda é o da v2: as chaves dele ficaram congeladas em
-      // .artifacts/zk/claim-v2/ quando o circuito claim passou à v3.
-      const proved = await proveClaim(
-        plan.input,
-        plan,
-        readFileSync(".artifacts/zk/claim-v2/main_js/main.wasm"),
-        readFileSync(".artifacts/zk/claim-v2/circuit_final.zkey"),
-      );
-      expect(proved.publicSignals.map(BigInt)).toEqual([plan.nullifierHash, tree.root, plan.scope, plan.recipientHash]);
+      const proved = await proveClaim(plan.input, plan, wasm(), zkey());
+      expect(proved.publicSignals.map(BigInt)).toEqual([plan.nullifierHash, plan.root, plan.scope, plan.recipientHash, plan.criteriaHash]);
       const snarkjs = await import("snarkjs");
-      const vk = JSON.parse(readFileSync(".artifacts/zk/claim-v2/verification_key.json", "utf8"));
+      const vk = JSON.parse(readFileSync(`${CLAIM}/verification_key.json`, "utf8"));
       expect(await snarkjs.groth16.verify(vk, proved.publicSignals, proved.proof)).toBe(true);
       const theirs = proofBytes(proved.proof);
       expect(proved.bytes.a.equals(theirs.a) && proved.bytes.b.equals(theirs.b) && proved.bytes.c.equals(theirs.c)).toBe(true);
@@ -177,8 +248,45 @@ describe("saque no site x saque dos scripts (mesmo segredo)", () => {
       const other = [...proved.publicSignals];
       other[3] = recipientHashOf(Keypair.random().publicKey()).toString();
       expect(await snarkjs.groth16.verify(vk, other, proved.proof)).toBe(false);
+      // Nem numa campanha com outras regras: o 5º sinal passa a ser o hash dos critérios dela.
+      const elsewhere = [...proved.publicSignals];
+      elsewhere[4] = (await criteriaHashOf({ municipios: [4304606], rendaMax: 80_000 })).toString();
+      expect(await snarkjs.groth16.verify(vk, elsewhere, proved.proof)).toBe(false);
     },
     120_000,
+  );
+
+  it(
+    "família de fora da regra: o witness falha no circuito e não sai prova (município ou renda)",
+    async () => {
+      const outside = [
+        { a: { municipio: 2927408, renda: 10_000 }, template: "AssertInList", line: 20 },
+        // A renda acima do limite estoura o Num2Bits (bits.circom) chamado pela AssertLessEqThan.
+        { a: { municipio: 4314902, renda: 60_000 }, template: "AssertLessEqThan", line: 34 },
+      ];
+      for (const o of outside) {
+        const family = await newRegistryFamily(o.a);
+        const leaves = [randomField(), family.leaf];
+        const plan = await planClaim({
+          poseidon: site,
+          aidId: CONTRACTS.aid,
+          campaignId: DEMO_CAMPAIGN,
+          credential: family,
+          leaves,
+          stats: await statsFor(leaves),
+          recipient: Keypair.random().publicKey(),
+        });
+        expect(plan.fits).toBe(false);
+        const error = await proveClaim(plan.input, plan, wasm(), zkey()).then(
+          () => undefined,
+          (e: unknown) => e,
+        );
+        expect(error).toBeDefined();
+        expect(witnessRefusal(error)).toMatchObject({ template: o.template, line: o.line });
+      }
+      expect(witnessRefusal(new Error("HTTP 500"))).toBeUndefined();
+    },
+    60_000,
   );
 });
 
@@ -219,22 +327,42 @@ describe("pacote e argumentos do claim", () => {
   });
 });
 
-describe("credenciais de demonstração publicadas", () => {
+describe("credenciais de demonstração publicadas (v3)", () => {
   const raw = JSON.parse(readFileSync(join("web", "public", "demo", DEMO_CREDENTIALS_FILE), "utf8"));
+  const criteria: Criteria = {
+    municipios: raw.campaign.municipios.map((m: { code: number }) => m.code),
+    rendaMax: raw.campaign.renda_max_centavos,
+  };
 
-  it("são da campanha de demonstração deste aid, marcadas como demonstração, com 100 famílias", () => {
+  it("são da campanha de demonstração deste aid, marcadas como demonstração, com 100 famílias (70 que se encaixam)", () => {
     expect(raw.aviso).toMatch(/^CREDENCIAIS DE DEMONSTRAÇÃO/);
     expect(raw.notice).toMatch(/^DEMO CREDENTIALS/);
-    expect(raw.campaign_id).toBe(DEMO_CAMPAIGN);
+    expect(raw.version).toBe(3);
+    expect(raw.contracts.aid).toBe(CONTRACTS.aid);
+    expect(raw.campaign.campaign_id).toBe(DEMO_CAMPAIGN);
     expect(DEMO_CAMPAIGN).toBeGreaterThan(3);
-    expect(parseDemoCredentials(raw, { aid: CONTRACTS.aid, campaignId: DEMO_CAMPAIGN })).toHaveLength(100);
+    const creds = parseDemoCredentials(raw, { aid: CONTRACTS.aid, campaignId: DEMO_CAMPAIGN });
+    expect(creds).toHaveLength(DEMO_FAMILIES);
+    expect(creds.map((c) => c.number)).toEqual(Array.from({ length: DEMO_FAMILIES }, (_, i) => i + 1));
+    expect(creds.filter((c) => fitsCriteria(c, criteria))).toHaveLength(DEMO_FIT);
+    expect(raw.eligible_families).toBe(DEMO_FIT);
     expect(() => parseDemoCredentials(raw, { aid: CONTRACTS.aid, campaignId: 1 })).toThrow();
+    expect(() => parseDemoCredentials({ ...raw, version: 2 }, { aid: CONTRACTS.aid, campaignId: DEMO_CAMPAIGN })).toThrow();
   });
 
-  it("cada compromisso é Poseidon(nullifierKey, secret), sem repetidos", async () => {
+  it("cada folha é P2(P2(nullifierKey, secret), P2(município, renda)), sem repetidas, e o 'eligible' é o do fitsCriteria", async () => {
     const creds = parseDemoCredentials(raw, { aid: CONTRACTS.aid, campaignId: DEMO_CAMPAIGN });
-    for (const c of creds) expect(await poseidon2(c.nullifierKey, c.secret)).toBe(c.commitment);
-    expect(new Set(creds.map((c) => c.commitment)).size).toBe(creds.length);
+    for (const [i, c] of creds.entries()) {
+      expect(await poseidon2(c.nullifierKey, c.secret)).toBe(c.commitment);
+      expect(await leafOf(c.commitment, c)).toBe(c.leaf);
+      expect(raw.credentials[i].eligible).toBe(fitsCriteria(c, criteria));
+      expect(mismatchOf(c, criteria) === undefined).toBe(raw.credentials[i].eligible);
+    }
+    expect(new Set(creds.map((c) => c.leaf)).size).toBe(creds.length);
+  });
+
+  it("os critérios do arquivo dão o hash gravado na campanha", async () => {
+    expect(await criteriaHashOf(criteria)).toBe(BigInt(raw.campaign.criteria_hash));
   });
 
   it("o pacote do saque já feito não tem segredo e aponta para a campanha de demonstração", () => {

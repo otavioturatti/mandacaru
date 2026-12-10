@@ -4,20 +4,26 @@ import "@fontsource/atkinson-hyperlegible-next/latin-700.css";
 import "@fontsource/atkinson-hyperlegible-mono/latin-400.css";
 import "./styles.css";
 import { hash } from "@stellar/stellar-sdk";
-import type { CampaignStats } from "../../scripts/lib/aid-types.ts";
+import type { CampaignStatsV3 } from "../../scripts/lib/aid-types.ts";
+import { CAMPAIGNS, municipioName } from "../../scripts/lib/demo-v3.ts";
 import type { ClaimPackage } from "../../scripts/lib/shared/claim.ts";
 import { toHex } from "../../scripts/lib/shared/encoding.ts";
 import type { Poseidon } from "../../scripts/lib/shared/poseidon.ts";
+import type { Criteria } from "../../scripts/lib/shared/registry.ts";
 import { ContractCallError, ledgerTime, txLink } from "../../scripts/lib/shared/stellar.ts";
 import {
   CAATINGA_PR_URL,
   CAMPAIGN_TXS,
   CONTRACTS,
   contractLink,
+  CROSS_CAMPAIGN_FAILED_TX,
   DEMO_CAMPAIGN,
   DEMO_FAMILIES,
+  DEMO_FIT,
   DEMO_CREDENTIALS_FILE,
   FAILED_TXS,
+  OTHER_CAMPAIGN,
+  REGISTRY_TXS,
   repoFile,
   REPO_URL,
   SPENT_PACKAGE_FILE,
@@ -25,23 +31,29 @@ import {
 } from "./config.ts";
 import { ext, h, mono, type Child } from "./dom.ts";
 import { buildField, flowerSprite, type FieldView } from "./field.ts";
-import { hex64, integer, megabytes, middle, money, seconds, utcDate, utcDay } from "./format.ts";
+import { hex64, integer, listOf, megabytes, middle, money, reais, seconds, utcDay, utcShortDay } from "./format.ts";
 import { hasKey, lang, setLang, t, type Key, type Lang } from "./i18n.ts";
-import { replay, swapRecipient, tamperedProof, type AttackOutcome } from "./lib/attacks.ts";
-import { commitmentsOf, isSpent, listCampaigns } from "./lib/chain.ts";
+import { crossCampaign, replay, swapRecipient, tamperedProof, type AttackOutcome } from "./lib/attacks.ts";
+import { campaignStats, isSpent, leavesOf, listCampaigns, registryStats } from "./lib/chain.ts";
 import {
   climb,
+  criteriaOf,
+  mismatchOf,
   nullifierOf,
   proveFor,
   runClaim,
+  tryIneligible,
   type CircuitFiles,
   type ClaimPlan,
   type ClaimResult,
+  type IneligibleAttempt,
+  type Mismatch,
   type ProvedPackage,
   type StepId,
 } from "./lib/claim.ts";
 import { parseDemoCredentials, type Credential } from "./lib/credentials.ts";
-import { campaignStateKey, checkRoot, type RootCheck } from "./lib/panel.ts";
+import { columnsFor } from "./lib/flowers.ts";
+import { campaignStateKey, checkCampaign, checkRegistry, rootCache, type RegistryCheck, type RootCheck } from "./lib/panel.ts";
 import { poseidonFromWasm } from "./lib/zk.ts";
 
 // ---------------------------------------------------------------- arquivos do circuito
@@ -88,10 +100,13 @@ const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").match
 // ---------------------------------------------------------------- estado
 
 type RootState = { status: "pending" } | { status: "done"; check: RootCheck } | { status: "error"; message: string };
-type CampaignRow = { id: number; stats: CampaignStats; root: RootState };
+type CampaignRow = { id: number; stats: CampaignStatsV3; root: RootState };
+type RegistryState = { status: "pending" } | { status: "done"; check: RegistryCheck } | { status: "error"; message: string };
 type StepState = { status: "waiting" | "running" | "done" | "error"; detail?: Record<string, string | number> };
-type AttackId = "replay" | "swap" | "forged";
+type AttackId = "replay" | "swap" | "forged" | "cross";
 type AttackState = { running: boolean; outcome?: AttackOutcome; error?: string; /** Quando a resposta chegou (para o carimbo bater uma vez só). */ at?: number };
+/** A família de fora da regra: a credencial escolhida e onde o circuito parou. */
+type OutsideState = { running: boolean; cred?: Credential; attempt?: IneligibleAttempt; error?: string; at?: number };
 
 const STEPS: StepId[] = ["wallet", "tree", "circuit", "prove", "relayer", "submit", "balance"];
 const LEVELS = 16;
@@ -114,19 +129,34 @@ const freshClaim = () => ({
 });
 
 const state = {
-  panel: { status: "loading" as "loading" | "ready" | "error", error: "", now: 0n, campaigns: [] as CampaignRow[] },
-  field: { status: "loading" as "loading" | "ready" | "error", error: "", commitments: [] as bigint[], inspected: undefined as number | undefined },
+  panel: {
+    status: "loading" as "loading" | "ready" | "error",
+    error: "",
+    now: 0n,
+    registry: { status: "pending" } as RegistryState,
+    campaigns: [] as CampaignRow[],
+  },
+  /** A campanha do site, lida assim que a página abre: as regras dela decidem quem se encaixa. */
+  demo: { stats: undefined as CampaignStatsV3 | undefined },
+  field: { status: "loading" as "loading" | "ready" | "error", error: "", leaves: [] as bigint[], inspected: undefined as number | undefined },
   credentials: { status: "loading" as "loading" | "ready" | "error", error: "", list: [] as Credential[] },
-  selected: { family: 0, spent: undefined as boolean | undefined, checking: false },
+  /** A credencial escolhida (número de 1 a 100) e se ela já sacou. */
+  selected: { number: 0, spent: undefined as boolean | undefined, checking: false },
   claim: freshClaim(),
   attacks: {
     demoSpent: undefined as { pkg: ClaimPackage; hash: string } | undefined,
     /** O último saque feito pelo visitante nesta aba. */
     mySpent: undefined as { pkg: ClaimPackage; hash: string } | undefined,
-    valid: undefined as (ProvedPackage & { family: number }) | undefined,
+    valid: undefined as (ProvedPackage & { number: number }) | undefined,
     validRunning: false,
     validError: "",
-    results: { replay: { running: false }, swap: { running: false }, forged: { running: false } } as Record<AttackId, AttackState>,
+    results: {
+      replay: { running: false },
+      swap: { running: false },
+      forged: { running: false },
+      cross: { running: false },
+    } as Record<AttackId, AttackState>,
+    outside: { running: false } as OutsideState,
   },
 };
 
@@ -291,30 +321,68 @@ function header(): Child {
 
 // ---------------------------------------------------------------- herói: a multidão
 
-function demoStats(): CampaignStats | undefined {
-  return state.panel.campaigns.find((c) => c.id === DEMO_CAMPAIGN)?.stats;
+function demoStats(): CampaignStatsV3 | undefined {
+  return state.demo.stats;
 }
+
+/** As regras da campanha do site, na ordem que o contrato gravou (ou `undefined` antes da leitura). */
+function demoCriteria(): Criteria | undefined {
+  const s = demoStats();
+  return s ? criteriaOf(s) : undefined;
+}
+
+let demoPromise: Promise<CampaignStatsV3> | undefined;
+/** Lê o stats da campanha do site (uma vez; de novo só se falhar). */
+function loadDemoStats(): Promise<CampaignStatsV3> {
+  demoPromise ??= campaignStats(DEMO_CAMPAIGN)
+    .then((s) => {
+      if (!s) throw new Error(`campanha ${DEMO_CAMPAIGN}: CampaignNotFound`);
+      state.demo.stats = s;
+      paint("heroText", "claimHead", "browser");
+      return s;
+    })
+    .catch((e) => {
+      demoPromise = undefined;
+      throw e;
+    });
+  return demoPromise;
+}
+
+const campaignName = (id: number) => CAMPAIGNS.find((c) => c.id === id)?.nome ?? "";
+const placesOf = (c: Criteria, l: Lang) => listOf(c.municipios.map(municipioName), l);
+const rulesOf = (c: Criteria, l: Lang) => t("audit.rules", { municipios: c.municipios.map(municipioName).join(", "), max: reais(c.rendaMax, l) });
 
 function heroText(): Child {
   const l = lang();
   const s = demoStats();
-  const total = DEMO_FAMILIES;
-  const title = t("hero.title", { total });
+  const c = demoCriteria();
+  const value = (text: string | undefined) => h("dd", {}, text ?? h("span", { class: "espera" }, "…"));
   return [
-    h("h1", { id: "hero-title" }, title),
+    // O título não muda quando os números chegam da rede.
+    h("h1", { id: "hero-title" }, t("hero.title")),
+    h(
+      "section",
+      { class: "regras", "aria-labelledby": "regras-title" },
+      h("h2", { id: "regras-title", class: "regras-titulo" }, t("hero.rules.title", { campaign: DEMO_CAMPAIGN })),
+      h(
+        "dl",
+        {},
+        h("dt", {}, t("hero.rules.where")),
+        value(c && placesOf(c, l)),
+        h("dt", {}, t("hero.rules.income")),
+        value(c && t("hero.rules.incomeValue", { max: reais(c.rendaMax, l) })),
+        h("dt", {}, t("hero.rules.amount")),
+        value(s && t("hero.rules.amountValue", { amount: money(BigInt(s.amount), l) })),
+        h("dt", {}, t("hero.rules.deadline")),
+        value(s && t("hero.rules.deadlineValue", { deadline: utcDay(BigInt(s.claim_until), l) })),
+      ),
+    ),
     h("p", { class: "heroi-corpo" }, t("hero.text")),
     h(
       "p",
       { class: "heroi-numeros" },
       s
-        ? t("hero.stats", {
-            campaign: DEMO_CAMPAIGN,
-            claimed: s.claimed,
-            total: s.enrolled,
-            amount: money(BigInt(s.amount), l),
-            deadline: utcDay(BigInt(s.claim_until), l),
-            balance: money(BigInt(s.balance), l),
-          })
+        ? t("hero.stats", { claimed: integer(s.claimed, l), max: integer(s.max_claims, l), balance: money(BigInt(s.balance), l) })
         : t("hero.stats.loading", { campaign: DEMO_CAMPAIGN }),
     ),
     h(
@@ -328,7 +396,7 @@ function heroText(): Child {
 
 function fieldNote(): Child {
   const f = state.field;
-  heroFieldHost.setAttribute("aria-label", t("field.label", { total: f.commitments.length || 100, campaign: DEMO_CAMPAIGN }));
+  heroFieldHost.setAttribute("aria-label", t("field.label", { total: f.leaves.length ? integer(f.leaves.length, lang()) : "…" }));
   heroFieldHost.setAttribute("aria-describedby", "campo-legenda");
   if (f.status === "loading") return h("p", { class: "campo-estado", role: "status" }, t("field.loading"));
   if (f.status === "error")
@@ -344,9 +412,7 @@ function fieldNote(): Child {
     h(
       "p",
       { class: "campo-leitura", "aria-live": "polite" },
-      i === undefined
-        ? ""
-        : [h("span", {}, t("field.readout", { n: i + 1 })), " ", short(hex64(f.commitments[i]), 16, 10)],
+      i === undefined ? "" : [h("span", {}, t("field.readout", { n: i + 1 })), " ", short(hex64(f.leaves[i]), 16, 10)],
     ),
     h("p", { id: "campo-legenda", class: "campo-legenda" }, t("field.caption")),
   ];
@@ -360,10 +426,11 @@ function inspect(i: number | undefined): void {
 }
 
 function fieldKeys(e: KeyboardEvent): void {
-  const n = state.field.commitments.length;
+  const n = state.field.leaves.length;
   if (!n) return;
   const i = state.field.inspected;
-  const moves: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 10, ArrowUp: -10 };
+  const row = columnsFor(n);
+  const moves: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: row, ArrowUp: -row };
   let next: number | undefined;
   if (e.key in moves) next = i === undefined ? 0 : Math.min(n - 1, Math.max(0, i + moves[e.key]));
   else if (e.key === "Home") next = 0;
@@ -378,10 +445,10 @@ async function loadField(): Promise<void> {
   state.field.status = "loading";
   paint("fieldNote");
   try {
-    const commitments = await commitmentsOf(DEMO_CAMPAIGN);
-    state.field = { status: "ready", error: "", commitments, inspected: undefined };
-    heroField = buildField(commitments, inspect);
-    miniField = buildField(commitments);
+    const leaves = await leavesOf();
+    state.field = { status: "ready", error: "", leaves, inspected: undefined };
+    heroField = buildField(leaves, inspect);
+    miniField = buildField(leaves);
     heroFieldHost.replaceChildren(heroField.el);
     miniFieldHost.replaceChildren(miniField.el);
     markMine();
@@ -394,21 +461,27 @@ async function loadField(): Promise<void> {
 
 /** Destaca, só no campo do saque, a flor da credencial escolhida. */
 function markMine(): void {
-  const cred = credentialOf(state.selected.family);
-  const index = cred && !state.claim.dissolved ? state.field.commitments.indexOf(cred.commitment) : -1;
+  const cred = credentialOf(state.selected.number);
+  const index = cred && !state.claim.dissolved ? state.field.leaves.indexOf(cred.leaf) : -1;
   miniField?.setMine(index >= 0 ? index : undefined);
 }
 
 // ---------------------------------------------------------------- saque
 
-function credentialOf(family: number): Credential | undefined {
-  return state.credentials.list[family - 1];
+function credentialOf(n: number): Credential | undefined {
+  return state.credentials.list[n - 1];
+}
+
+/** Por que a credencial não se encaixa nas regras da campanha do site (`undefined`: se encaixa ou ainda não se sabe). */
+function mismatch(cred: Credential | undefined): Mismatch | undefined {
+  const c = demoCriteria();
+  return cred && c ? mismatchOf(cred, c) : undefined;
 }
 
 let typingTimer: ReturnType<typeof setTimeout> | undefined;
 
-function selectFamily(family: number, spent?: boolean): void {
-  state.selected = { family, spent, checking: spent === undefined };
+function selectCredential(n: number, spent?: boolean): void {
+  state.selected = { number: n, spent, checking: spent === undefined };
   if (!state.claim.running) {
     state.claim = freshClaim();
     clearTimeout(lightTimer);
@@ -416,34 +489,39 @@ function selectFamily(family: number, spent?: boolean): void {
   markMine();
 }
 
+/** Confere a credencial escolhida: primeiro as regras (no navegador), depois, se ela se encaixa, se já sacou. */
 async function checkSelected(): Promise<void> {
-  const cred = credentialOf(state.selected.family);
+  const cred = credentialOf(state.selected.number);
   if (!cred) return;
   state.selected.checking = true;
   state.selected.spent = undefined;
   paint("claimHead");
   try {
-    const nullifier = await nullifierOf(await poseidon(), CONTRACTS.aid, DEMO_CAMPAIGN, cred.nullifierKey);
-    const spent = await isSpent(DEMO_CAMPAIGN, nullifier);
-    if (state.selected.family === cred.family) state.selected.spent = spent;
+    const criteria = criteriaOf(await loadDemoStats());
+    if (mismatchOf(cred, criteria) === undefined) {
+      const nullifier = await nullifierOf(await poseidon(), CONTRACTS.aid, DEMO_CAMPAIGN, cred.nullifierKey);
+      const spent = await isSpent(DEMO_CAMPAIGN, nullifier);
+      if (state.selected.number === cred.number) state.selected.spent = spent;
+    }
   } catch (e) {
     state.claim.error = errorText(e);
   } finally {
     state.selected.checking = false;
-    paint("claimHead", "network");
+    paint("claimHead", "browser", "network");
   }
 }
 
-/** Sorteia uma credencial que ainda não sacou (diferente de `except`). */
+/** Sorteia uma credencial que se encaixa nas regras e ainda não sacou (diferente de `except`). */
 async function pickFree(except = 0): Promise<Credential | undefined> {
-  const order = state.credentials.list.map((c) => c.family).filter((f) => f !== except);
+  const criteria = criteriaOf(await loadDemoStats());
+  const order = state.credentials.list.filter((c) => c.number !== except && mismatchOf(c, criteria) === undefined).map((c) => c.number);
   for (let i = order.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [order[i], order[j]] = [order[j], order[i]];
   }
   const p = await poseidon();
-  for (const family of order) {
-    const cred = credentialOf(family)!;
+  for (const n of order) {
+    const cred = credentialOf(n)!;
     if (!(await isSpent(DEMO_CAMPAIGN, await nullifierOf(p, CONTRACTS.aid, DEMO_CAMPAIGN, cred.nullifierKey)))) return cred;
   }
   return undefined;
@@ -455,10 +533,10 @@ async function randomCredential(): Promise<void> {
   announce(t("claim.credential.picking"));
   paint("claimHead");
   try {
-    const cred = await pickFree(state.selected.family);
+    const cred = await pickFree(state.selected.number);
     if (cred) {
-      selectFamily(cred.family, false);
-      announce(t("claim.credential.free", { family: cred.family }));
+      selectCredential(cred.number, false);
+      announce(t("claim.credential.free", { family: cred.number }));
     } else {
       state.selected.checking = false;
       state.claim.error = t("claim.credential.none");
@@ -471,23 +549,32 @@ async function randomCredential(): Promise<void> {
 }
 
 function claimHead(): Child {
-  const total = state.credentials.list.length || 100;
+  const total = state.credentials.list.length || DEMO_FAMILIES;
   const c = state.claim;
   const sel = state.selected;
-  const cred = credentialOf(sel.family);
-  const canStart = !!cred && sel.spent === false && !sel.checking && !c.running;
+  const cred = credentialOf(sel.number);
+  const miss = mismatch(cred);
+  const canStart = !!cred && !!demoCriteria() && !miss && sel.spent === false && !sel.checking && !c.running;
   const again = !!c.result && !c.running;
 
   let status: Child = "";
   if (state.credentials.status === "loading") status = t("claim.credential.loading");
   else if (state.credentials.status === "error") status = state.credentials.error;
-  else if (sel.checking) status = cred ? t("claim.credential.checking", { family: cred.family }) : t("claim.credential.picking");
+  else if (sel.checking) status = cred ? t("claim.credential.checking", { family: cred.number }) : t("claim.credential.picking");
+  else if (cred && miss)
+    status = h(
+      "span",
+      { class: "aviso" },
+      t("claim.credential.outside", { family: cred.number, reason: t(`reason.${miss}` as Key) }),
+      " ",
+      h("a", { href: "#atk-outside-title" }, t("claim.credential.outsideLink")),
+    );
   else if (cred && sel.spent !== undefined)
-    status = h("span", { class: sel.spent ? "aviso" : "certo" }, t(sel.spent ? "claim.credential.spent" : "claim.credential.free", { family: cred.family }));
+    status = h("span", { class: sel.spent ? "aviso" : "certo" }, t(sel.spent ? "claim.credential.spent" : "claim.credential.free", { family: cred.number }));
 
   return [
     h("h2", { id: "sacar-title" }, t("claim.title")),
-    h("p", { class: "abertura" }, t("claim.lead", { total, campaign: DEMO_CAMPAIGN })),
+    h("p", { class: "abertura" }, t("claim.lead", { total, campaign: DEMO_CAMPAIGN, fit: DEMO_FIT, out: DEMO_FAMILIES - DEMO_FIT })),
     h(
       "div",
       { class: "escolha" },
@@ -501,16 +588,16 @@ function claimHead(): Child {
           inputmode: "numeric",
           min: 1,
           max: total,
-          value: sel.family || "",
+          value: sel.number || "",
           disabled: c.running || state.credentials.status !== "ready",
           // Confere enquanto a pessoa digita (com uma pausa curta), para o botão de sacar já
           // estar certo quando ela clicar nele.
           oninput: (e: Event) => {
             const n = Number((e.target as HTMLInputElement).value);
             clearTimeout(typingTimer);
-            if (Number.isInteger(n) && n >= 1 && n <= total && n !== state.selected.family) {
+            if (Number.isInteger(n) && n >= 1 && n <= total && n !== state.selected.number) {
               typingTimer = setTimeout(() => {
-                selectFamily(n);
+                selectCredential(n);
                 paint("rail", "browserHead", "browser", "network");
                 void checkSelected();
               }, 300);
@@ -575,16 +662,17 @@ function rail(): Child {
 }
 
 function browserHead(): Child {
-  const cred = credentialOf(state.selected.family);
+  const cred = credentialOf(state.selected.number);
   let caption: string;
   if (state.claim.dissolved) caption = t("browser.flower.back");
-  else if (cred && state.field.status === "ready") caption = t("browser.flower.mine", { family: cred.family });
+  else if (cred && state.field.status === "ready") caption = t("browser.flower.mine", { family: cred.number });
   else caption = t("browser.flower.none");
   return [h("h3", { id: "navegador-title" }, t("browser.title")), h("p", { class: "flor-legenda", "aria-live": "polite" }, caption)];
 }
 
 function browser(): Child {
-  const cred = credentialOf(state.selected.family);
+  const l = lang();
+  const cred = credentialOf(state.selected.number);
   const c = state.claim;
   const secrets = h(
     "dl",
@@ -592,6 +680,9 @@ function browser(): Child {
     h("dt", {}, t("browser.secrets")),
     h("dd", {}, cred ? [h("span", { class: "par-nome" }, "nullifierKey "), short(hex64(cred.nullifierKey), 10, 6)] : "…"),
     h("dd", {}, cred ? [h("span", { class: "par-nome" }, "secret "), short(hex64(cred.secret), 10, 6)] : ""),
+    h("dt", {}, t("browser.data")),
+    h("dd", {}, cred ? [h("span", { class: "par-nome" }, `${t("browser.municipio")} `), municipioName(cred.municipio)] : "…"),
+    h("dd", {}, cred ? [h("span", { class: "par-nome" }, `${t("browser.renda")} `), reais(cred.renda, l)] : ""),
     h("dt", {}, t("browser.wallet")),
     h("dd", {}, c.wallet ? short(c.wallet, 8, 6) : h("span", { class: "espera" }, t("browser.wallet.waiting"))),
     c.wallet ? h("dd", { class: "par-nota" }, t("browser.wallet.note")) : null,
@@ -616,11 +707,38 @@ function browser(): Child {
   const rootOk = c.lit > LEVELS && c.plan && c.path?.[LEVELS] === c.plan.root;
   return [
     secrets,
+    cred ? rulesCheck(cred, l) : null,
     h("h4", {}, t("browser.climb.title")),
     h("p", { class: "nota" }, t("browser.climb.text")),
     h("ol", { class: "subida" }, ...rows),
     rootOk ? h("p", { class: "certo subida-ok" }, t("browser.climb.ok")) : null,
   ];
+}
+
+/** A conferência que o navegador faz com as regras lidas do contrato: município na lista, renda no limite. */
+function rulesCheck(cred: Credential, l: Lang): Child {
+  const c = demoCriteria();
+  const item = (ok: boolean, text: string) =>
+    h("li", { class: ok ? "certo" : "erro" }, h("span", { class: "sinal", "aria-hidden": "true" }, ok ? "✓" : "✗"), h("span", {}, text));
+  let body: Child;
+  if (!c) body = h("p", { class: "nota" }, t("browser.check.waiting"));
+  else {
+    const inList = c.municipios.includes(cred.municipio);
+    const max = reais(c.rendaMax, l);
+    const income =
+      cred.renda < c.rendaMax
+        ? t("browser.check.renda.ok", { max })
+        : cred.renda === c.rendaMax
+          ? t("browser.check.renda.equal", { max })
+          : t("browser.check.renda.bad", { max });
+    body = h(
+      "ul",
+      { class: "conferencia-lista" },
+      item(inList, t(inList ? "browser.check.municipio.ok" : "browser.check.municipio.bad")),
+      item(cred.renda <= c.rendaMax, income),
+    );
+  }
+  return h("div", { class: "conferencia" }, h("h4", {}, t("browser.check.title")), body, h("p", { class: "nota" }, t("browser.check.note")));
 }
 
 function network(): Child {
@@ -641,8 +759,10 @@ function network(): Child {
     h(
       "dl",
       { class: "visto" },
-      row("network.campaign", credentialOf(state.selected.family) ? String(DEMO_CAMPAIGN) : ""),
+      row("network.campaign", credentialOf(state.selected.number) ? String(DEMO_CAMPAIGN) : ""),
       row("network.root", c.plan ? short(hex64(c.plan.root), 10, 6) : ""),
+      row("network.criteria", c.plan ? short(hex64(c.plan.criteriaHash), 10, 6) : ""),
+      h("dd", { class: "visto-nota" }, t("network.criteria.note")),
       row("network.nullifier", pkg ? short(nullifier, 10, 6) : ""),
       row("network.recipient", pkg ? short(pkg.recipient, 8, 6) : ""),
       row(
@@ -681,9 +801,9 @@ function startLighting(): void {
   tick();
 }
 
-async function computePath(plan: ClaimPlan, cred: Credential): Promise<void> {
+async function computePath(plan: ClaimPlan): Promise<void> {
   const p = await poseidon();
-  const nodes = await climb(p.poseidon2, cred.commitment, plan.input.pathSiblings.map(BigInt), plan.leafIndex);
+  const nodes = await climb(p.poseidon2, plan.leaf, plan.input.pathSiblings.map(BigInt), plan.leafIndex);
   if (state.claim.plan === plan) {
     state.claim.path = nodes;
     paint("browser");
@@ -707,12 +827,12 @@ function resetClaim(): void {
 }
 
 async function startClaim(): Promise<void> {
-  const cred = credentialOf(state.selected.family);
-  // Só com a credencial conferida como livre, a mesma que a página mostra.
-  if (!cred || state.claim.running || state.selected.checking || state.selected.spent !== false) return;
+  const cred = credentialOf(state.selected.number);
+  // Só com a credencial conferida (se encaixa e está livre), a mesma que a página mostra.
+  if (!cred || mismatch(cred) || state.claim.running || state.selected.checking || state.selected.spent !== false) return;
   // Um número digitado há menos de 300 ms ainda não foi conferido: espera a conferência.
   const typed = Number((document.getElementById("cred-input") as HTMLInputElement | null)?.value);
-  if (typed && typed !== cred.family) return;
+  if (typed && typed !== cred.number) return;
   state.claim = { ...freshClaim(), running: true };
   markMine();
   paint("claimHead", "rail", "browserHead", "browser", "network");
@@ -732,7 +852,7 @@ async function startClaim(): Promise<void> {
         if (e.id === "wallet" && e.status === "done") c.wallet = String(e.detail?.address ?? "");
         if (e.id === "tree" && e.status === "done" && e.plan) {
           c.plan = e.plan;
-          void computePath(e.plan, cred);
+          void computePath(e.plan);
         }
         if (e.id === "relayer" && e.status === "done") c.relayer = String(e.detail?.address ?? "");
         paint("rail", "browser", "network");
@@ -748,8 +868,8 @@ async function startClaim(): Promise<void> {
     state.selected.spent = true;
     state.attacks.mySpent = { pkg: result.pkg, hash: result.hash };
     state.attacks.results.replay = { running: false };
-    // A prova válida das fraudes 2 e 3 não pode ser da credencial que acabou de sacar.
-    if (state.attacks.valid?.family === cred.family) state.attacks.valid = undefined;
+    // A prova válida das outras fraudes não pode ser da credencial que acabou de sacar.
+    if (state.attacks.valid?.number === cred.number) state.attacks.valid = undefined;
     announce(t("claim.done", { amount: money(result.balanceAfter - result.balanceBefore, lang()) }));
     void loadPanel();
   } catch (e) {
@@ -774,7 +894,7 @@ function spentForReplay(): { pkg: ClaimPackage; hash: string; mine: boolean } | 
 }
 
 let validPromise: Promise<void> | undefined;
-/** Uma prova válida, ainda não usada, de outra credencial: o ponto de partida das fraudes 2 e 3. */
+/** Uma prova válida, ainda não usada, de outra credencial: o ponto de partida das fraudes que mexem no pacote. */
 function ensureValidProof(): Promise<void> {
   if (state.attacks.valid) return Promise.resolve();
   validPromise ??= makeValidProof().finally(() => {
@@ -790,10 +910,10 @@ async function makeValidProof(): Promise<void> {
   announce(t("attacks.valid.making"));
   paint("attacks");
   try {
-    const cred = await pickFree(state.selected.family);
+    const cred = await pickFree(state.selected.number);
     if (!cred) throw new Error(t("claim.credential.none"));
     const proved = await proveFor({ credential: cred, aidId: CONTRACTS.aid, campaignId: DEMO_CAMPAIGN, poseidon: await poseidon(), loadCircuit });
-    a.valid = { ...proved, family: cred.family };
+    a.valid = { ...proved, number: cred.number };
   } catch (e) {
     a.validError = errorText(e);
   } finally {
@@ -818,7 +938,12 @@ async function runAttack(id: AttackId): Promise<void> {
       if (!valid) throw new Error(state.attacks.validError);
       announce(t("attacks.running"));
       paint("attacks");
-      outcome = id === "swap" ? await swapRecipient(valid.pkg) : await tamperedProof(valid.pkg);
+      outcome =
+        id === "swap"
+          ? await swapRecipient(valid.pkg)
+          : id === "forged"
+            ? await tamperedProof(valid.pkg)
+            : await crossCampaign(valid.pkg, OTHER_CAMPAIGN);
     }
     r[id] = { running: false, outcome, at: performance.now() };
     announce(outcome.attack.accepted ? t("attacks.accepted") : stampText(outcome.attack.code, outcome.attack.name));
@@ -826,6 +951,97 @@ async function runAttack(id: AttackId): Promise<void> {
     r[id] = { running: false, error: errorText(e) };
   }
   paint("attacks");
+}
+
+/** A família de fora da regra pede a prova: a escolhida no saque, se for de fora; senão, uma das de fora, sorteada. */
+async function runOutside(): Promise<void> {
+  state.attacks.outside = { running: true };
+  paint("attacks");
+  try {
+    const criteria = criteriaOf(await loadDemoStats());
+    const selected = credentialOf(state.selected.number);
+    const pool = state.credentials.list.filter((c) => mismatchOf(c, criteria) !== undefined);
+    const cred = selected && mismatchOf(selected, criteria) ? selected : pool[Math.floor(Math.random() * pool.length)];
+    if (!cred) throw new Error(DEMO_CREDENTIALS_FILE);
+    state.attacks.outside.cred = cred;
+    announce(t("attacks.outside.running"));
+    paint("attacks");
+    const attempt = await tryIneligible({ credential: cred, aidId: CONTRACTS.aid, campaignId: DEMO_CAMPAIGN, poseidon: await poseidon(), loadCircuit });
+    state.attacks.outside = { running: false, cred, attempt, at: performance.now() };
+    announce(t(`stamp.noProof.${refusalReason(attempt, cred)}` as Key));
+  } catch (e) {
+    state.attacks.outside = { running: false, cred: state.attacks.outside.cred, error: errorText(e) };
+  }
+  paint("attacks");
+}
+
+/** O motivo pela restrição em que o circuito parou (e, se for outra, pela conferência do navegador). */
+function refusalReason(a: IneligibleAttempt, cred: Credential): Mismatch {
+  if (a.refusal.template === "AssertInList") return "municipio";
+  if (a.refusal.template === "AssertLessEqThan") return "renda";
+  return mismatchOf(cred, a.plan.criteria) ?? "renda";
+}
+
+const CRITERIA_TEMPLATES = ["AssertInList", "AssertLessEqThan", "ListRoot", "CriteriaHash"];
+
+function outsideRow(): HTMLElement {
+  const l = lang();
+  const o = state.attacks.outside;
+  const a = o.attempt;
+  const stamp =
+    a && o.cred
+      ? h(
+          "p",
+          { class: `carimbo${!reducedMotion() && performance.now() - (o.at ?? 0) < 400 ? " batendo" : ""}` },
+          t(`stamp.noProof.${refusalReason(a, o.cred)}` as Key),
+        )
+      : null;
+  return h(
+    "li",
+    { class: "tentativa", "aria-labelledby": "atk-outside-title" },
+    h(
+      "div",
+      { class: "tentativa-texto" },
+      h("h3", { id: "atk-outside-title" }, t("attacks.outside.title")),
+      h("p", {}, t("attacks.outside.what", { out: DEMO_FAMILIES - DEMO_FIT })),
+      o.cred
+        ? h(
+            "p",
+            { class: "nota" },
+            t("attacks.outside.who", { family: o.cred.number, municipio: municipioName(o.cred.municipio), renda: reais(o.cred.renda, l) }),
+          )
+        : null,
+      o.running ? h("p", { class: "nota", role: "status" }, t("attacks.outside.running")) : null,
+      o.error ? h("p", { class: "erro", role: "alert" }, t("attacks.error", { message: o.error })) : null,
+      a
+        ? h(
+            "div",
+            { class: "tentativa-fatos" },
+            h(
+              "p",
+              {},
+              t("attacks.outside.facts", {
+                template: a.refusal.template,
+                file: CRITERIA_TEMPLATES.includes(a.refusal.template) ? "criteria.circom" : "main.circom",
+                line: a.refusal.line,
+                seconds: seconds(a.ms, l),
+              }),
+            ),
+            h("p", { class: "porque" }, t("attacks.outside.why")),
+          )
+        : null,
+    ),
+    h(
+      "div",
+      { class: "tentativa-acao" },
+      h(
+        "button",
+        { id: "atk-outside", type: "button", class: "botao secundario", disabled: o.running || state.credentials.status !== "ready", onclick: () => void runOutside() },
+        o.running ? t("attacks.outside.running") : t("attacks.outside.button"),
+      ),
+      stamp,
+    ),
+  );
 }
 
 function stampText(code: number, name: string): string {
@@ -836,6 +1052,7 @@ function stampText(code: number, name: string): string {
 
 function attackRow(id: AttackId, extra: Child): HTMLElement {
   const l = lang();
+  const params = { campaign: DEMO_CAMPAIGN, other: OTHER_CAMPAIGN, name: campaignName(OTHER_CAMPAIGN) };
   const s = state.attacks.results[id];
   const o = s.outcome;
   const yesNo = (b: boolean) => t(b ? "attacks.yes" : "attacks.no");
@@ -853,7 +1070,7 @@ function attackRow(id: AttackId, extra: Child): HTMLElement {
       "div",
       { class: "tentativa-texto" },
       h("h3", { id: `atk-${id}-title` }, t(`attacks.${id}.title` as Key)),
-      h("p", {}, t(`attacks.${id}.what` as Key)),
+      h("p", {}, t(`attacks.${id}.what` as Key, params)),
       extra,
       making ? h("p", { class: "nota", role: "status" }, t("attacks.valid.making")) : null,
       s.error ? h("p", { class: "erro", role: "alert" }, t("attacks.error", { message: s.error })) : null,
@@ -866,7 +1083,7 @@ function attackRow(id: AttackId, extra: Child): HTMLElement {
               : null,
             id === "swap" ? h("p", {}, t("attacks.thief"), " ", short(o.target, 8, 6)) : null,
             h("p", {}, t("attacks.unchanged", { before: yesNo(o.before.spent), after: yesNo(o.after.spent), balance: money(o.after.balance, l) })),
-            o.attack.accepted ? null : h("p", { class: "porque" }, t(`attacks.${id}.why` as Key)),
+            o.attack.accepted ? null : h("p", { class: "porque" }, t(`attacks.${id}.why` as Key, params)),
           )
         : null,
     ),
@@ -876,7 +1093,7 @@ function attackRow(id: AttackId, extra: Child): HTMLElement {
       h(
         "button",
         { id: `atk-${id}`, type: "button", class: "botao secundario", disabled: s.running || (id === "replay" && !spentForReplay()), onclick: () => void runAttack(id) },
-        s.running ? t("attacks.running") : t(`attacks.${id}.button` as Key),
+        s.running ? t("attacks.running") : t(`attacks.${id}.button` as Key, params),
       ),
       stamp,
     ),
@@ -895,13 +1112,28 @@ function attacksSection(): Child {
         ext(txLink(spent.hash), short(spent.hash, 8, 4)),
       )
     : null;
-  const validNote = a.valid
-    ? h("p", { class: "nota" }, t("attacks.valid.ready", { family: a.valid.family, seconds: seconds(a.valid.proved.ms, lang()) }))
-    : h("p", { class: "nota" }, t("attacks.valid.needed"));
+  const validNote = () =>
+    a.valid
+      ? h("p", { class: "nota" }, t("attacks.valid.ready", { family: a.valid.number, seconds: seconds(a.valid.proved.ms, lang()) }))
+      : h("p", { class: "nota" }, t("attacks.valid.needed"));
+  const other = state.panel.campaigns.find((c) => c.id === OTHER_CAMPAIGN);
+  const crossNotes = [
+    other ? h("p", { class: "nota" }, t("attacks.cross.rules", { other: OTHER_CAMPAIGN, rules: rulesOf(criteriaOf(other.stats), lang()) })) : null,
+    validNote(),
+    h("p", { class: "nota" }, t("attacks.cross.failed"), " ", ext(txLink(CROSS_CAMPAIGN_FAILED_TX), short(CROSS_CAMPAIGN_FAILED_TX, 8, 4))),
+  ];
   return [
     h("h2", { id: "fraudes-title" }, t("attacks.title")),
     h("p", { class: "abertura" }, t("attacks.lead")),
-    h("ul", { class: "tentativas" }, attackRow("replay", replaySource), attackRow("swap", validNote), attackRow("forged", validNote)),
+    h(
+      "ul",
+      { class: "tentativas" },
+      attackRow("replay", replaySource),
+      attackRow("swap", validNote()),
+      attackRow("forged", validNote()),
+      outsideRow(),
+      attackRow("cross", crossNotes),
+    ),
     h(
       "div",
       { class: "falhas" },
@@ -918,6 +1150,24 @@ function attacksSection(): Child {
 
 // ---------------------------------------------------------------- auditoria
 
+function registryBlock(): Child {
+  const l = lang();
+  const r = state.panel.registry;
+  let line: Child;
+  if (r.status === "pending") line = h("p", { class: "espera", role: "status" }, t("audit.registry.pending"));
+  else if (r.status === "error") line = h("p", { class: "erro" }, t("audit.root.error", { message: r.message }));
+  else
+    line = [
+      h("p", {}, t("audit.registry.count", { count: integer(r.check.count, l), enrolled: integer(r.check.enrolled, l) })),
+      h(
+        "p",
+        { class: r.check.ok ? "certo" : "erro" },
+        r.check.ok ? t("audit.registry.ok", { ms: integer(Math.round(r.check.ms), l) }) : t("audit.registry.bad"),
+      ),
+    ];
+  return h("div", { class: "cadastro" }, h("h3", {}, t("audit.registry.title")), line);
+}
+
 function auditSection(): Child {
   const l = lang();
   const p = state.panel;
@@ -928,63 +1178,78 @@ function auditSection(): Child {
   else {
     const col = (k: Key) => h("th", { scope: "col" }, t(k));
     const cell = (k: Key, ...content: Child[]) => h("td", { "data-rotulo": t(k) }, ...content);
-    body = h(
-      "div",
-      { class: "tabela" },
+    body = [
+      registryBlock(),
       h(
-        "table",
-        {},
-        h("caption", { class: "sr-only" }, t("audit.caption")),
+        "div",
+        { class: "tabela" },
         h(
-          "thead",
+          "table",
           {},
+          h("caption", { class: "sr-only" }, t("audit.caption")),
           h(
-            "tr",
+            "thead",
             {},
-            col("audit.col.campaign"),
-            col("audit.col.enrolled"),
-            col("audit.col.claimed"),
-            col("audit.col.paid"),
-            col("audit.col.balance"),
-            col("audit.col.amount"),
-            col("audit.col.deadline"),
-            col("audit.col.state"),
-            col("audit.col.root"),
+            h(
+              "tr",
+              {},
+              col("audit.col.campaign"),
+              col("audit.col.rules"),
+              col("audit.col.enrolled"),
+              col("audit.col.claimed"),
+              col("audit.col.balance"),
+              col("audit.col.deadline"),
+              col("audit.col.root"),
+            ),
+          ),
+          h(
+            "tbody",
+            {},
+            ...p.campaigns.map((row) => {
+              const s = row.stats;
+              const stateKey = campaignStateKey(s, p.now);
+              let root: Child;
+              if (row.root.status === "pending") root = h("span", { class: "espera" }, t("audit.root.pending"));
+              else if (row.root.status === "error") root = h("span", { class: "erro" }, t("audit.root.error", { message: row.root.message }));
+              else
+                root = row.root.check.ok
+                  ? [
+                      h("span", { class: "certo" }, t("audit.root.ok")),
+                      h("span", { class: "celula-nota" }, t("audit.root.okDetail", { count: integer(row.root.check.count, l), ms: integer(Math.round(row.root.check.ms), l) })),
+                    ]
+                  : h("span", { class: "erro" }, t("audit.root.bad"));
+              const name = campaignName(row.id);
+              return h(
+                "tr",
+                { class: row.id === DEMO_CAMPAIGN ? "do-site" : "" },
+                h(
+                  "th",
+                  { scope: "row", "data-rotulo": t("audit.col.campaign") },
+                  String(row.id),
+                  name ? h("span", { class: "celula-nota" }, name) : null,
+                  row.id === DEMO_CAMPAIGN && !name ? h("span", { class: "celula-nota" }, t("audit.demo")) : null,
+                ),
+                h("td", { class: "celula-regras", "data-rotulo": t("audit.col.rules") }, rulesOf(criteriaOf(s), l)),
+                cell("audit.col.enrolled", integer(s.enrolled, l)),
+                cell(
+                  "audit.col.claimed",
+                  t("audit.claimed", { claimed: integer(s.claimed, l), max: integer(s.max_claims, l) }),
+                  h("span", { class: "celula-nota" }, t("audit.each", { amount: money(BigInt(s.amount), l) })),
+                ),
+                cell("audit.col.balance", money(BigInt(s.balance), l)),
+                h(
+                  "td",
+                  { "data-rotulo": t("audit.col.deadline"), title: utcDay(BigInt(s.claim_until), l) },
+                  utcShortDay(BigInt(s.claim_until), l),
+                  h("span", { class: "celula-nota" }, t(`state.${stateKey}` as Key)),
+                ),
+                cell("audit.col.root", root),
+              );
+            }),
           ),
         ),
-        h(
-          "tbody",
-          {},
-          ...p.campaigns.map((row) => {
-            const s = row.stats;
-            const stateKey = campaignStateKey(s, p.now);
-            let root: Child;
-            if (row.root.status === "pending") root = h("span", { class: "espera" }, t("audit.root.pending"));
-            else if (row.root.status === "error") root = h("span", { class: "erro" }, t("audit.root.error", { message: row.root.message }));
-            else
-              root = row.root.check.ok
-                ? [
-                    h("span", { class: "certo" }, t("audit.root.ok")),
-                    h("span", { class: "celula-nota" }, t("audit.root.okDetail", { count: integer(row.root.check.count, l), ms: integer(Math.round(row.root.check.ms), l) })),
-                  ]
-                : h("span", { class: "erro" }, t("audit.root.bad"));
-            return h(
-              "tr",
-              { class: row.id === DEMO_CAMPAIGN ? "do-site" : "" },
-              h("th", { scope: "row", "data-rotulo": t("audit.col.campaign") }, String(row.id), row.id === DEMO_CAMPAIGN ? h("span", { class: "celula-nota" }, t("audit.demo")) : null),
-              cell("audit.col.enrolled", integer(s.enrolled, l)),
-              cell("audit.col.claimed", integer(s.claimed, l)),
-              cell("audit.col.paid", money(BigInt(s.paid), l)),
-              cell("audit.col.balance", money(BigInt(s.balance), l)),
-              cell("audit.col.amount", money(BigInt(s.amount), l)),
-              cell("audit.col.deadline", utcDate(BigInt(s.claim_until), l)),
-              cell("audit.col.state", t(`state.${stateKey}` as Key)),
-              cell("audit.col.root", root),
-            );
-          }),
-        ),
       ),
-    );
+    ];
   }
 
   const problems = p.campaigns.flatMap((row) =>
@@ -994,6 +1259,8 @@ function auditSection(): Child {
   );
 
   const roots = p.campaigns.filter((row) => row.root.status === "done");
+  const pair = (label: Key, value: bigint) => h("dd", {}, h("span", { class: "par-nome" }, `${t(label)} `), mono(hex64(value)));
+  const registry = p.registry.status === "done" ? p.registry.check : undefined;
   return [
     h("h2", { id: "conferir-title" }, t("audit.title")),
     h("p", { class: "abertura" }, t("audit.lead")),
@@ -1004,7 +1271,7 @@ function auditSection(): Child {
     ),
     body,
     ...problems,
-    roots.length > 0
+    roots.length > 0 || registry
       ? h(
           "details",
           { class: "raizes" },
@@ -1012,12 +1279,16 @@ function auditSection(): Child {
           h(
             "dl",
             {},
+            ...(registry
+              ? [h("dt", {}, t("audit.registry.title")), pair("audit.roots.onChain", registry.onChain), pair("audit.roots.computed", registry.computed)]
+              : []),
             ...roots.flatMap((row) => {
               const c = (row.root as { check: RootCheck }).check;
               return [
                 h("dt", {}, t("audit.col.campaign"), ` ${row.id}`),
-                h("dd", {}, h("span", { class: "par-nome" }, `${t("audit.roots.onChain")} `), mono(hex64(c.onChain))),
-                h("dd", {}, h("span", { class: "par-nome" }, `${t("audit.roots.computed")} `), mono(hex64(c.computed))),
+                pair("audit.roots.onChain", c.onChain),
+                pair("audit.roots.computed", c.computed),
+                h("dd", {}, h("span", { class: "par-nome" }, `${t("audit.roots.criteria")} `), mono(hex64(c.criteriaComputed))),
               ];
             }),
           ),
@@ -1042,6 +1313,12 @@ function auditSection(): Child {
         h(
           "ul",
           { class: "transacoes" },
+          h(
+            "li",
+            {},
+            h("span", { class: "par-nome" }, `${t("audit.txs.registry")}: `),
+            ...REGISTRY_TXS.flatMap((x, i) => [i > 0 ? ", " : "", ext(txLink(x.hash), `${t("audit.txs.batch", { size: x.size })} `, mono(x.hash.slice(0, 8), x.hash))]),
+          ),
           ...Object.entries(CAMPAIGN_TXS).map(([id, txs]) =>
             h(
               "li",
@@ -1082,21 +1359,43 @@ function auditSection(): Child {
 async function loadPanel(): Promise<void> {
   state.panel.status = "loading";
   paint("audit");
+  let leaves: bigint[];
+  let registry: Awaited<ReturnType<typeof registryStats>>;
   try {
-    const [campaigns, now] = await Promise.all([listCampaigns(), ledgerTime()]);
+    const [campaigns, now, l, r] = await Promise.all([listCampaigns(), ledgerTime(), leavesOf(), registryStats()]);
+    leaves = l;
+    registry = r;
     campaigns.sort((a, b) => (a.id === DEMO_CAMPAIGN ? -1 : b.id === DEMO_CAMPAIGN ? 1 : a.id - b.id));
-    state.panel = { status: "ready", error: "", now, campaigns: campaigns.map((c) => ({ ...c, root: { status: "pending" } })) };
-    paint("heroText", "audit");
+    state.panel = {
+      status: "ready",
+      error: "",
+      now,
+      registry: { status: "pending" },
+      campaigns: campaigns.map((c) => ({ ...c, root: { status: "pending" } })),
+    };
+    const demo = campaigns.find((c) => c.id === DEMO_CAMPAIGN);
+    if (demo) state.demo.stats = demo.stats;
+    paint("heroText", "audit", "attacks");
   } catch (e) {
     state.panel.status = "error";
     state.panel.error = errorText(e);
     paint("audit");
     return;
   }
-  // A raiz de cada campanha, uma de cada vez, no navegador.
+  // O cadastro e depois cada campanha, uma de cada vez, no navegador.
+  let rootOf: ((count: number) => Promise<bigint>) | undefined;
+  try {
+    const p = await poseidon();
+    rootOf = rootCache(p, leaves);
+    state.panel.registry = { status: "done", check: await checkRegistry(leaves, registry, rootOf) };
+  } catch (e) {
+    state.panel.registry = { status: "error", message: errorText(e) };
+  }
+  paint("audit");
   for (const row of state.panel.campaigns) {
     try {
-      row.root = { status: "done", check: await checkRoot(await poseidon(), row.id, row.stats) };
+      if (!rootOf) throw new Error(t("audit.registry.bad"));
+      row.root = { status: "done", check: await checkCampaign(await poseidon(), row.stats, leaves, rootOf) };
     } catch (e) {
       row.root = { status: "error", message: errorText(e) };
     }
@@ -1176,6 +1475,10 @@ function initialLang(): Lang {
 }
 
 switchLang(initialLang());
+loadDemoStats().catch((e) => {
+  state.claim.error = errorText(e);
+  paint("claimHead");
+});
 void loadField();
 void loadPanel();
 void loadCredentials();

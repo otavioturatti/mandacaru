@@ -36,7 +36,7 @@ vi.mock("../../scripts/lib/shared/stellar.ts", async (importOriginal) => {
 
 const { CONTRACTS } = await import("../../web/src/config.ts");
 const { simulateClaim, submitClaim } = await import("../../web/src/lib/chain.ts");
-const { swapRecipient, tamperedProof } = await import("../../web/src/lib/attacks.ts");
+const { crossCampaign, swapRecipient, tamperedProof } = await import("../../web/src/lib/attacks.ts");
 const { claimArgs, claimPackage } = await import("../../scripts/lib/shared/claim.ts");
 
 const pkg = claimPackage({
@@ -74,6 +74,15 @@ describe("fraudes simuladas pelo site", () => {
     await swapRecipient(pkg, thief);
     const claims = calls.filter((c) => c.kind === "read" && c.method === "claim").map((c) => c.args);
     expect(claims).toEqual([claimArgs(pkg), { ...claimArgs(pkg), recipient: thief }]);
+    expect(calls.some((c) => c.kind === "invoke")).toBe(false);
+  });
+
+  it("prova em outra campanha muda só a campanha; o controle é o pacote original", async () => {
+    await crossCampaign(pkg, 1);
+    const claims = calls.filter((c) => c.kind === "read" && c.method === "claim").map((c) => c.args);
+    expect(claims).toEqual([claimArgs(pkg), { ...claimArgs(pkg), campaign_id: 1 }]);
+    const spent = calls.find((c) => c.kind === "read" && c.method === "is_spent")!;
+    expect(spent.args).toMatchObject({ campaign_id: 1 });
     expect(calls.some((c) => c.kind === "invoke")).toBe(false);
   });
 

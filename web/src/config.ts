@@ -1,24 +1,31 @@
-// O site fala com o grafo v2 implantado na testnet (docs/DEMO_TXS.md, "Versão 2").
-// Os IDs ficam fixos aqui, e não lidos do caatinga.artifacts.json, porque as credenciais
-// de demonstração valem só para a campanha deste aid; um deploy novo não muda o site.
+// O site fala com o grafo v3 implantado na testnet (docs/DEMO_TXS.md, "Versão 3"): o
+// cadastro único, com os critérios de cada campanha na prova. Os IDs ficam fixos aqui, e
+// não lidos do caatinga.artifacts.json, porque as credenciais de demonstração são folhas
+// do cadastro deste aid; um deploy novo não muda o site. Como o cadastro só cresce, elas
+// valem em qualquer campanha deste aid aberta depois delas: este aid é só de demonstração.
 import { EXPLORER } from "../../scripts/lib/shared/stellar.ts";
 
 export const CONTRACTS = {
-  aid: "CCRAI5HHNRTMWBTL4WZIXAO7LAWXITYBCIBFAPUNJVNCEC47SIANDT6J",
-  verifier: "CCO2HGKZ3VANRGX3JA45XFUPDBBSHBR4BURZCBIGMA7OP3SGAKD6M6FB",
-  token: "CCAWBZVFFRW7GKTHMCDXS7JZQSN3TUC55UNYNOJEPJ2JTQDZW6YUL4XA",
+  aid: "CANNMRP6YNTNG4T5DDKJHMRAILRH2V7ZGGOOUTZCDCLADHTLY6EAY7UP",
+  verifier: "CARTMNTQQZ4LL2C26QIENVUHXEP3A53MOFATM3GNWXGQNIRSW2RQRA5A",
+  token: "CBGFYIYQ7LU7WPURJYLIZ7MGSA46DZEB4VDJNXFQPCF4B5IHAS7RW4GP",
 } as const;
 
-/** Campanha aberta para o site: 100 famílias sintéticas com credenciais públicas. */
+/** Campanha aberta para o site: 100 famílias sintéticas do cadastro com credenciais públicas. */
 export const DEMO_CAMPAIGN = 4;
-/** Famílias da campanha de demonstração: fixo, para o título não mudar quando os números chegam da rede. */
+/** Credenciais de demonstração: fixo, para o texto não mudar quando os números chegam da rede. */
 export const DEMO_FAMILIES = 100;
+/** Quantas delas se encaixam nas regras da campanha do site (as outras 30 não). */
+export const DEMO_FIT = 70;
 
-/** Nome do arquivo das credenciais de demonstração, em web/public/demo/. */
-export const DEMO_CREDENTIALS_FILE = `credenciais-campanha-${DEMO_CAMPAIGN}.json`;
+/** Campanha com outras regras (Enchente RS), alvo da fraude de usar a prova noutra campanha. */
+export const OTHER_CAMPAIGN = 1;
+
+/** Arquivo das credenciais de demonstração da v3, em web/public/demo/. */
+export const DEMO_CREDENTIALS_FILE = `v3/credenciais-campanha-${DEMO_CAMPAIGN}.json`;
 
 /** Pacote de um saque já feito na campanha de demonstração (para a fraude de repetir o saque). */
-export const SPENT_PACKAGE_FILE = "saque-ja-feito.json";
+export const SPENT_PACKAGE_FILE = "v3/saque-ja-feito.json";
 
 export const FRIENDBOT_URL = "https://friendbot.stellar.org";
 export const REPO_URL = "https://github.com/otavioturatti/mandacaru";
@@ -29,43 +36,54 @@ export const contractLink = (id: string) => `${EXPLORER}/contract/${id}`;
 export const accountLink = (id: string) => `${EXPLORER}/account/${id}`;
 export const repoFile = (path: string) => `${REPO_URL}/blob/main/${path}`;
 
-export type TxRef = { label: "enroll" | "open" | "mint" | "fund"; hash: string };
+export type TxRef = { label: "open" | "mint" | "fund"; hash: string };
 
-/** Transações de cada campanha da v2, as mesmas do docs/DEMO_TXS.md. */
+/** Os lotes do cadastro único (enroll), com o total de folhas depois de cada um. */
+export const REGISTRY_TXS: { hash: string; size: number }[] = [
+  { hash: "4a37cf01103e32c58a656fe0db78854bc62c7525af182f34963bfbca62d4e010", size: 32 },
+  { hash: "c711f4eda581208d2343ee2865f53359c26b0b3af24b305d35a0e71d0f08f2d7", size: 42 },
+  { hash: "5759ad09087c21793818d75a7fb67e2383b025398f2406174e9da65fed51f5b1", size: 74 },
+  { hash: "97c9218c94ab4070e3c324bf25a1932b002e4117f0fe6190e27f44686fd46d9b", size: 106 },
+  { hash: "e4c9e09c512f7ec14f61145e3b3f872ffd32a48182fbe9b9d17333bff6dbd4a3", size: 138 },
+  { hash: "6a6d6ba08f89556795d3da48ea367f349dbf560d7e26947dc0e53269d7d4d570", size: 142 },
+];
+
+/** Abertura e doações de cada campanha da v3, as mesmas do docs/DEMO_TXS.md. */
 export const CAMPAIGN_TXS: Record<number, TxRef[]> = {
   1: [
-    { label: "enroll", hash: "5e4c8765f63d2fc72d3d8dd88a9eec405d57dce72ecdcffded205545c605094e" },
-    { label: "enroll", hash: "fcecd8eb80e35ec0e74626c4bb6a24f9010406d55ae5d99340c7a30de98fa71c" },
-    { label: "open", hash: "512736b6c08f96dfb2b82bfe81f6819b2bd8e6fe747e2bcc5979c5425c070cce" },
-    { label: "fund", hash: "ea540a5fd711f239c15f45e05d07c9ba9e7ce36490f8c28ddb93259370971719" },
+    { label: "open", hash: "05f214194fca291a50c581f9f2dbe3b004573c90a6149ca76a94f8f907f4ebcd" },
+    { label: "mint", hash: "9faad8ee236f0cc813b7bd7eb541ac09aaaff8bd6d21ed2c6b54ff560c358ed1" },
+    { label: "fund", hash: "c72da966fffa5f23905748ede565d5c9fbbaa8d2673bf5d6ba1aeec6fa0fb450" },
   ],
   2: [
-    { label: "enroll", hash: "e51d8b627a12e4b55bab95bfe972a78049a18780210fd0493f8633d62eb57b08" },
-    { label: "open", hash: "b9fdf5d8e04754be1ce3b6a4b9f11cdc2aa00be12f80e0859da5bddbb94a9c2b" },
-    { label: "fund", hash: "9f3a878a83c2e1cbd551de18113586b6b67ff0681163bcb244ed5009857670f1" },
+    { label: "open", hash: "4ef8b47c6f9781be20b418153f20c2f96af9cf9e3dbe444cc0649256e9a5f071" },
+    { label: "mint", hash: "1c3ba32abe445b635a7f0dda34d9e31270dd3de599a67f06dfec605335d72196" },
+    { label: "fund", hash: "fa144aeaf077cd8917e6b57352708e20536a3d7d90cd1a99c76fcfd379c688da" },
   ],
   3: [
-    { label: "enroll", hash: "a31ccd9ff5c3e89c6c092be6797d5624f61b57a58c6c40e3fd96d26981306f82" },
-    { label: "open", hash: "6857e756ed068aeb1d407f2b430ff4529d0f8679487b36ee63b6d363c128e40d" },
-    { label: "fund", hash: "cc6f932825020f1493d5b5619d0272788005f7fecb8983ff9948ae766ead8e15" },
+    { label: "open", hash: "113b5391cd9a1ab4369985168e570258a8bf39dec5743fefb88e87881d49d728" },
+    { label: "mint", hash: "e4d6ab71fb3721f19e9bcf7966b5eab07b3fbf940d291567173db779622d0b7f" },
+    { label: "fund", hash: "213095ac944ade74de5f991579ab2922854312103b53ca579c0ea06658c22813" },
   ],
   4: [
-    { label: "enroll", hash: "a44be5d234f05f5dc6070183bc744aa9162fbdf48b050fd79d5e4b415e1c7a61" },
-    { label: "enroll", hash: "8e46f96f8d4795775bf499934547e0675c9fbb9f92dc3228e2814a7060b90e19" },
-    { label: "enroll", hash: "d7ae6f2ba7ab2cbfb5268da583863cef73ea6b8243212edd2dcbd06a6ded96b2" },
-    { label: "enroll", hash: "13b702289f106330423b18d58c721750251417923eaf81b25af295c5ee5e4292" },
-    { label: "open", hash: "f1556b39720179a03148b15f772356a6a271ca3322889992e91204ae09397d23" },
-    { label: "fund", hash: "41ed660bcb042e55152fc91dca397f6f1d71ada7c507b8937db61abfcd1b1185" },
+    { label: "open", hash: "041569b8d9d8ad114fcc257837df14d5a35a2e875af1611e0c3e8a4810d6a0cf" },
+    { label: "mint", hash: "44aec63e17c010414e48a7cbafa8e4311417fd2a0a54713d66aeaa87ad769d71" },
+    { label: "fund", hash: "80e6c254dd5a9928df35012fb8c7055c13488f3eee3f1effaa81ec97738a9099" },
+    { label: "mint", hash: "35cded2bc7eff9544530d4b7a879e98f1154f1cc565a5bab74cc5e93f0d1fe29" },
+    { label: "fund", hash: "4a41fbdd6fe808100e366df454d96c550e326ddd00b124ae4672fd999bfd2e1d" },
   ],
 };
 
 /**
- * Provas forjadas enviadas sem simulação para o aid v2: a rede aceitou a transação, o
- * contrato recusou durante a execução com InvalidProof (#8), e ela ficou gravada como
- * FAILED, com o nullifier livre (docs/DEMO_TXS.md, "Transações FAILED no ledger").
+ * Fraudes enviadas sem simulação para o aid v3: a rede aceitou a transação, o contrato
+ * recusou durante a execução com InvalidProof (#8), e ela ficou gravada como FAILED, com
+ * o nullifier livre (docs/DEMO_TXS.md, "Ataques").
  */
-export const FAILED_TXS: { hash: string; origin: "demo" | "video" | "failedTx" }[] = [
-  { hash: "cb090fa73b5896e2d7a87b1b223d7cba57b1e41f60e4099d2c8fc8fe6ecfddbe", origin: "demo" },
-  { hash: "4ad844a8566ae2def250eb1430ee1e7b7c87e049c3adc7b7b94df3b8bceacfd4", origin: "video" },
-  { hash: "f5c95bdaa22ce315f82a2accba363b42d221d61f1e0ab5970c8959e5370e8c60", origin: "failedTx" },
+export const FAILED_TXS: { hash: string; origin: "crossCampaign" | "forged" | "demo" }[] = [
+  { hash: "52458d357f2f69f116531b350fb2ffb1fcc5dcd8ef093b2a146f17b60996ebd3", origin: "crossCampaign" },
+  { hash: "c12643e37d6babcd9789c0d13d9004b9cf9869e381902c5de0b43c97973c8345", origin: "forged" },
+  { hash: "75128ddb9a5701ac50caee342603f4d3f7ab3c8032a1d447fd309cf1be822053", origin: "demo" },
 ];
+
+/** A transação FAILED da prova de uma campanha enviada a outra (campanha 1 para a 3). */
+export const CROSS_CAMPAIGN_FAILED_TX = FAILED_TXS[0].hash;

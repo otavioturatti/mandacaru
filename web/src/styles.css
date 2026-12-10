@@ -333,25 +333,61 @@ code,
 
 .heroi-grade {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  grid-template-columns: minmax(0, 11fr) minmax(0, 10fr);
   gap: clamp(32px, 5vw, 88px);
   align-items: center;
 }
 
 .heroi-texto h1 {
-  max-width: 15ch;
+  max-width: 16ch;
+}
+
+/* As regras da campanha do site, logo abaixo do título */
+.regras {
+  max-width: 31em;
+  margin-top: 28px;
+  padding: 16px 20px 18px;
+  border: 1px solid var(--linha-forte);
+  border-radius: 10px;
+}
+
+.regras-titulo {
+  font-family: var(--texto);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--areia);
+}
+
+.regras dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 18px;
+  margin: 10px 0 0;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.regras dt {
+  color: var(--areia);
+}
+
+.regras dd {
+  margin: 0;
 }
 
 .heroi-corpo {
   max-width: 31em;
-  margin-top: 28px;
+  margin-top: 24px;
 }
 
 .heroi-numeros {
   max-width: 31em;
   margin-top: 16px;
   /* reserva o espaço do texto final, para nada pular quando os números chegam da rede */
-  min-height: 6.6em;
+  min-height: 3.3em;
   color: var(--areia);
 }
 
@@ -679,6 +715,40 @@ input[type="number"]:hover:not(:disabled) {
   margin: 2px 0 0;
 }
 
+/* A conferência das regras, feita no navegador */
+.conferencia h4 {
+  margin-top: 22px;
+}
+
+.conferencia-lista {
+  margin: 6px 0 8px;
+  padding: 0;
+  list-style: none;
+  font-size: 1rem;
+}
+
+.conferencia-lista li {
+  display: grid;
+  grid-template-columns: 1.5em minmax(0, 1fr);
+  color: var(--flor);
+}
+
+.conferencia-lista li + li {
+  margin-top: 4px;
+}
+
+.conferencia-lista .sinal {
+  font-weight: 700;
+}
+
+.conferencia-lista .certo .sinal {
+  color: var(--cacto);
+}
+
+.conferencia-lista .erro .sinal {
+  color: var(--lamparina);
+}
+
 .subida {
   margin: 14px 0 0;
   padding: 0;
@@ -784,6 +854,13 @@ input[type="number"]:hover:not(:disabled) {
 .visto dd {
   margin: 0;
   min-width: 0;
+}
+
+.visto .visto-nota {
+  grid-column: 1 / -1;
+  margin-top: -6px;
+  color: var(--areia);
+  font-size: 0.9375rem;
 }
 
 .prova-parte {
@@ -922,7 +999,7 @@ thead th {
   color: var(--areia);
   font-size: 0.9375rem;
   font-weight: 400;
-  white-space: nowrap;
+  line-height: 1.3;
 }
 
 tbody th {
@@ -943,8 +1020,22 @@ td {
   font-size: 1rem;
 }
 
-td:nth-of-type(-n + 5) {
+td {
   white-space: nowrap;
+}
+
+td.celula-regras {
+  min-width: 15em;
+  max-width: 22em;
+  white-space: normal;
+}
+
+.cadastro {
+  margin-top: 32px;
+}
+
+.cadastro h3 + p {
+  margin-top: 8px;
 }
 
 .raizes {
@@ -1072,13 +1163,18 @@ td:nth-of-type(-n + 5) {
     gap: 28px;
   }
 
-  /* No celular, o campo vira uma grade 10 por 10 logo abaixo do título. */
+  /* No celular, o campo vira uma grade de 12 colunas logo abaixo do título e das regras. */
   .heroi-texto {
     display: contents;
   }
 
-  .heroi-texto h1 {
+  .heroi-texto h1,
+  .regras {
     order: 1;
+  }
+
+  .regras {
+    margin-top: 0;
   }
 
   .heroi-campo {
@@ -1152,6 +1248,13 @@ td:nth-of-type(-n + 5) {
     grid-column: 2;
   }
 
+  td,
+  td.celula-regras {
+    min-width: 0;
+    max-width: none;
+    white-space: normal;
+  }
+
   tbody th {
     margin-bottom: 8px;
   }
@@ -1167,6 +1270,20 @@ td:nth-of-type(-n + 5) {
 @media (max-width: 640px) {
   body {
     font-size: 1.0625rem;
+  }
+
+  /* As regras em pares empilhados: o nome em cima, o valor embaixo. */
+  .regras dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .regras dd + dt {
+    margin-top: 8px;
+  }
+
+  .regras dt {
+    font-size: 0.875rem;
   }
 
   .trilha {

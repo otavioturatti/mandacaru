@@ -1,0 +1,87 @@
+Site da v3 no Chrome, contra a testnet (10/12/2026, 14:20 a 14:35 UTC)
+
+Build: npm run site:build no branch site (49f8b49 mais as alterações do site v3), servido por
+npm run site:preview na VM e aberto no Chrome do Windows por um túnel ssh (localhost:4173).
+Contratos: aid CANNMRP6YNTNG4T5DDKJHMRAILRH2V7ZGGOOUTZCDCLADHTLY6EAY7UP, campanha 4.
+Os arquivos do circuito (zk/hash2.wasm, zk/claim.wasm, zk/claim.zkey) foram conferidos pelo
+sha256 no navegador: claim.wasm 1.022.032 bytes e claim.zkey 5.112.336 bytes, as chaves da v3
+em .artifacts/zk/claim/.
+
+1. Herói
+- Campo com 142 flores (as folhas de leaves(), 12 por linha).
+- Regras lidas de stats(4): Canoas/RS, Porto Alegre/RS, Lajeado/RS, Patos/PB, Quixadá/CE e
+  Recife/PE; renda até R$ 500,00 por mês; 10,00 BRLt por família; prazo 8 de fevereiro de 2027.
+
+2. Saque real com uma credencial que se encaixa (clique no botão "Gerar a prova e sacar")
+- O site sorteou a credencial nº 81 (Lajeado/RS, renda R$ 80,00). Painel "Só no seu navegador":
+  "O seu município está na lista da campanha." e "A sua renda está abaixo do limite de R$ 500,00."
+- Etapas: carteira nova; folha 123 de 142, raiz e regras conferidas; circuito de 6,1 MB conferido
+  pelo sha256; prova em 7,3 s no navegador; relayer descartável pelo friendbot; saque aceito;
+  10,00 BRLt na carteira nova.
+- O que a rede viu:
+  campanha        4
+  raiz            6d6b5a2c643aacf14a55a37c0d4b250e2e604d64c425758e05696c3e534de25c
+  criteriaHash    052aa3482743db5564e0cb955fe0346ae3ce88a73cbcef8c2333cef0714a8f60
+  nullifier       2d25e1a9f22b6da03a8c090eca5b0e97d3e437b4722c9348cdf3a152a4ea1a66
+  destinatário    GC2JC4XX3LYB47KPPOGXXRIZANV5FL2ZPWQPDGNHB466A4EVBR5ZXOXA
+  enviado por     GD7FYKRESU7JTJG3SIKYG4JDJBYSZA56NGOSW5KNTJFGYLRXJNQR5MNQ (conta descartável)
+  transação       2c1cb5bec6aa198210ea86e6f12367973d2f6fc4d39b9d1b6a04ada166e2af63
+
+3. Credencial que não se encaixa, no saque
+- Digitada a credencial nº 4 (Patos/PB, renda R$ 790,00). O painel mostrou "O seu município está
+  na lista da campanha." e "A sua renda passa do limite de R$ 500,00.", com a mensagem "A
+  credencial nº 4 não se encaixa: a renda passa do limite. O circuito não deixa gerar a prova."
+  e o botão de sacar desligado. Nenhuma consulta de nullifier, nenhuma transação.
+
+4. As cinco fraudes (clique em cada botão, nesta ordem)
+- Sacar duas vezes: pacote do saque 2c1cb5be, simulação: AlreadyClaimed (#7); nullifier gasto
+  antes e depois; saldo do destinatário 10,00 BRLt, igual.
+- Prova válida de outra credencial (nº 59), gerada em 3,6 s e não enviada, para as três seguintes.
+- Trocar a carteira: controle aceito; InvalidProof (#8); nada mudou.
+- Adulterar a prova (C vira A): controle aceito; InvalidProof (#8); nada mudou.
+- Família de fora da regra: credencial nº 4 (a escolhida no saque); o witness falhou em
+  AssertLessEqThan (criteria.circom, linha 34), carimbo "Sem prova: renda acima do limite";
+  nenhuma transação.
+- Prova na campanha 1 (Enchente RS, outras regras): controle aceito; InvalidProof (#8); nada
+  mudou; a linha aponta a transação FAILED 52458d35 (prova da campanha 1 enviada à 3).
+
+5. Capturas em 1440 e 390 px (moldura de 1440 x 900 e 390 x 844 sobre a página)
+Cada rodada de capturas fez um saque real (clique por script no mesmo botão) e rodou as cinco fraudes:
+- 1440 px, 1ª rodada: credencial nº 46 (família 88, Patos/PB, R$ 410,00), prova em 4,9 s,
+  saque bb4b728277be930dfd918a66bb1c6e5b51bac5576c8e88856d5009fc65f215fb
+  para GAJWWKRH7MZQ527AWBVG2N7QOT4JXJGIGB3MFHHNB3OF36Y5VQZBI6HN,
+  enviado por GB24NLLRI6SXKOPRZG6QDBW6IUJAQKW3O425Q3PYADUFKN4EAOPLM37O;
+  prova válida das fraudes: nº 36; fora da regra: nº 80 (Gramado/RS, R$ 1.200,00),
+  AssertInList (criteria.circom, linha 20), "Sem prova: município fora da lista".
+- 1440 px, final: credencial nº 7 (família 49, Canoas/RS, R$ 470,00), prova em 3,4 s,
+  saque ff562cf619c2f25f67d22a2249fe79946a40e4eaacc3d78fe5ba0af420ddb7bb
+  para GBPYRR74MQWWWWXW5M7ZTXVSQ7YHVX36NQX5HUQ2FFPR6Q3QT2GRA7ZR,
+  enviado por GBEM4SYT3SVFVBPA7V5GWMD3ETQKTNMW4YOD3C5TAKHULTXT5NLSMEME;
+  prova válida das fraudes: nº 33 (3,9 s); fora da regra: nº 58 (Petrolina/PE, R$ 500,00),
+  AssertInList, linha 20.
+- 390 px, final: credencial nº 15 (família 57, Lajeado/RS, R$ 360,00), prova em 3,1 s,
+  saque ce8679087fc854d9c7507155d69175937a9d86371ec030044b80d9e9b1ae713e
+  para GBY6CPC2PKW67JYGL6CUVBB2SBFU4L6LJ7MFA7RMGRFUOBVS5NXZCDCZ,
+  enviado por GA7ZB7QUNBU3NOHNXPBMCB7CNV4SQ5BZ5DAXRK3WMLP7FVO345SZTCWF;
+  prova válida das fraudes: nº 71 (1,9 s); fora da regra: nº 38 (Curitiba/PR, R$ 500,00),
+  AssertInList, linha 20.
+Em todas, as quatro simulações deram #7, #8, #8 e #8, e a seção "Confira você mesmo" mostrou a
+raiz do cadastro igual à do registry_stats() e as quatro campanhas com raiz e regras iguais às
+do contrato. No console, só os avisos do circom_runtime das tentativas fora da regra
+("ERROR: 4 Error in template AssertInList_71 line: 20" ou "AssertLessEqThan_73 line: 34").
+
+6. Leituras independentes depois (web/src/lib/chain.ts e Horizon, fora do navegador)
+stats(4): 6 de 80 saques, 60,00 BRLt pagos, saldo 740,00 BRLt
+registry_stats(): 142 folhas
+credencial nº 2: nullifier gasto na campanha 4 = true; tx 2235df4b ok no ledger 6177766 (2026-12-10T14:21:20Z)
+credencial nº 81: nullifier gasto na campanha 4 = true; tx 2c1cb5be ok no ledger 6177781 (2026-12-10T14:22:35Z)
+credencial nº 46: nullifier gasto na campanha 4 = true; tx bb4b7282 ok no ledger 6177827 (2026-12-10T14:26:25Z)
+credencial nº 7: nullifier gasto na campanha 4 = true; tx ff562cf6 ok no ledger 6177873 (2026-12-10T14:30:15Z)
+credencial nº 15: nullifier gasto na campanha 4 = true; tx ce867908 ok no ledger 6177891 (2026-12-10T14:31:45Z)
+credencial nº 3 (prova válida das fraudes, não enviada): gasto na campanha 4 = false, na campanha 1 = false
+credencial nº 59 (prova válida das fraudes, não enviada): gasto na campanha 4 = false, na campanha 1 = false
+credencial nº 36 (prova válida das fraudes, não enviada): gasto na campanha 4 = false, na campanha 1 = false
+credencial nº 33 (prova válida das fraudes, não enviada): gasto na campanha 4 = false, na campanha 1 = false
+credencial nº 71 (prova válida das fraudes, não enviada): gasto na campanha 4 = false, na campanha 1 = false
+(O saque da credencial nº 2 é o do npm run site:e2e, em e2e-testnet.log.)
+Registros do Horizon dos cinco saques em ../../horizon/ (lista em horizon-registros.log).

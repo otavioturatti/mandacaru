@@ -1,7 +1,7 @@
-// As flores do campo: cada família da campanha vira uma flor de mandacaru desenhada a
-// partir do compromisso que ela publicou. Os bytes do compromisso escolhem pequenas
+// As flores do campo: cada família do cadastro único vira uma flor de mandacaru desenhada
+// a partir da folha que o órgão publicou. Os bytes da folha escolhem pequenas
 // variações (pétalas, giro, tamanho, deslocamento), para que todas sejam diferentes sem
-// que nenhuma se destaque. Nada aqui depende de segredo: o compromisso é público.
+// que nenhuma se destaque. Nada aqui depende de segredo: a folha é pública.
 
 export type FlowerTraits = {
   /** Pétalas de cada anel. */
@@ -34,13 +34,16 @@ export function flowerTraits(commitment: bigint): FlowerTraits {
   };
 }
 
-/** Centro da célula da flor `index` (ordem da lista publicada), em linhas de 10. */
-export function cellCenter(index: number): { x: number; y: number } {
+/** Colunas do campo para `count` flores: o mais perto de um quadrado, nunca menos de 10. */
+export const columnsFor = (count: number) => Math.max(COLUMNS, Math.ceil(Math.sqrt(count)));
+
+/** Centro da célula da flor `index` (ordem do cadastro publicado), em linhas de `columns`. */
+export function cellCenter(index: number, columns = COLUMNS): { x: number; y: number } {
   return {
-    x: CELL / 2 + (index % COLUMNS) * CELL,
-    y: CELL / 2 + Math.floor(index / COLUMNS) * CELL,
+    x: CELL / 2 + (index % columns) * CELL,
+    y: CELL / 2 + Math.floor(index / columns) * CELL,
   };
 }
 
-/** Altura do campo para `count` flores. */
-export const fieldHeight = (count: number) => Math.max(1, Math.ceil(count / COLUMNS)) * CELL;
+/** Altura do campo para `count` flores em linhas de `columns`. */
+export const fieldHeight = (count: number, columns = COLUMNS) => Math.max(1, Math.ceil(count / columns)) * CELL;

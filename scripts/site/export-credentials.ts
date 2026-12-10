@@ -1,23 +1,39 @@
-// Publica as credenciais de demonstração da campanha do site em web/public/demo/.
+// Publica as credenciais de demonstração da campanha 4 da v2 (o site até 10/12/2026) em
+// web/public/demo/. As da v3, que o site usa agora, saem de export-credentials-v3.ts.
 //
 //   npm run site:credentials
 //
 // É a única exceção ao sigilo das famílias, e vale só para a campanha de demonstração
-// (DEMO_CAMPAIGN, em web/src/config.ts), aberta com 100 famílias sintéticas por
+// da v2 (a 4 do aid v2), aberta com 100 famílias sintéticas por
 // `npm run orgao:setup -- --campaign 4 --families 100 --days 60 --amount 10`.
 // Qualquer outra campanha é recusada: as famílias das campanhas 1 a 3 nunca saem de .secrets/.
 // Antes de gravar, confere que os compromissos salvos são, na mesma ordem, a lista
 // publicada no contrato, e que a raiz gravada é a da árvore deles.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { CONTRACTS, DEMO_CAMPAIGN, DEMO_CREDENTIALS_FILE } from "../../web/src/config.ts";
-import type { DemoCredentialsFile } from "../../web/src/lib/credentials.ts";
 import type { CampaignStats } from "../lib/aid-types.ts";
 import { intFlag } from "../lib/args.ts";
 import { loadFamilies } from "../lib/family.ts";
 import { rootMatchesCommitments, sameCommitments } from "../lib/open-campaign.ts";
 import { readCommitments } from "../lib/shared/commitments.ts";
 import { brl, clientAt, read } from "../lib/shared/stellar.ts";
+
+/** O aid v2 da testnet (docs/DEMO_TXS.md, "Versão 2"), o da campanha 4 do site antigo. */
+const CONTRACTS = { aid: "CCRAI5HHNRTMWBTL4WZIXAO7LAWXITYBCIBFAPUNJVNCEC47SIANDT6J" } as const;
+const DEMO_CAMPAIGN = 4;
+const DEMO_CREDENTIALS_FILE = `credenciais-campanha-${DEMO_CAMPAIGN}.json`;
+
+/** O arquivo da v2: só os segredos e o compromisso de cada família. */
+type DemoCredentialsFile = {
+  aviso: string;
+  notice: string;
+  network: "testnet";
+  aid: string;
+  campaign_id: number;
+  amount_per_family: string;
+  generated_by: string;
+  credentials: { family: number; nullifierKey: string; secret: string; commitment: string }[];
+};
 
 const campaign = intFlag("campaign", DEMO_CAMPAIGN);
 if (campaign !== DEMO_CAMPAIGN) {

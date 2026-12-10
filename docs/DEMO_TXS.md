@@ -4,7 +4,7 @@ Tudo abaixo aconteceu na testnet da Stellar. As transações podem ser conferida
 
 A testnet é reiniciada de tempos em tempos, e aí esses links deixam de abrir. Por isso guardamos o registro do Horizon de cada transação citada aqui e no README (envelope, resultado, taxa cobrada, ledger e horário) em [`evidencias/horizon/`](evidencias/horizon/), um arquivo `<hash>.json` por transação.
 
-Há três versões implantadas. A **v3** (10/12), descrita primeiro, é a atual: um cadastro único com município e renda de cada família, e campanhas com critérios que a prova confere sem revelar nada disso. A **v2** (7/12) continua na testnet e é a que o site publicado usa hoje: o contrato calcula a raiz, cada campanha tem saldo e prazo, e o verifier não tem `upgrade`. A **v1** (5/12) também continua na testnet, documentada no fim; o código dela está na tag `v1-testnet`.
+Há três versões implantadas. A **v3** (10/12), descrita primeiro, é a atual: um cadastro único com município e renda de cada família, e campanhas com critérios que a prova confere sem revelar nada disso. A **v2** (7/12) continua na testnet e foi a que o site usou até a v3: o contrato calcula a raiz, cada campanha tem saldo e prazo, e o verifier não tem `upgrade`. A **v1** (5/12) também continua na testnet, documentada no fim; o código dela está na tag `v1-testnet`.
 
 ## Versão 3 (atual, 10/12)
 
@@ -113,7 +113,37 @@ Na transação FAILED da prova de outra campanha, o script simula o saque válid
 
 ### Campanha 4 e o site
 
-As 100 credenciais do lote do site (segredos, município, renda, folha, se a família se encaixa e por quê não) e tudo o que o navegador precisa para provar (contratos, critérios na ordem gravada, raiz e folhas da abertura, fórmulas e ordem dos sinais) estão em [`../web/public/demo/v3/credenciais-campanha-4.json`](../web/public/demo/v3/credenciais-campanha-4.json), gravado por `npm run site:credentials:v3`, que confere tudo contra o contrato e recusa publicar se alguma família do site estiver na raiz das campanhas 1 a 3. 70 das 100 se encaixam; as outras 30 estão em município fora da lista ou acima de R$ 500. O pacote do saque da família 43, sem segredo nenhum, está em [`../web/public/demo/v3/saque-ja-feito.json`](../web/public/demo/v3/saque-ja-feito.json). O site publicado ainda usa a v2 (seção seguinte); a troca para a v3 acontece com o site novo.
+O site ([`web/`](../web/), publicado em <https://otavioturatti.github.io/mandacaru/>) roda a v3 sobre a campanha 4. As 100 credenciais do lote do site (segredos, município, renda, folha, se a família se encaixa e por quê não) e tudo o que o navegador precisa para provar (contratos, critérios na ordem gravada, raiz e folhas da abertura, fórmulas e ordem dos sinais) estão em [`../web/public/demo/v3/credenciais-campanha-4.json`](../web/public/demo/v3/credenciais-campanha-4.json), gravado por `npm run site:credentials:v3`, que confere tudo contra o contrato e recusa publicar se alguma família do site estiver na raiz das campanhas 1 a 3. 70 das 100 se encaixam; as outras 30 estão em município fora da lista ou acima de R$ 500. O pacote do saque da família 43, sem segredo nenhum, está em [`../web/public/demo/v3/saque-ja-feito.json`](../web/public/demo/v3/saque-ja-feito.json), e o site o usa na fraude do saque repetido quando o visitante ainda não sacou.
+
+**Essas credenciais são públicas, de propósito, e por causa delas este aid da testnet é só de demonstração.** Como o cadastro só cresce, elas valem em qualquer campanha deste aid aberta depois delas cujas regras cumpram, não só na 4. As famílias dos lotes 1 e 2 têm os segredos fora do repositório.
+
+#### Saques válidos pelo código do site
+
+Todos usam os módulos de `web/src/lib/`: a prova é gerada fora de qualquer máquina do projeto (no Node do teste ou no navegador), a carteira que recebe é criada na hora, e quem assina e paga a taxa é uma conta descartável criada pelo friendbot no mesmo momento e jogada fora depois (nenhuma chave do projeto). O número da família só é conhecido porque a demonstração publicou os segredos; a transação não o revela.
+
+| Onde | Credencial (família, município, renda) | Prova | Enviada pela conta descartável | Destinatário (carteira criada na hora) | Transação |
+|---|---|---|---|---|---|
+| `npm run site:e2e` (Node, VM) | nº 2 (44, Porto Alegre/RS, R$ 150) | 5,0 s | `GASN4VQEAPQYQSVMRDRLGPRLDHM7CUSUAZHVMLZM3YZ4M3ELNN33ZFA7` | `GDBTSYFCPI7YHUA6HUQAHZVBDVVABHCEPIOLHSXHA6ZM4TKNXHWS7LMZ` | [`2235df4b...`](https://stellar.expert/explorer/testnet/tx/2235df4b871ad84e2cc558c1825c4b77ac4cfb7b835fb0da09b5790d3d95a098) |
+| Google Chrome, clique no botão | nº 81 (123, Lajeado/RS, R$ 80) | 7,3 s | `GD7FYKRESU7JTJG3SIKYG4JDJBYSZA56NGOSW5KNTJFGYLRXJNQR5MNQ` | `GC2JC4XX3LYB47KPPOGXXRIZANV5FL2ZPWQPDGNHB466A4EVBR5ZXOXA` | [`2c1cb5be...`](https://stellar.expert/explorer/testnet/tx/2c1cb5bec6aa198210ea86e6f12367973d2f6fc4d39b9d1b6a04ada166e2af63) |
+| Chrome, 1ª rodada de capturas (1440 px) | nº 46 (88, Patos/PB, R$ 410) | 4,9 s | `GB24NLLRI6SXKOPRZG6QDBW6IUJAQKW3O425Q3PYADUFKN4EAOPLM37O` | `GAJWWKRH7MZQ527AWBVG2N7QOT4JXJGIGB3MFHHNB3OF36Y5VQZBI6HN` | [`bb4b7282...`](https://stellar.expert/explorer/testnet/tx/bb4b728277be930dfd918a66bb1c6e5b51bac5576c8e88856d5009fc65f215fb) |
+| Chrome, capturas finais (1440 px) | nº 7 (49, Canoas/RS, R$ 470) | 3,4 s | `GBEM4SYT3SVFVBPA7V5GWMD3ETQKTNMW4YOD3C5TAKHULTXT5NLSMEME` | `GBPYRR74MQWWWWXW5M7ZTXVSQ7YHVX36NQX5HUQ2FFPR6Q3QT2GRA7ZR` | [`ff562cf6...`](https://stellar.expert/explorer/testnet/tx/ff562cf619c2f25f67d22a2249fe79946a40e4eaacc3d78fe5ba0af420ddb7bb) |
+| Chrome, capturas finais (390 px) | nº 15 (57, Lajeado/RS, R$ 360) | 3,1 s | `GA7ZB7QUNBU3NOHNXPBMCB7CNV4SQ5BZ5DAXRK3WMLP7FVO345SZTCWF` | `GBY6CPC2PKW67JYGL6CUVBB2SBFU4L6LJ7MFA7RMGRFUOBVS5NXZCDCZ` | [`ce867908...`](https://stellar.expert/explorer/testnet/tx/ce8679087fc854d9c7507155d69175937a9d86371ec030044b80d9e9b1ae713e) |
+
+Saídas em [`evidencias/v3/site/e2e-testnet.log`](evidencias/v3/site/e2e-testnet.log) e [`evidencias/v3/site/navegador-testnet.log`](evidencias/v3/site/navegador-testnet.log); registros do Horizon das cinco em `evidencias/horizon/` (lista em [`evidencias/v3/site/horizon-registros.log`](evidencias/v3/site/horizon-registros.log)). Depois deles, a campanha 4 ficou com 6 de 80 saques (contando o da família 43), 60 BRLt pagos e 740 BRLt de saldo, conferidos por leituras independentes no fim do log do navegador.
+
+#### Fraudes
+
+No `site:e2e` e em cada rodada no Chrome, as cinco fraudes da seção "Tentar enganar" deram o mesmo resultado, com o estado conferido antes e depois (nullifier e saldo de quem receberia):
+
+| Fraude | Resultado |
+|---|---|
+| Sacar duas vezes com a mesma credencial | `AlreadyClaimed` (#7), simulação; nada muda |
+| Desviar o dinheiro para outra carteira | `InvalidProof` (#8), simulação, com controle: o pacote original seria aceito |
+| Adulterar a prova (o ponto C vira o ponto A) | `InvalidProof` (#8), com o mesmo controle |
+| Família de fora da regra tenta sacar | **sem prova**: o witness falha em `AssertInList` (`criteria.circom:20`) com o município fora da lista (nº 8 e 38, Curitiba/PR; nº 80, Gramado/RS; nº 58, Petrolina/PE) ou em `AssertLessEqThan` (`criteria.circom:34`) com a renda acima do limite (nº 4, Patos/PB, R$ 790); nenhuma transação |
+| Usar a prova numa campanha com outras regras (a 1, Enchente RS) | `InvalidProof` (#8), simulação, com controle; o site aponta a transação FAILED real [`52458d35...`](https://stellar.expert/explorer/testnet/tx/52458d357f2f69f116531b350fb2ffb1fcc5dcd8ef093b2a146f17b60996ebd3), uma prova válida da campanha 1 enviada à 3 |
+
+As provas válidas usadas nas fraudes (credenciais nº 3, 33, 36, 59 e 71) não foram enviadas: os nullifiers delas continuam livres nas campanhas 4 e 1.
 
 ## Versão 2 (histórico, 7/12)
 
@@ -225,7 +255,7 @@ Depois da segunda revisão técnica, o `orgao:setup` passou a simular o `open_ca
 
 ### Campanha 4: a do site de demonstração (10/12)
 
-O site ([`web/`](../web/), publicado em <https://otavioturatti.github.io/mandacaru/>) usa uma campanha própria, aberta em 10/12 com `npm run orgao:setup -- --campaign 4 --families 100 --days 60 --batch 32 --amount 10`: 100 famílias sintéticas, 10 BRLt cada, saque até 8/2/2027 12:15 UTC, 1.000 BRLt doados pelo órgão (a campanha inteira coberta). Como na campanha 3, o `open_campaign` só foi enviado depois de a simulação dar a raiz da árvore das famílias. Saída em [`evidencias/v2/site/setup-campanha-4-testnet.log`](evidencias/v2/site/setup-campanha-4-testnet.log).
+O site ([`web/`](../web/), publicado em <https://otavioturatti.github.io/mandacaru/>) usou, até passar para a v3, uma campanha própria, aberta em 10/12 com `npm run orgao:setup -- --campaign 4 --families 100 --days 60 --batch 32 --amount 10`: 100 famílias sintéticas, 10 BRLt cada, saque até 8/2/2027 12:15 UTC, 1.000 BRLt doados pelo órgão (a campanha inteira coberta). Como na campanha 3, o `open_campaign` só foi enviado depois de a simulação dar a raiz da árvore das famílias. Saída em [`evidencias/v2/site/setup-campanha-4-testnet.log`](evidencias/v2/site/setup-campanha-4-testnet.log).
 
 | Passo | Transação |
 |---|---|

@@ -2,19 +2,23 @@
 // (scripts/lib/make-claim.ts e scripts/relayer/submit.ts), com as mesmas funções puras
 // de scripts/lib/shared/, mas com a prova gerada no navegador e sem nada em disco.
 import { Keypair } from "@stellar/stellar-sdk";
-import {
-  claimInput,
-  claimPackage,
-  type ClaimInput,
-  type ClaimPackage,
-  type FamilySecrets,
-} from "../../../scripts/lib/shared/claim.ts";
+import type { CampaignStatsV3 } from "../../../scripts/lib/aid-types.ts";
+import { claimPackage, type ClaimPackage, type FamilySecrets } from "../../../scripts/lib/shared/claim.ts";
 import { recipientHashOf, scopeOf } from "../../../scripts/lib/shared/encoding.ts";
 import type { Poseidon } from "../../../scripts/lib/shared/poseidon.ts";
+import {
+  claimInputV3,
+  criteriaHashWith,
+  fitsCriteria,
+  leafWith,
+  type ClaimInputV3,
+  type Criteria,
+  type FamilyAttributes,
+} from "../../../scripts/lib/shared/registry.ts";
 import { buildTreeWith } from "../../../scripts/lib/shared/tree.ts";
-import { balanceOf, campaignStats, commitmentsOf, submitClaim, throwawayRelayer } from "./chain.ts";
+import { balanceOf, campaignStats, leavesOf, submitClaim, throwawayRelayer } from "./chain.ts";
 import type { Credential } from "./credentials.ts";
-import { proveClaim, type ProvedClaim } from "./zk.ts";
+import { proveClaim, witnessRefusal, type ProvedClaim, type WitnessRefusal } from "./zk.ts";
 
 /** O nullifier da credencial nesta campanha: Poseidon255(nullifierKey, escopo). */
 export async function nullifierOf(
@@ -26,48 +30,106 @@ export async function nullifierOf(
   return poseidon.poseidon2(nullifierKey, scopeOf(aidId, campaignId));
 }
 
-/** Tudo o que a prova precisa, calculado a partir da lista publicada e da credencial. */
+/** Os critérios como o contrato os gravou na abertura (a ordem dos municípios muda o hash). */
+export function criteriaOf(stats: Pick<CampaignStatsV3, "municipios" | "renda_max">): Criteria {
+  return { municipios: stats.municipios.map(Number), rendaMax: Number(stats.renda_max) };
+}
+
+/** Por que uma família não se encaixa: município fora da lista ou renda acima do limite. */
+export type Mismatch = "municipio" | "renda";
+
+/** A conferência que o navegador faz antes de provar; `undefined` se a família se encaixa. */
+export function mismatchOf(a: FamilyAttributes, criteria: Criteria): Mismatch | undefined {
+  if (!criteria.municipios.includes(a.municipio)) return "municipio";
+  if (a.renda > criteria.rendaMax) return "renda";
+  return undefined;
+}
+
+/** Tudo o que a prova precisa, calculado a partir do cadastro publicado, da campanha e da credencial. */
 export type ClaimPlan = {
+  /** A folha da família, recalculada: P2(P2(nullifierKey, secret), P2(município, renda)). */
+  leaf: bigint;
   leafIndex: number;
+  /** Folhas na raiz da campanha (o cadastro quando ela abriu). */
   enrolled: number;
+  /** Folhas publicadas hoje no cadastro. */
+  registry: number;
   root: bigint;
+  criteria: Criteria;
+  criteriaHash: bigint;
+  /** A família se encaixa nos critérios (o circuito só prova se sim). */
+  fits: boolean;
   scope: bigint;
   nullifierHash: bigint;
   recipientHash: bigint;
-  input: ClaimInput;
+  input: ClaimInputV3;
 };
 
 /**
- * O lado da família antes da prova, como o makeClaim dos scripts: acha a folha da
- * credencial na lista publicada, monta a árvore, confere a raiz com a do contrato e
- * monta as entradas do circuito para pagar `recipient`.
+ * O lado da família antes da prova, como o makeClaim dos scripts: recalcula a própria
+ * folha, acha a folha entre as `enrolled` primeiras do cadastro publicado (o cadastro
+ * quando a campanha abriu), monta a árvore, confere a raiz e o hash dos critérios com os
+ * do contrato e monta as entradas do circuito para pagar `recipient`. Não confere se a
+ * família se encaixa nos critérios: quem decide é o circuito.
  */
 export async function planClaim(opts: {
   poseidon: Poseidon;
   aidId: string;
   campaignId: number;
-  credential: FamilySecrets & { commitment: bigint };
-  commitments: bigint[];
-  onChainRoot: bigint;
+  credential: FamilySecrets & FamilyAttributes;
+  leaves: bigint[];
+  stats: Pick<CampaignStatsV3, "enrolled" | "root" | "municipios" | "renda_max" | "criteria_hash">;
   recipient: string;
 }): Promise<ClaimPlan> {
-  const leafIndex = opts.commitments.indexOf(opts.credential.commitment);
-  if (leafIndex < 0) throw new Error(`a credencial não está cadastrada na campanha ${opts.campaignId}`);
-  const tree = await buildTreeWith(opts.poseidon.poseidon2, opts.commitments);
-  if (tree.root !== BigInt(opts.onChainRoot)) {
-    throw new Error("a raiz on-chain não corresponde aos compromissos publicados");
+  const hash2 = opts.poseidon.poseidon2;
+  const commitment = await hash2(opts.credential.nullifierKey, opts.credential.secret);
+  const leaf = await leafWith(hash2, commitment, opts.credential);
+  const enrolled = Number(opts.stats.enrolled);
+  const atOpening = opts.leaves.slice(0, enrolled);
+  if (atOpening.length !== enrolled) {
+    throw new Error(`a campanha registra ${enrolled} folhas na abertura, mas só ${opts.leaves.length} estão publicadas`);
+  }
+  const leafIndex = atOpening.indexOf(leaf);
+  if (leafIndex < 0) {
+    throw new Error(
+      opts.leaves.includes(leaf)
+        ? `a credencial foi cadastrada depois da abertura da campanha ${opts.campaignId}: não está na raiz dela`
+        : "a credencial não está no cadastro publicado",
+    );
+  }
+  const tree = await buildTreeWith(hash2, atOpening);
+  if (tree.root !== BigInt(opts.stats.root)) {
+    throw new Error("a raiz da campanha não é a das folhas publicadas até a abertura");
+  }
+  const criteria = criteriaOf(opts.stats);
+  const criteriaHash = await criteriaHashWith(hash2, criteria);
+  if (criteriaHash !== BigInt(opts.stats.criteria_hash)) {
+    throw new Error("o hash dos critérios gravado não é o dos municípios e da renda máxima publicados");
   }
   const scope = scopeOf(opts.aidId, opts.campaignId);
-  const nullifierHash = await opts.poseidon.poseidon2(opts.credential.nullifierKey, scope);
+  const nullifierHash = await hash2(opts.credential.nullifierKey, scope);
   const recipientHash = recipientHashOf(opts.recipient);
   return {
+    leaf,
     leafIndex,
-    enrolled: opts.commitments.length,
+    enrolled,
+    registry: opts.leaves.length,
     root: tree.root,
+    criteria,
+    criteriaHash,
+    fits: fitsCriteria(opts.credential, criteria),
     scope,
     nullifierHash,
     recipientHash,
-    input: claimInput(opts.credential, tree.path(leafIndex), tree.root, scope, recipientHash),
+    input: claimInputV3({
+      family: opts.credential,
+      path: tree.path(leafIndex),
+      root: tree.root,
+      scope,
+      recipientHash,
+      criteria,
+      criteriaHash,
+    }),
   };
 }
 
@@ -75,7 +137,7 @@ export async function planClaim(opts: {
 export type CircuitFiles = { wasm: Uint8Array; zkey: Uint8Array };
 
 /**
- * Os 17 nós do caminho, da folha (o compromisso) até a raiz: em cada nível, o hash do nó
+ * Os 17 nós do caminho, da folha até a raiz: em cada nível, o hash do nó
  * com o irmão, na ordem que o bit do índice manda (a mesma convenção do circuito e da
  * árvore dos scripts). O último é a raiz que a prova afirma.
  */
@@ -108,6 +170,39 @@ export type ProvedPackage = {
   pkg: ClaimPackage;
 };
 
+type PlanOptions = { credential: Credential; aidId: string; campaignId: number; poseidon: Poseidon };
+
+/** Lê o cadastro e a campanha na rede e monta o plano da prova para pagar `recipient`. */
+async function planFromChain(opts: PlanOptions, recipient: string): Promise<ClaimPlan> {
+  const [leaves, stats] = await Promise.all([leavesOf(), campaignStats(opts.campaignId)]);
+  if (!stats) throw new Error(`a campanha ${opts.campaignId} não existe`);
+  return planClaim({ ...opts, leaves, stats, recipient });
+}
+
+/** O circuito não deixou provar: onde recusou e quanto tempo levou o witness. */
+export type IneligibleAttempt = { plan: ClaimPlan; refusal: WitnessRefusal; ms: number };
+
+/**
+ * A família de fora da regra tenta sacar: o navegador monta as entradas verdadeiras (a
+ * folha dela está no cadastro, mas o município ou a renda não cumprem os critérios) e
+ * pede a prova. O witness falha numa restrição do circuito e não sai prova nenhuma, então
+ * não há o que enviar. Se o circuito gerasse uma prova, isso seria um erro grave.
+ */
+export async function tryIneligible(opts: PlanOptions & { loadCircuit: () => Promise<CircuitFiles> }): Promise<IneligibleAttempt> {
+  const plan = await planFromChain(opts, Keypair.random().publicKey());
+  if (plan.fits) throw new Error("esta credencial se encaixa nas regras da campanha");
+  const circuit = await opts.loadCircuit();
+  const started = performance.now();
+  try {
+    await proveClaim(plan.input, plan, circuit.wasm, circuit.zkey);
+  } catch (e) {
+    const refusal = witnessRefusal(e);
+    if (refusal) return { plan, refusal, ms: performance.now() - started };
+    throw e;
+  }
+  throw new Error("o circuito gerou uma prova para uma família de fora da regra");
+}
+
 /** Carteira nova, lista publicada, árvore e prova: o pacote que a família entrega ao relayer. */
 export async function proveFor(opts: {
   credential: Credential;
@@ -124,19 +219,9 @@ export async function proveFor(opts: {
   const wallet = Keypair.random();
   step({ id: "wallet", status: "done", detail: { address: wallet.publicKey() } });
 
-  // A árvore vem da rede (compromissos publicados), como no makeClaim.
+  // A árvore e os critérios vêm da rede (cadastro e campanha publicados), como no makeClaim.
   step({ id: "tree", status: "running" });
-  const [commitments, stats] = await Promise.all([commitmentsOf(opts.campaignId), campaignStats(opts.campaignId)]);
-  if (!stats) throw new Error(`a campanha ${opts.campaignId} não existe`);
-  const plan = await planClaim({
-    poseidon: opts.poseidon,
-    aidId: opts.aidId,
-    campaignId: opts.campaignId,
-    credential: opts.credential,
-    commitments,
-    onChainRoot: stats.root,
-    recipient: wallet.publicKey(),
-  });
+  const plan = await planFromChain(opts, wallet.publicKey());
   step({ id: "tree", status: "done", detail: { position: plan.leafIndex + 1, enrolled: plan.enrolled }, plan });
 
   step({ id: "circuit", status: "running" });

@@ -1,0 +1,54 @@
+$ npm run site:e2e   (2026-12-10T14:21:04Z, commit 49f8b49 + alterações do site v3)
+
+> mandacaru@0.1.0 site:e2e
+> tsx scripts/site/e2e-testnet.ts
+
+[  0.8 s] aid CANNMRP6YNTNG4T5DDKJHMRAILRH2V7ZGGOOUTZCDCLADHTLY6EAY7UP, campanha 4, 100 credenciais de demonstração (70 se encaixam)
+[  0.9 s] regras lidas do stats: Canoas/RS, Porto Alegre/RS, Lajeado/RS, Patos/PB, Quixadá/CE, Recife/PE; renda até R$ 500,00 por pessoa
+[  0.9 s] antes: 1 de 80 saques (teto), 142 famílias no cadastro da abertura, 10,00 BRLt pagos, saldo 790,00 BRLt
+[  1.3 s] saque com a credencial de demonstração nº 2 (família 44 do cadastro, Porto Alegre/RS, renda R$ 150,00): se encaixa, conferido antes de provar
+[  1.4 s]   wallet   GDBTSYFCPI7YHUA6HUQAHZVBDVVABHCEPIOLHSXHA6ZM4TKNXHWS7LMZ
+[  2.1 s]   tree     folha 44 de 142 do cadastro da abertura, raiz e hash dos critérios conferem com os do contrato
+[  2.1 s]   circuit  6134368 bytes
+[  7.4 s]   prove    prova gerada em 5.0 s
+[ 10.7 s]   relayer  GASN4VQEAPQYQSVMRDRLGPRLDHM7CUSUAZHVMLZM3YZ4M3ELNN33ZFA7
+[ 14.7 s]   submit   https://stellar.expert/explorer/testnet/tx/2235df4b871ad84e2cc558c1825c4b77ac4cfb7b835fb0da09b5790d3d95a098
+[ 14.9 s]   balance  10,00 BRLt
+[ 14.9 s]   o que saiu do "navegador": campanha 4, destinatário GDBTSYFCPI7YHUA6HUQAHZVBDVVABHCEPIOLHSXHA6ZM4TKNXHWS7LMZ,
+[ 14.9 s]   nullifier 255c22f893005fa5f5b742a1331bb61d14fba51e2e723e89b1b7e8655ce0435d, prova de 384 bytes
+[ 14.9 s]   enviado pela conta descartável GASN4VQEAPQYQSVMRDRLGPRLDHM7CUSUAZHVMLZM3YZ4M3ELNN33ZFA7
+[ 15.1 s] ✓ a carteira nova recebeu 10,00 BRLt (o valor por família)
+[ 15.2 s] ✓ o nullifier ficou gasto
+[ 15.2 s] ✓ a campanha passou de 1 para 2 saques
+[ 15.2 s] ✓ total pago 20,00 BRLt
+[ 15.2 s] ✓ saldo da campanha 780,00 BRLt
+[ 15.2 s] fraude (a): repetir o saque que acabou de acontecer
+[ 15.7 s] ✓ saque repetido: AlreadyClaimed (#7)
+[ 15.7 s] ✓ saque repetido: nada mudou (nullifier gasto true, saldo de quem receberia 10,00 BRLt)
+[ 15.7 s] fraude (b): a credencial nº 8 (Curitiba/PR, renda R$ 500,00) tenta gerar a prova
+ERROR:  4 Error in template AssertInList_71 line: 20
+Error in template AidClaim_74 line: 82
+
+[ 16.5 s] ✓ fora da regra (municipio): sem prova, o witness falhou em AssertInList, linha 20, em 0.1 s; nada a enviar
+[ 16.5 s] fraude (b): a credencial nº 4 (Patos/PB, renda R$ 790,00) tenta gerar a prova
+ERROR:  4 Error in template Num2Bits_72 line: 17
+Error in template AssertLessEqThan_73 line: 34
+Error in template AidClaim_74 line: 93
+
+[ 17.4 s] ✓ fora da regra (renda): sem prova, o witness falhou em AssertLessEqThan, linha 34, em 0.1 s; nada a enviar
+[ 17.7 s] prova válida de outra credencial (nº 3), sem enviar, para as fraudes (c), (d) e (e)
+[ 20.9 s]   prova gerada em 2.6 s, para GB3KJV4SUXLQ7P4CRRXNL4FTZ4G2CMWM4WTLIC6A7PU3FHJMD6S7LUC3
+[ 20.9 s] fraude (c): relayer troca o destinatário
+[ 21.6 s] ✓ destinatário trocado: controle, o pacote original seria aceito
+[ 21.6 s] ✓ destinatário trocado: InvalidProof (#8)
+[ 21.6 s] ✓ destinatário trocado: nada mudou (nullifier gasto false, saldo de quem receberia 0,00 BRLt)
+[ 21.6 s] fraude (d): prova adulterada (C vira A)
+[ 22.3 s] ✓ prova adulterada: controle, o pacote original seria aceito
+[ 22.3 s] ✓ prova adulterada: InvalidProof (#8)
+[ 22.3 s] ✓ prova adulterada: nada mudou (nullifier gasto false, saldo de quem receberia 0,00 BRLt)
+[ 22.3 s] fraude (e): a mesma prova numa campanha com outras regras (a 1)
+[ 22.9 s] ✓ prova de outra campanha: controle, o pacote original seria aceito
+[ 22.9 s] ✓ prova de outra campanha: InvalidProof (#8)
+[ 22.9 s] ✓ prova de outra campanha: nada mudou (nullifier gasto false, saldo de quem receberia 0,00 BRLt)
+[ 23.1 s] ✓ a credencial nº 3 continua podendo sacar
+[ 23.1 s] ✓ ponta a ponta: saque real e cinco fraudes recusadas

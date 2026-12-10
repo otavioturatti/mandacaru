@@ -40,6 +40,16 @@ export function utcDay(seconds: bigint, lang: Lang): string {
   });
 }
 
+/** Instante do ledger (segundos) como data curta, em UTC ("8 de fev. de 2027", "8 Feb 2027"). */
+export function utcShortDay(seconds: bigint, lang: Lang): string {
+  return new Date(Number(seconds) * 1000).toLocaleDateString(lang === "pt" ? "pt-BR" : "en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 /** Milissegundos em segundos, com uma casa (vírgula em português). */
 export function seconds(ms: number, lang: Lang): string {
   return (ms / 1000).toLocaleString(lang === "pt" ? "pt-BR" : "en-US", {
@@ -54,4 +64,19 @@ export function integer(n: number, lang: Lang): string {
 
 export function megabytes(bytes: number, lang: Lang): string {
   return (bytes / 1_000_000).toLocaleString(lang === "pt" ? "pt-BR" : "en-US", { maximumFractionDigits: 1 });
+}
+
+/** Renda em centavos como reais ("R$ 500,00"; em inglês, "R$ 500.00"). */
+export function reais(centavos: number, lang: Lang): string {
+  const value = (centavos / 100).toLocaleString(lang === "pt" ? "pt-BR" : "en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  // Espaço que não quebra: o "R$" não fica sozinho no fim da linha.
+  return `R$\u00a0${value}`;
+}
+
+/** Lista com "e" (ou "and") antes do último item. */
+export function listOf(items: string[], lang: Lang): string {
+  return new Intl.ListFormat(lang === "pt" ? "pt-BR" : "en", { type: "conjunction" }).format(items);
 }

@@ -1,7 +1,7 @@
 // Leituras e envios do site, pelas mesmas funções dos scripts (scripts/lib/shared/stellar.ts):
 // o cliente dinâmico do stellar-sdk lê a interface do contrato na rede, simula e envia.
 import { Keypair, rpc, type contract } from "@stellar/stellar-sdk";
-import type { CampaignStats } from "../../../scripts/lib/aid-types.ts";
+import type { CampaignStatsV3, RegistryStats } from "../../../scripts/lib/aid-types.ts";
 import { claimArgs, type ClaimArgs, type ClaimPackage } from "../../../scripts/lib/shared/claim.ts";
 import { readCommitments } from "../../../scripts/lib/shared/commitments.ts";
 import { clientAt, ContractCallError, invoke, NETWORK, read } from "../../../scripts/lib/shared/stellar.ts";
@@ -21,11 +21,14 @@ export function readersOf(): Promise<Readers> {
   return readers;
 }
 
-/** stats(campaign_id); `undefined` se a campanha não existe (CampaignNotFound). */
-export async function campaignStats(campaignId: number): Promise<CampaignStats | undefined> {
+/**
+ * stats(campaign_id) da v3, com os critérios na ordem que o contrato gravou na abertura;
+ * `undefined` se a campanha não existe (CampaignNotFound).
+ */
+export async function campaignStats(campaignId: number): Promise<CampaignStatsV3 | undefined> {
   const { aid } = await readersOf();
   try {
-    return await read<CampaignStats>(aid, "stats", { campaign_id: campaignId });
+    return await read<CampaignStatsV3>(aid, "stats", { campaign_id: campaignId });
   } catch (e) {
     if (e instanceof ContractCallError && e.errorName === "CampaignNotFound") return undefined;
     throw e;
@@ -33,8 +36,8 @@ export async function campaignStats(campaignId: number): Promise<CampaignStats |
 }
 
 /** As campanhas do aid, de 1 em diante, até a primeira que não existe. */
-export async function listCampaigns(limit = 50): Promise<{ id: number; stats: CampaignStats }[]> {
-  const out: { id: number; stats: CampaignStats }[] = [];
+export async function listCampaigns(limit = 50): Promise<{ id: number; stats: CampaignStatsV3 }[]> {
+  const out: { id: number; stats: CampaignStatsV3 }[] = [];
   for (let id = 1; id <= limit; id++) {
     const stats = await campaignStats(id);
     if (!stats) break;
@@ -43,10 +46,16 @@ export async function listCampaigns(limit = 50): Promise<{ id: number; stats: Ca
   return out;
 }
 
-/** A lista de compromissos publicada de uma campanha, em páginas de 256 (como o commitmentsOf dos scripts). */
-export async function commitmentsOf(campaignId: number): Promise<bigint[]> {
+/** As folhas do cadastro único, em páginas de 256 (como o leavesOf dos scripts). */
+export async function leavesOf(): Promise<bigint[]> {
   const { aid } = await readersOf();
-  return readCommitments((page) => read<bigint[]>(aid, "commitments", { campaign_id: campaignId, page }));
+  return readCommitments((page) => read<bigint[]>(aid, "leaves", { page }));
+}
+
+/** registry_stats(): total e raiz atual do cadastro único. */
+export async function registryStats(): Promise<RegistryStats> {
+  const { aid } = await readersOf();
+  return read<RegistryStats>(aid, "registry_stats", {});
 }
 
 export async function isSpent(campaignId: number, nullifierHash: bigint): Promise<boolean> {

@@ -1,7 +1,7 @@
 // O campo de flores em SVG: um desenho por número de pétalas (no sprite, uma vez só) e
 // um <use> por família. A cor da flor é a do texto (currentColor), então destacar ou
 // devolver uma flor à multidão é só trocar a cor do grupo dela.
-import { CELL, cellCenter, COLUMNS, fieldHeight, flowerTraits, PETAL_COUNTS } from "./lib/flowers.ts";
+import { CELL, cellCenter, columnsFor, fieldHeight, flowerTraits, PETAL_COUNTS } from "./lib/flowers.ts";
 
 const NS = "http://www.w3.org/2000/svg";
 
@@ -60,17 +60,18 @@ export type FieldView = {
   inspect(index: number | undefined): void;
 };
 
-export function buildField(commitments: bigint[], onInspect?: (index: number | undefined) => void): FieldView {
-  const count = commitments.length;
+export function buildField(leaves: bigint[], onInspect?: (index: number | undefined) => void): FieldView {
+  const count = leaves.length;
+  const columns = columnsFor(count);
   const el = svg("svg", {
-    viewBox: `0 0 ${COLUMNS * CELL} ${fieldHeight(count)}`,
+    viewBox: `0 0 ${columns * CELL} ${fieldHeight(count, columns)}`,
     class: "flores",
     "aria-hidden": "true",
     focusable: "false",
   });
-  const groups = commitments.map((c, i) => {
+  const groups = leaves.map((c, i) => {
     const t = flowerTraits(c);
-    const { x, y } = cellCenter(i);
+    const { x, y } = cellCenter(i, columns);
     const g = svg("g", { class: "fl", "data-i": i, style: `--jx:${t.jx};--jy:${t.jy}` });
     g.appendChild(svg("use", { href: `#flor-${t.petals}`, transform: `translate(${x} ${y}) rotate(${t.rotation}) scale(${t.scale})` }));
     el.appendChild(g);

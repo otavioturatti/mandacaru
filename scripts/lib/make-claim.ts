@@ -1,53 +1,62 @@
 import { chmodSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
-import type { CampaignStats } from "./aid-types.ts";
+import type { CampaignStatsV3 } from "./aid-types.ts";
 import { readClaimPackage, writeClaimPackage, type ClaimPackage } from "./claim-package.ts";
-import { writeClaimInput } from "./claim-input.ts";
-import { loadFamilies } from "./family.ts";
 import { recipientHashOf, scopeOf } from "./field.ts";
-import { poseidon2 } from "./poseidon.ts";
-import { proofBytes, proveClaim } from "./proof.ts";
-import { withSecretDir } from "./secret-dir.ts";
-import { commitmentsOf } from "./commitments.ts";
+import { criteriaHashOf, proveRegistryClaim, type RegistryFamily } from "./registry.ts";
+import { leavesOf, registryFamily } from "./registry-store.ts";
 import { clientFor, contractId, read } from "./stellar.ts";
 import { buildTree } from "./tree.ts";
 
 /**
- * O que a família faz no celular dela: confere a árvore publicada on-chain,
- * cria uma carteira nova (se não vier um destinatário), gera a prova pelo
- * Caatinga e grava o pacote para o relayer.
+ * O que a família faz no celular dela (v3): lê o cadastro e a campanha publicados, monta a
+ * árvore do cadastro como estava na abertura da campanha (as `enrolled` primeiras folhas),
+ * confere a raiz e o hash dos critérios gravados, cria uma carteira nova (se não vier um
+ * destinatário), gera a prova pelo Caatinga e grava o pacote para o relayer.
  *
- * Ela só lê da rede o que é igual para todas as famílias (a lista e os totais da
- * campanha). Não pergunta se o próprio nullifier já foi gasto: quem opera o RPC
- * veria o nullifier e o IP, e depois o mesmo nullifier no saque. Se ela já sacou,
- * o contrato recusa quando o relayer envia, e nada é pago: AlreadyClaimed (#7) com a
- * campanha aberta, no prazo, com saldo e com vagas; senão, um erro anterior (#2, #15,
- * #16 ou #17).
+ * Os critérios vêm do `stats` da campanha, na ordem gravada pelo contrato (a ordem dos
+ * municípios muda o hash). A prova diz: "minha folha está no cadastro da abertura, meu
+ * município está na lista, minha renda está no limite"; não diz qual folha, nem o
+ * município, nem a renda.
+ *
+ * Ela só lê da rede o que é igual para todas as famílias (as folhas e a situação da
+ * campanha). Não pergunta se o próprio nullifier já foi gasto: quem opera o RPC veria o
+ * nullifier e o IP, e depois o mesmo nullifier no saque. Se ela já sacou, o contrato
+ * recusa quando o relayer envia, e nada é pago.
  */
-export async function makeClaim(opts: { campaignId: number; family: number; recipient?: string }): Promise<{
-  file: string;
-  pkg: ClaimPackage;
-  seconds: number;
-}> {
-  const families = loadFamilies(opts.campaignId);
-  if (opts.family < 1 || opts.family > families.length) {
-    throw new Error(`use --family entre 1 e ${families.length}`);
-  }
-  const family = families[opts.family - 1];
+export async function makeClaim(opts: {
+  campaignId: number;
+  /** Número da família no cadastro salvo em .secrets/registry-v3.json (1 a N). */
+  family: number;
+  recipient?: string;
+  /** Família já carregada (para quem não usa o cadastro salvo, como os testes). */
+  familyData?: RegistryFamily;
+}): Promise<{ file: string; pkg: ClaimPackage; seconds: number }> {
+  const family = opts.familyData ?? registryFamily(opts.family);
 
-  // A árvore vem da rede (compromissos publicados), não de arquivo local.
+  // A árvore vem da rede (folhas publicadas), não de arquivo local.
   const aidId = contractId("aid");
   const aid = await clientFor("aid");
-  const commitments = await commitmentsOf(aid, opts.campaignId);
-  const stats = await read<CampaignStats>(aid, "stats", { campaign_id: opts.campaignId });
-  const index = commitments.indexOf(family.commitment);
-  if (index < 0) throw new Error(`a família ${opts.family} não está cadastrada na campanha ${opts.campaignId}`);
-  const tree = await buildTree(commitments);
-  if (tree.root !== stats.root) throw new Error("a raiz on-chain não corresponde aos compromissos publicados");
-
-  const scope = scopeOf(aidId, opts.campaignId);
-  const nullifierHash = await poseidon2(family.nullifierKey, scope);
+  const leaves = await leavesOf(aid);
+  const stats = await read<CampaignStatsV3>(aid, "stats", { campaign_id: opts.campaignId });
+  const atOpening = leaves.slice(0, stats.enrolled);
+  if (atOpening.length !== stats.enrolled) {
+    throw new Error(`a campanha registra ${stats.enrolled} folhas na abertura, mas só ${leaves.length} estão publicadas`);
+  }
+  const tree = await buildTree(atOpening);
+  if (tree.root !== BigInt(stats.root)) throw new Error("a raiz da campanha não é a das folhas publicadas na abertura");
+  if (!atOpening.includes(family.leaf)) {
+    throw new Error(
+      leaves.includes(family.leaf)
+        ? `a família ${opts.family} foi cadastrada depois da abertura da campanha ${opts.campaignId}: não está na raiz dela`
+        : `a família ${opts.family} não está no cadastro publicado`,
+    );
+  }
+  const criteria = { municipios: stats.municipios.map(Number), rendaMax: Number(stats.renda_max) };
+  if ((await criteriaHashOf(criteria)) !== BigInt(stats.criteria_hash)) {
+    throw new Error("o hash dos critérios gravado não é o dos municípios e da renda máxima publicados");
+  }
 
   // Carteira nova: nunca apareceu na rede, não tem ligação com a família.
   let recipient = opts.recipient;
@@ -62,22 +71,25 @@ export async function makeClaim(opts: { campaignId: number; family: number; reci
     });
     chmodSync(walletFile, 0o600);
   }
-  const recipientHash = recipientHashOf(recipient);
 
   // Sobra de versões antigas, que gravavam o input dentro do repositório.
   rmSync("circuits/claim/input.json", { force: true });
 
-  // O input tem os segredos da família: vive numa pasta 0700 fora do repositório,
-  // apagada no fim da prova, inclusive se ela falhar ou o processo levar Ctrl+C.
+  // proveRegistryClaim grava o input (com os segredos) numa pasta 0700 fora do
+  // repositório, apagada no fim, e confere os 5 sinais públicos da prova.
   const started = Date.now();
-  return withSecretDir(async (dir) => {
-    const inputPath = join(dir, "input.json");
-    writeClaimInput(family, tree.path(index), tree.root, scope, recipientHash, inputPath);
-    const { proof, publicSignals } = await proveClaim(inputPath);
-    if (BigInt(publicSignals[0]) !== nullifierHash || BigInt(publicSignals[3]) !== recipientHash) {
-      throw new Error("os sinais públicos da prova não são os esperados");
-    }
-    const file = writeClaimPackage({ campaignId: opts.campaignId, recipient, nullifierHash, proof: proofBytes(proof) });
-    return { file, pkg: readClaimPackage(file), seconds: (Date.now() - started) / 1000 };
+  const proof = await proveRegistryClaim({
+    family,
+    tree,
+    criteria,
+    scope: scopeOf(aidId, opts.campaignId),
+    recipientHash: recipientHashOf(recipient),
   });
+  const file = writeClaimPackage({
+    campaignId: opts.campaignId,
+    recipient,
+    nullifierHash: proof.nullifierHash,
+    proof: proof.bytes,
+  });
+  return { file, pkg: readClaimPackage(file), seconds: (Date.now() - started) / 1000 };
 }

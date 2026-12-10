@@ -5,14 +5,17 @@
 // com InvalidProof (#8) e a transação entra no ledger como FAILED. O nullifier
 // continua livre.
 //
-//   npm run attack:failed-tx -- [--family 13] [--campaign 1]
+//   npm run attack:failed-tx -- [--campaign 1] [--family N]
 import { intFlag } from "../lib/args.ts";
 import { claimArgs } from "../lib/claim-package.ts";
 import { makeClaim } from "../lib/make-claim.ts";
 import { clientFor, read, txLink } from "../lib/stellar.ts";
-import { forged, sendWithoutSimulation, snapshot } from "./common.ts";
+import { forged, sendWithoutSimulation, snapshot, unclaimedFamily } from "./common.ts";
 
-const { pkg } = await makeClaim({ campaignId: intFlag("campaign", 1), family: intFlag("family", 13) });
+// Sem --family, uma família que ainda pode sacar na campanha (a prova de controle tem de valer).
+const campaignId = intFlag("campaign", 1);
+const family = intFlag("family", 0) || (await unclaimedFamily(campaignId, 1));
+const { pkg } = await makeClaim({ campaignId, family });
 const valid = claimArgs(pkg);
 console.log(`antes:  ${await snapshot(valid)}`);
 

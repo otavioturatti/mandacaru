@@ -1,0 +1,21 @@
+Lista oficial de municípios do Semiárido brasileiro (IBGE, Situação 2022)
+fonte: https://geoftp.ibge.gov.br/organizacao_do_territorio/estrutura_territorial/semiarido_brasileiro/Situacao_2022/lista_municipios_Semiarido_2022.xlsx
+baixada em 2026-12-10 13:32 UTC; sha256 b6eea57e7737950283287bc3420daa2a85a78e929d32607d9b538b6148348cdd
+colunas: CD_MUN, NM_MUN; 1477 municípios
+
+Campanha 2, Seca no sertão (scripts/lib/demo-v3.ts):
+  2304103 Crateús/CE         na lista: True (Crateús)
+  2311306 Quixadá/CE         na lista: True (Quixadá)
+  2313302 Tauá/CE            na lista: True (Tauá)
+  2510808 Patos/PB           na lista: True (Patos)
+  2516201 Sousa/PB           na lista: True (Sousa)
+  2601201 Arcoverde/PE       na lista: True (Arcoverde)
+  2612208 Salgueiro/PE       na lista: True (Salgueiro)
+  2613909 Serra Talhada/PE   na lista: True (Serra Talhada)
+
+Outros municípios da demonstração, fora da lista da campanha 2:
+  2611101 Petrolina/PE       na lista do Semiárido: True
+  2918407 Juazeiro/BA        na lista do Semiárido: True
+  2304400 Fortaleza/CE       na lista do Semiárido: False
+  2611606 Recife/PE          na lista do Semiárido: False
+  2927408 Salvador/BA        na lista do Semiárido: False

@@ -1,0 +1,44 @@
+# Fase 2, passo inicial: groth16 setup (determinístico, sem entropia)
+onde: VM dos autores no Google Cloud (região southamerica-east1)
+início (UTC): 2026-12-10T20:48:10Z
+sistema: Linux 7.0.0-1021-gcp x86_64
+node: v22.23.5
+snarkjs: 0.7.5
+sha256 fase2/main.r1cs: 46fcde1884a22a3c25c1e891a4b7d337a2063153c9d3b5e55d3f822c638b15c5
+sha256 fase1/pot14_final.ptau: b24775b0a5d5a0582f7b0de4e424a0647db51f0ead0f2bfccf5b8ebc26e3fd7d
+
+$ snarkjs groth16 setup fase2/main.r1cs fase1/pot14_final.ptau fase2/claim_0000.zkey
+[INFO]  snarkJS: Reading r1cs
+[INFO]  snarkJS: Reading tauG1
+[INFO]  snarkJS: Reading tauG2
+[INFO]  snarkJS: Reading alphatauG1
+[INFO]  snarkJS: Reading betatauG1
+[INFO]  snarkJS: Circuit hash: 
+		7840aab3 856b0c45 b2bc523e 8a5a3c40
+		55050abb 16e2e272 b1223ae3 b7b6ec78
+		24813aa6 79626020 5ee1f647 153972dd
+		e18af35e 7a69d8b0 732656b9 fcf825aa
+
+saída: fase2/claim_0000.zkey
+sha256 da saída: 4166d9708e6d8fa6a495edc7a4d3e80894e3bcec513bdc935cf984b3ef9d22f1
+
+## Conferência (zkey verify contra o r1cs e o ptau final)
+[INFO]  snarkJS: Reading r1cs
+[INFO]  snarkJS: Reading tauG1
+[INFO]  snarkJS: Reading tauG2
+[INFO]  snarkJS: Reading alphatauG1
+[INFO]  snarkJS: Reading betatauG1
+[INFO]  snarkJS: Circuit hash: 
+		7840aab3 856b0c45 b2bc523e 8a5a3c40
+		55050abb 16e2e272 b1223ae3 b7b6ec78
+		24813aa6 79626020 5ee1f647 153972dd
+		e18af35e 7a69d8b0 732656b9 fcf825aa
+[INFO]  snarkJS: Circuit Hash: 
+		7840aab3 856b0c45 b2bc523e 8a5a3c40
+		55050abb 16e2e272 b1223ae3 b7b6ec78
+		24813aa6 79626020 5ee1f647 153972dd
+		e18af35e 7a69d8b0 732656b9 fcf825aa
+[INFO]  snarkJS: -------------------------
+[INFO]  snarkJS: ZKey Ok!
+CONFERIDO: fase2/claim_0000.zkey
+fim (UTC): 2026-12-10T20:49:16Z

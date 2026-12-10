@@ -1,4 +1,5 @@
 import type { CampaignStatsV3 } from "./aid-types.ts";
+import { publicLeavesIn } from "./public-leaves.ts";
 
 /** Argumentos do `open_campaign` do aid v3. */
 export type OpenArgsV3 = {
@@ -12,6 +13,28 @@ export type OpenArgsV3 = {
 
 /** O que o órgão espera que o contrato grave: calculado nos scripts, sem o contrato. */
 export type ExpectedOpening = { root: bigint; enrolled: number; criteriaHash: bigint };
+
+/**
+ * Folhas que entram na raiz da campanha e as folhas públicas (credenciais de demonstração
+ * publicadas, scripts/lib/public-leaves.ts). `demonstracao` é a autorização explícita para
+ * abrir mesmo assim, numa implantação que é só de demonstração.
+ */
+export type PublicLeavesGuard = {
+  leavesAtOpening: readonly bigint[];
+  publicLeaves: ReadonlySet<bigint>;
+  demonstracao: boolean;
+};
+
+/** Por que não abrir a campanha, se a raiz dela teria folhas públicas sem a autorização. */
+export function publicLeavesProblem(g: PublicLeavesGuard): string | undefined {
+  const found = publicLeavesIn(g.leavesAtOpening, g.publicLeaves);
+  if (found.length === 0 || g.demonstracao) return undefined;
+  return (
+    `a raiz desta campanha teria ${found.length} folhas de credenciais públicas de demonstração: quem tem esses ` +
+    "segredos sacaria nela, e qualquer um calcularia os nullifiers dessas famílias e separaria os saques delas " +
+    "dos das outras. Só abra com --demonstracao, num aid que é só de demonstração"
+  );
+}
 
 const hex16 = (x: bigint) => BigInt(x).toString(16).padStart(64, "0").slice(0, 16);
 
@@ -37,14 +60,18 @@ export function openingProblems(s: CampaignStatsV3, args: OpenArgsV3, expected: 
  * da árvore do cadastro naquele momento (a que as famílias usam na prova), o total de
  * famílias e o hash dos critérios (o 5º sinal público). Primeiro simula o `open_campaign`
  * (nada é enviado) e compara; se divergir, para ali, porque nenhuma família conseguiria
- * provar. Depois do envio, confere de novo o que foi gravado.
+ * provar. Depois do envio, confere de novo o que foi gravado. Antes de tudo, recusa uma
+ * raiz com folhas de credenciais públicas, a menos que `guard.demonstracao` autorize.
  */
 export async function openCampaignCheckedV3(
   args: OpenArgsV3,
   expected: ExpectedOpening,
+  guard: PublicLeavesGuard,
   simulate: (args: OpenArgsV3) => Promise<CampaignStatsV3>,
   send: (args: OpenArgsV3) => Promise<{ result: CampaignStatsV3; hash: string }>,
 ): Promise<{ stats: CampaignStatsV3; hash: string }> {
+  const unsafe = publicLeavesProblem(guard);
+  if (unsafe) throw new Error(`${unsafe}. Nada foi enviado`);
   const before = openingProblems(await simulate(args), args, expected);
   if (before.length > 0) throw new Error(`a simulação do open_campaign diverge: ${before.join("; ")}. Nada foi enviado`);
   const { result, hash } = await send(args);

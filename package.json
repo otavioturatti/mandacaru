@@ -13,7 +13,7 @@
     "test:ts": "npm run circuit:hash2 && vitest run",
     "vectors:poseidon": "cargo run -q --release --manifest-path tools/poseidon-vectors/Cargo.toml > tests/vectors/poseidon.json.tmp && mv tests/vectors/poseidon.json.tmp tests/vectors/poseidon.json",
     "build:wasm": "ctg build",
-    "test:contracts": "npm run build:wasm && cargo test -q --manifest-path contracts/token/Cargo.toml && cargo test -q --manifest-path contracts/verifier/Cargo.toml && cargo test -q --manifest-path contracts/aid/Cargo.toml",
+    "test:contracts": "npm run build:wasm && export CARGO_TARGET_DIR=\"$PWD/target-tests\" && cargo test -q --manifest-path contracts/token/Cargo.toml && cargo test -q --manifest-path contracts/verifier/Cargo.toml && cargo test -q --manifest-path contracts/aid/Cargo.toml",
     "fixtures:aid": "tsx scripts/export-fixtures.ts",
     "fixtures:tree": "tsx scripts/export-tree-vectors.ts",
     "orgao:setup": "tsx scripts/orgao/setup.ts",

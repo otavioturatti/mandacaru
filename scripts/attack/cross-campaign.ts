@@ -20,7 +20,7 @@ import { poseidon2 } from "../lib/poseidon.ts";
 import { fitsCriteria } from "../lib/registry.ts";
 import { leavesOf, loadRegistry } from "../lib/registry-store.ts";
 import { clientFor, contractId, read, txLink } from "../lib/stellar.ts";
-import { retargetCampaign, sendWithoutSimulation, simulateClaim, snapshot } from "./common.ts";
+import { attackFamily, retargetCampaign, sendWithoutSimulation, simulateClaim, snapshot } from "./common.ts";
 
 const FROM = intFlag("from", 1);
 const TO = intFlag("to", 3);
@@ -38,25 +38,13 @@ const spentIn = async (campaignId: number, nullifierKey: bigint) =>
     nullifier_hash: await poseidon2(nullifierKey, scopeOf(contractId("aid"), campaignId)),
   });
 
-// Família com prova possível em --from e que ainda não sacou ali. De preferência, uma que
-// também se encaixa em --to: assim a única razão da recusa é a prova ser de outra campanha.
+// Sem --family, a família reservada para as fraudes em --from (nunca saca: a transação
+// FAILED publica o nullifier dela e uma carteira, e um saque dela depois ligaria as duas).
+// A reservada da campanha 1 também se encaixa na 3: a única razão da recusa é a prova ser
+// de outra campanha.
 const registry = loadRegistry();
-const inFrom = leaves.slice(0, from.enrolled);
 const inTo = leaves.slice(0, to.enrolled);
-let family = FAMILY;
-if (family === 0) {
-  const candidates = registry
-    .map((f, i) => ({ f, n: i + 1 }))
-    .filter(({ f }) => inFrom.includes(f.leaf) && fitsCriteria(f, criteriaOf(from)));
-  const both = candidates.filter(({ f }) => inTo.includes(f.leaf) && fitsCriteria(f, criteriaOf(to)));
-  for (const { f, n } of [...both, ...candidates]) {
-    if (!(await spentIn(FROM, f.nullifierKey))) {
-      family = n;
-      break;
-    }
-  }
-  if (family === 0) throw new Error(`nenhuma família elegível na campanha ${FROM} que ainda não sacou`);
-}
+const family = FAMILY || (await attackFamily(FROM));
 const f = registry[family - 1];
 const eligibleInTo = inTo.includes(f.leaf) && fitsCriteria(f, criteriaOf(to));
 console.log(

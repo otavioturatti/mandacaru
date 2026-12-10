@@ -221,3 +221,41 @@ function siteAttributes(): FamilyAttributes[] {
 export function eligibleCount(attrs: readonly FamilyAttributes[], criteria: Criteria): number {
   return attrs.filter((a) => fitsCriteria(a, criteria)).length;
 }
+
+/** Município, renda e lote da família `n` (1 a N), na ordem do cadastro: lote 1, lote 2, site. */
+export function familyAttributes(n: number): FamilyAttributes & { lote: LoteName } {
+  let i = n - 1;
+  for (const lote of LOTES) {
+    const attrs = LOTE_ATTRIBUTES[lote];
+    if (i >= 0 && i < attrs.length) return { ...attrs[i], lote };
+    i -= attrs.length;
+  }
+  throw new Error(`não há família ${n} na demonstração`);
+}
+
+/**
+ * Famílias reservadas para as fraudes da demonstração (scripts/attack/ e a cena da prova
+ * forjada do demo.ts), que nunca sacam. Uma fraude enviada à rede (transação FAILED)
+ * publica o nullifier da família naquela campanha e uma carteira; se a família sacasse
+ * depois com outra carteira, as duas ficariam ligadas a ela. Foi o que aconteceu na testnet
+ * em 10/12 com a família 2 (FAILED 52458d35 e saque 05ace88b; docs/THREAT_MODEL.md, seção
+ * 0). A 3 (Canoas, R$ 800) se encaixa nas campanhas 1 e 3, e o nullifier dela na campanha 1
+ * já está nas duas FAILED da prova forjada (c12643e3 e 75128ddb); a 15 (Crateús, R$ 150) se
+ * encaixa na 2. O familia:prove recusa estas famílias, e a escolha de famílias livres as
+ * pula. Cada uma ocupa uma vaga do teto que nunca é usada (a sobra volta ao órgão no prazo).
+ */
+export const ATTACK_FAMILIES: readonly number[] = [3, 15];
+
+export const isAttackFamily = (n: number): boolean => ATTACK_FAMILIES.includes(n);
+
+/** A família reservada para as fraudes na campanha: cadastrada antes da abertura e elegível. */
+export function attackFamilyFor(campaignId: number): number {
+  const c = campaignDef(campaignId);
+  const opened = LOTES.indexOf(c.after);
+  const n = ATTACK_FAMILIES.find((k) => {
+    const a = familyAttributes(k);
+    return LOTES.indexOf(a.lote) <= opened && fitsCriteria(a, c);
+  });
+  if (n === undefined) throw new Error(`nenhuma família reservada para fraudes se encaixa na campanha ${campaignId}`);
+  return n;
+}

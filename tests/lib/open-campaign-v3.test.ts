@@ -1,8 +1,13 @@
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { CampaignStatsV3 } from "../../scripts/lib/aid-types.ts";
 import { auditProblemsV3 } from "../../scripts/lib/audit.ts";
 import { claimsLeft, missingFunds } from "../../scripts/lib/funding.ts";
-import { openCampaignCheckedV3, openingProblems, type OpenArgsV3 } from "../../scripts/lib/open-campaign-v3.ts";
+import { openCampaignCheckedV3, openingProblems, publicLeavesProblem, type OpenArgsV3 } from "../../scripts/lib/open-campaign-v3.ts";
+import { existingCampaigns, PUBLIC_CREDENTIALS_DIR, publicDemoLeaves, publicLeavesIn } from "../../scripts/lib/public-leaves.ts";
+import type { StoredFamily } from "../../scripts/lib/registry-store.ts";
 
 const args: OpenArgsV3 = {
   campaign_id: 1,
@@ -13,6 +18,8 @@ const args: OpenArgsV3 = {
   renda_max: 80_000,
 };
 const expected = { root: 11n, enrolled: 5, criteriaHash: 22n };
+// Raiz sem folha pública: a abertura de sempre.
+const safe = { leavesAtOpening: [1n, 2n, 3n, 4n, 5n], publicLeaves: new Set<bigint>([9n]), demonstracao: false };
 const stats = (over: Partial<CampaignStatsV3> = {}): CampaignStatsV3 => ({
   enrolled: 5,
   claimed: 0,
@@ -53,6 +60,7 @@ describe("openCampaignCheckedV3", () => {
       openCampaignCheckedV3(
         args,
         expected,
+        safe,
         async () => stats({ root: 99n }),
         async () => {
           sent = true;
@@ -64,8 +72,62 @@ describe("openCampaignCheckedV3", () => {
   });
 
   it("simulação certa: envia e devolve o hash", async () => {
-    const out = await openCampaignCheckedV3(args, expected, async () => stats(), async () => ({ result: stats(), hash: "h" }));
+    const out = await openCampaignCheckedV3(args, expected, safe, async () => stats(), async () => ({ result: stats(), hash: "h" }));
     expect(out.hash).toBe("h");
+  });
+});
+
+describe("folhas de credenciais públicas na raiz", () => {
+  const unsafe = { ...safe, publicLeaves: new Set<bigint>([2n, 4n, 9n]) };
+
+  it("sem --demonstracao, recusa antes de simular e não envia nada", async () => {
+    let touched = false;
+    const mark = async () => {
+      touched = true;
+      return stats();
+    };
+    await expect(
+      openCampaignCheckedV3(args, expected, unsafe, mark, async () => ({ result: await mark(), hash: "h" })),
+    ).rejects.toThrow(/2 folhas de credenciais públicas.*--demonstracao.*Nada foi enviado/);
+    expect(touched).toBe(false);
+  });
+
+  it("com --demonstracao, abre; sem folha pública, abre sem pedir nada", async () => {
+    const send = async () => ({ result: stats(), hash: "h" });
+    expect((await openCampaignCheckedV3(args, expected, { ...unsafe, demonstracao: true }, async () => stats(), send)).hash).toBe("h");
+    expect(publicLeavesProblem(safe)).toBeUndefined();
+    expect(publicLeavesIn([1n, 2n, 3n, 4n], unsafe.publicLeaves)).toEqual([2n, 4n]);
+  });
+
+  it("as folhas públicas são as do lote do site salvo e as das credenciais publicadas", () => {
+    const dir = mkdtempSync(join(tmpdir(), "publicas-"));
+    writeFileSync(join(dir, "credenciais.json"), JSON.stringify({ credentials: [{ leaf: "70" }, { leaf: "71" }] }));
+    writeFileSync(join(dir, "saque-ja-feito.json"), JSON.stringify({ package: { nullifier_hash: "5" } }));
+    const fam = (leaf: bigint, lote: StoredFamily["lote"]) => ({ leaf, lote }) as StoredFamily;
+    const registry = [fam(1n, "lote1"), fam(2n, "lote2"), fam(3n, "site")];
+    expect([...publicDemoLeaves(registry, dir)].sort()).toEqual([3n, 70n, 71n]);
+    expect(publicDemoLeaves([], join(dir, "nao-existe")).size).toBe(0);
+  });
+
+  it("o arquivo publicado da campanha 4 traz as 100 folhas do site", () => {
+    const published = JSON.parse(readFileSync(join(PUBLIC_CREDENTIALS_DIR, "credenciais-campanha-4.json"), "utf8"));
+    const leaves = publicDemoLeaves([]);
+    expect(leaves.size).toBe(100);
+    for (const c of published.credentials) expect(leaves.has(BigInt(c.leaf))).toBe(true);
+    // As 100 estão na raiz da campanha 4: abrir outra campanha sobre esse cadastro exige --demonstracao.
+    const atOpening = published.leaves_at_opening.map(BigInt);
+    expect(publicLeavesProblem({ leavesAtOpening: atOpening, publicLeaves: leaves, demonstracao: false })).toMatch(/100 folhas/);
+  });
+
+  it("existingCampaigns acha campanhas com buracos e para depois de `gap` números vazios", async () => {
+    const ids = new Set([1, 2, 4, 9]);
+    const asked: number[] = [];
+    const found = await existingCampaigns(async (id) => {
+      asked.push(id);
+      return ids.has(id) ? id * 10 : undefined;
+    }, 5);
+    expect(found).toEqual([[1, 10], [2, 20], [4, 40], [9, 90]]);
+    expect(Math.max(...asked)).toBe(14);
   });
 });
 

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Mandacaru v3: cadastro único com critérios secretos</title>
+<style>
+  body { font: 16px/1.55 system-ui, sans-serif; max-width: 880px; margin: 2rem auto; padding: 0 1rem; color: #1d2228; }
+  h1 { font-size: 1.6rem; } h2 { font-size: 1.2rem; margin-top: 2rem; border-bottom: 1px solid #ddd; padding-bottom: .2rem; }
+  code, pre { font-family: ui-monospace, Consolas, monospace; font-size: .92em; }
+  pre { background: #f4f5f7; padding: .8rem; overflow-x: auto; border-radius: 6px; }
+  table { border-collapse: collapse; width: 100%; } td, th { border: 1px solid #ddd; padding: .35rem .5rem; text-align: left; vertical-align: top; }
+  .nota { background: #fff7e0; padding: .6rem .8rem; border-radius: 6px; }
+</style>
+</head>
+<body>
+<h1>Mandacaru v3: cadastro único com critérios secretos</h1>
+<p>Aprovado pelo usuário em 10/12/2026. Prazo da trilha: 12/12. Corte de decisão: 11/12 às 18h de Brasília (21h UTC); se a v3 não estiver implantada e testada, entrega-se a v2 com o site.</p>
+
+<h2>Por que</h2>
+<p>Na v2 cada campanha tem a sua própria lista de famílias, e a prova mostra só "estou na lista". Na v3 existe um cadastro único (como o CadÚnico) e cada campanha define quem tem direito: municípios atingidos e renda máxima por pessoa. A família prova que está no cadastro e que se encaixa nas regras da campanha sem revelar qual família é, nem o município, nem a renda. É a prova de conhecimento zero fazendo mais trabalho, num caso que jurado brasileiro entende na hora (enchente no RS, seca no semiárido).</p>
+
+<h2>Objetivos, não objetivos</h2>
+<ul>
+  <li><b>Objetivo:</b> um cadastro, várias campanhas com critérios diferentes; uma família pode receber em várias campanhas, uma vez em cada.</li>
+  <li><b>Objetivo:</b> manter tudo o que a v2 garante: raiz calculada no contrato, nenhum contrato com upgrade, doação por qualquer um, sobra só volta depois do prazo, destinatário amarrado na prova, relayer que não desvia.</li>
+  <li><b>Não objetivo:</b> esconder o valor pago (em programa público, valor aberto é desejável); valor variável por família; o órgão provar que os dados cadastrados são verdadeiros (continua sendo confiança no órgão, documentada no modelo de ameaças).</li>
+  <li><b>Anti-objetivo:</b> qualquer coisa que deixe a v2 (main, tag v2.0.0, contratos na testnet) quebrada ou alterada antes do corte.</li>
+</ul>
+
+<h2>Especificação</h2>
+<p>Todos os hashes são o Poseidon255 de 2 entradas já usado (BLS12-381, <code>P2(a, b)</code>, o mesmo do <code>soroban_poseidon::PoseidonSponge</code> do <code>tree.rs</code> e do <code>Poseidon255(2)</code> do circuito). Nenhum hash novo.</p>
+<table>
+<tr><th>Valor</th><th>Definição</th></tr>
+<tr><td>compromisso da família</td><td><code>familyCommit = P2(nullifierKey, secret)</code> (a família gera e entrega só isto ao órgão)</td></tr>
+<tr><td>atributos</td><td><code>attrs = P2(municipio, renda)</code>; <code>municipio</code> = código IBGE de 7 dígitos; <code>renda</code> = renda mensal por pessoa em centavos, inteiro em [0, 2^32)</td></tr>
+<tr><td>folha do cadastro</td><td><code>leaf = P2(familyCommit, attrs)</code> (o órgão calcula e cadastra; na rede só aparece a folha)</td></tr>
+<tr><td>critérios da campanha</td><td><code>municipios[8]</code> (1 a 8 códigos; completar até 8 repetindo o último) e <code>rendaMax</code> em centavos, [0, 2^32)</td></tr>
+<tr><td>hash dos critérios</td><td><code>hm = árvore de 8 folhas sobre municipios</code> (nó = P2(esq, dir), 7 hashes); <code>criteriaHash = P2(hm, rendaMax)</code></td></tr>
+<tr><td>nullifier</td><td><code>nullifierHash = P2(nullifierKey, scope)</code>, <code>scope</code> igual à v2 (sha256 do XDR do contrato e do campaign_id, truncado)</td></tr>
+<tr><td>destinatário</td><td><code>recipientHash</code> igual à v2</td></tr>
+</table>
+
+<h3>Circuito <code>claim</code> v3</h3>
+<pre>privadas: nullifierKey, secret, municipio, renda, pathSiblings[16], leafIndex, municipios[8], rendaMax
+públicas (ordem): nullifierHash (saída), root, scope, recipientHash, criteriaHash
+restrições:
+  leaf = P2(P2(nullifierKey, secret), P2(municipio, renda)); MerkleProof(16) dá root
+  nullifierHash = P2(nullifierKey, scope)
+  prod_i (municipio - municipios[i]) === 0
+  Num2Bits(32) em renda e rendaMax; LessEqThan(32): renda &lt;= rendaMax
+  criteriaHash === P2(árvore8(municipios), rendaMax)
+  recipientHash * recipientHash (como na v2)</pre>
+<p>Cabe no <code>ceremony/pot14_final.ptau</code> (estimativa: perto de 8 mil restrições). Cerimônia e chaves geradas do mesmo jeito que na v2 (<code>ctg zk build claim --embed-vk</code>), documentado.</p>
+
+<h3>Contrato <code>aid</code> v3</h3>
+<ul>
+  <li><code>enroll(leaves: Vec&lt;U256&gt;)</code>: admin; cadastro único, a qualquer momento; recusa folha repetida e não canônica; árvore incremental on-chain como na v2; páginas de 256.</li>
+  <li><code>open_campaign(campaign_id, amount, claim_until, max_claims, municipios: Vec&lt;u32&gt;, renda_max: u32)</code>: admin; grava a raiz e o total do cadastro naquele momento (a campanha não muda se entrarem famílias depois), os critérios e o <code>criteriaHash</code> calculado no próprio contrato; <code>max_claims</code> &lt;= cadastrados no momento; 1 a 8 municípios.</li>
+  <li><code>claim(campaign_id, recipient, nullifier_hash, proof)</code>: como na v2, com o 5º sinal público <code>criteriaHash</code> vindo do contrato; o teto passa a ser <code>max_claims</code>.</li>
+  <li><code>fund</code>, <code>close_campaign</code>, <code>reclaim</code>, <code>is_spent</code>, <code>scope_of</code>, <code>recipient_hash_of</code>: como na v2. Leituras: <code>registry_stats()</code> (total e raiz atual), <code>leaves(page)</code>, <code>stats(campaign_id)</code> com os critérios, o total cadastrado na abertura e <code>criteria_hash</code>.</li>
+  <li>Sem upgrade, verifier sem admin, como na v2.</li>
+</ul>
+
+<h2>Demonstração na testnet</h2>
+<ul>
+  <li>Cadastro único com famílias sintéticas de vários municípios e rendas (algumas fora de qualquer critério).</li>
+  <li>Campanha "Enchente RS" (Canoas, Eldorado do Sul, São Leopoldo, Porto Alegre; renda até R$ 800 por pessoa) e campanha "Seca no semiárido" (municípios do semiárido; outra renda máxima). A mesma família pode sacar nas duas, se se encaixar nas duas. Conferir os códigos IBGE na API do IBGE e citar a fonte; não chamar o limite de renda de "oficial".</li>
+  <li>Ataques: família de outro município não consegue gerar a prova (o witness falha); renda acima do limite idem; prova válida de uma campanha enviada para outra é recusada (InvalidProof); saque duplo, destinatário trocado e prova adulterada recusados como na v2.</li>
+</ul>
+
+<h2>Divisão do trabalho</h2>
+<table>
+<tr><th>Frente</th><th>Branch / worktree na VM</th><th>Entrega</th></tr>
+<tr><td>A: site</td><td><code>site</code> / <code>~/mandacaru-site</code></td><td>site na v2; trocado para a v3 depois do corte, se a v3 passar</td></tr>
+<tr><td>B: circuito</td><td><code>v3-circuito</code> / <code>~/mandacaru-v3c</code></td><td>circuito, scripts TS de família/árvore/prova, testes do circuito, cerimônia e <code>vk.rs</code>, fixtures reais para os testes do contrato</td></tr>
+<tr><td>C: contrato e integração</td><td><code>v3</code> / <code>~/mandacaru-v3</code></td><td>contrato aid v3 e testes; depois de juntar a B: implantação, scripts do órgão, ataques, evidências, docs</td></tr>
+</table>
+<p class="nota">A v3 usa identidades novas no ctg (<code>orgao3</code>, <code>relayer3</code>, <code>doador3</code>) para não disputar número de sequência com a frente A. A <code>main</code> continua na v2 até o corte; nenhuma frente faz merge na main nem cria tag.</p>
+
+<h2>Regras para todas as frentes</h2>
+<ul>
+  <li>Commits com a identidade já configurada no repositório (otavioturatti), mensagens em português, sem rodapé, sem Co-Authored-By, sem menção a Claude.</li>
+  <li>Nunca usar travessão nem meia-risca em nenhum texto. Acentuação correta.</li>
+  <li>Nunca imprimir nem commitar segredos (<code>.secrets/</code>, identidades do ctg).</li>
+  <li>Testes antes do código (TDD), suíte inteira verde antes de cada entrega.</li>
+</ul>
+</body>
+</html>

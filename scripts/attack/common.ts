@@ -5,8 +5,9 @@ import type { CampaignStatsV3 } from "../lib/aid-types.ts";
 import { claimArgs, readClaimPackage } from "../lib/claim-package.ts";
 import { scopeOf } from "../lib/field.ts";
 import { poseidon2 } from "../lib/poseidon.ts";
+import { attackFamilyFor, isAttackFamily } from "../lib/demo-v3.ts";
 import { fitsCriteria } from "../lib/registry.ts";
-import { leavesOf, loadRegistry } from "../lib/registry-store.ts";
+import { leavesOf, loadRegistry, registryFamily } from "../lib/registry-store.ts";
 import type { ClaimArgs } from "../lib/shared/claim.ts";
 import { brl, clientFor, ContractCallError, contractId, identity, keypairOf, NETWORK, read } from "../lib/stellar.ts";
 
@@ -177,8 +178,9 @@ export function retargetCampaign(
 /**
  * Número (1 a N) de uma família do cadastro salvo que pode sacar na campanha: estava no
  * cadastro na abertura, se encaixa nos critérios e ainda não sacou ali. `skip` pula as
- * primeiras, para ataques diferentes usarem famílias diferentes. O nullifier é calculado
- * aqui, com o segredo da família: é o script de ataque, não o celular da família.
+ * primeiras. Pula as famílias reservadas para as fraudes (ATTACK_FAMILIES), que nunca sacam.
+ * O nullifier é calculado aqui, com o segredo da família: é o script de ataque ou a demo,
+ * não o celular da família.
  */
 export async function unclaimedFamily(campaignId: number, skip = 0): Promise<number> {
   const aid = await clientFor("aid");
@@ -188,10 +190,33 @@ export async function unclaimedFamily(campaignId: number, skip = 0): Promise<num
   const scope = scopeOf(contractId("aid"), campaignId);
   let seen = 0;
   for (const [i, f] of loadRegistry().entries()) {
-    if (!leaves.includes(f.leaf) || !fitsCriteria(f, criteria)) continue;
+    if (isAttackFamily(i + 1) || !leaves.includes(f.leaf) || !fitsCriteria(f, criteria)) continue;
     const nullifier_hash = await poseidon2(f.nullifierKey, scope);
     if (await read<boolean>(aid, "is_spent", { campaign_id: campaignId, nullifier_hash })) continue;
     if (seen++ === skip) return i + 1;
   }
   throw new Error(`não há ${skip + 1} famílias que ainda podem sacar na campanha ${campaignId}`);
+}
+
+/**
+ * A família reservada para as fraudes na campanha (ATTACK_FAMILIES, scripts/lib/demo-v3.ts).
+ * Ela nunca saca, então uma fraude enviada à rede com o nullifier dela não liga carteira
+ * nenhuma a um saque. Confere na rede que ela está na raiz da campanha, cumpre os critérios
+ * gravados (a prova de controle tem de valer) e não sacou.
+ */
+export async function attackFamily(campaignId: number): Promise<number> {
+  const n = attackFamilyFor(campaignId);
+  const aid = await clientFor("aid");
+  const s = await read<CampaignStatsV3>(aid, "stats", { campaign_id: campaignId });
+  const f = registryFamily(n);
+  const leaves = (await leavesOf(aid)).slice(0, s.enrolled);
+  const criteria = { municipios: s.municipios.map(Number), rendaMax: Number(s.renda_max) };
+  if (!leaves.includes(f.leaf) || !fitsCriteria(f, criteria)) {
+    throw new Error(`a família reservada ${n} não consegue provar na campanha ${campaignId}`);
+  }
+  const nullifier_hash = await poseidon2(f.nullifierKey, scopeOf(contractId("aid"), campaignId));
+  if (await read<boolean>(aid, "is_spent", { campaign_id: campaignId, nullifier_hash })) {
+    throw new Error(`a família reservada ${n} sacou na campanha ${campaignId}, e ela nunca devia sacar`);
+  }
+  return n;
 }

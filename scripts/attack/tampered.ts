@@ -6,11 +6,11 @@
 import { intFlag } from "../lib/args.ts";
 import { claimArgs } from "../lib/claim-package.ts";
 import { makeClaim } from "../lib/make-claim.ts";
-import { expectRejected, forged, simulateClaim, unclaimedFamily } from "./common.ts";
+import { expectRejected, forged, simulateClaim, attackFamily } from "./common.ts";
 
-// Sem --family, uma família que ainda pode sacar na campanha (a prova de controle tem de valer).
+// Sem --family, a família reservada para as fraudes (nunca saca; a prova de controle vale).
 const campaignId = intFlag("campaign", 1);
-const family = intFlag("family", 0) || (await unclaimedFamily(campaignId, 0));
+const family = intFlag("family", 0) || (await attackFamily(campaignId));
 const { pkg } = await makeClaim({ campaignId, family });
 const valid = claimArgs(pkg);
 if ((await simulateClaim(valid)) !== undefined) throw new Error("o pacote de controle deveria ser aceito");

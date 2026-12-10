@@ -74,8 +74,30 @@ export async function planClaim(opts: {
 /** Os arquivos do circuito claim: main.wasm (witness) e circuit_final.zkey (chave de prova). */
 export type CircuitFiles = { wasm: Uint8Array; zkey: Uint8Array };
 
+/**
+ * Os 17 nós do caminho, da folha (o compromisso) até a raiz: em cada nível, o hash do nó
+ * com o irmão, na ordem que o bit do índice manda (a mesma convenção do circuito e da
+ * árvore dos scripts). O último é a raiz que a prova afirma.
+ */
+export async function climb(hash2: Poseidon["poseidon2"], leaf: bigint, siblings: bigint[], index: number): Promise<bigint[]> {
+  const nodes = [leaf];
+  for (let i = 0; i < siblings.length; i++) {
+    const node = nodes[i];
+    nodes.push((index >> i) & 1 ? await hash2(siblings[i], node) : await hash2(node, siblings[i]));
+  }
+  return nodes;
+}
+
 export type StepId = "wallet" | "tree" | "circuit" | "prove" | "relayer" | "submit" | "balance";
-export type StepEvent = { id: StepId; status: "running" | "done"; detail?: Record<string, string | number> };
+export type StepEvent = {
+  id: StepId;
+  status: "running" | "done";
+  detail?: Record<string, string | number>;
+  /** No fim do passo "tree": o plano (folha, caminho, raiz), que fica só no navegador. */
+  plan?: ClaimPlan;
+  /** No fim do passo "prove": o pacote que vai para o relayer. */
+  pkg?: ClaimPackage;
+};
 
 export type ProvedPackage = {
   plan: ClaimPlan;
@@ -115,7 +137,7 @@ export async function proveFor(opts: {
     onChainRoot: stats.root,
     recipient: wallet.publicKey(),
   });
-  step({ id: "tree", status: "done", detail: { position: plan.leafIndex + 1, enrolled: plan.enrolled } });
+  step({ id: "tree", status: "done", detail: { position: plan.leafIndex + 1, enrolled: plan.enrolled }, plan });
 
   step({ id: "circuit", status: "running" });
   const circuit = await opts.loadCircuit();
@@ -123,14 +145,13 @@ export async function proveFor(opts: {
 
   step({ id: "prove", status: "running" });
   const proved = await proveClaim(plan.input, plan, circuit.wasm, circuit.zkey);
-  step({ id: "prove", status: "done", detail: { ms: Math.round(proved.ms) } });
-
   const pkg = claimPackage({
     campaignId: opts.campaignId,
     recipient: wallet.publicKey(),
     nullifierHash: plan.nullifierHash,
     proof: proved.bytes,
   });
+  step({ id: "prove", status: "done", detail: { ms: Math.round(proved.ms) }, pkg });
   return { plan, wallet, proved, pkg };
 }
 

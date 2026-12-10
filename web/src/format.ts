@@ -30,6 +30,16 @@ export function utcDate(seconds: bigint, lang: Lang): string {
   return `${text} UTC`;
 }
 
+/** Instante do ledger (segundos) só com a data, em UTC. */
+export function utcDay(seconds: bigint, lang: Lang): string {
+  return new Date(Number(seconds) * 1000).toLocaleDateString(lang === "pt" ? "pt-BR" : "en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 /** Milissegundos em segundos, com uma casa (vírgula em português). */
 export function seconds(ms: number, lang: Lang): string {
   return (ms / 1000).toLocaleString(lang === "pt" ? "pt-BR" : "en-US", {

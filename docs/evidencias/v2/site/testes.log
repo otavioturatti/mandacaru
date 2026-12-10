@@ -1,5 +1,5 @@
 $ npm test
-# 2026-12-10T12:43:57Z, branch site, antes do commit
+# 2026-12-10T13:36:22Z, branch site, antes do commit do redesenho visual
 
 > mandacaru@0.1.0 test
 > npm run test:ts && npm run test:contracts
@@ -16,59 +16,59 @@ build/hash2_js pronto
 
  RUN  v5.1.2 /home/dumdu/mandacaru-site
 
- ✓ tests/lib/secret-dir.test.ts (6 tests) 874ms
+ ✓ tests/lib/secret-dir.test.ts (6 tests) 1272ms
    ✓ withSecretDir (onde o input com os segredos da família vive durante a prova) (6)
-     ✓ um SIGINT no meio da prova apaga a pasta e encerra o processo com código 130 503ms
-     ✓ um SIGTERM no meio da prova apaga a pasta e encerra o processo com código 143 351ms
- ✓ tests/lib/witness.test.ts (1 test) 2728ms
+     ✓ um SIGINT no meio da prova apaga a pasta e encerra o processo com código 130 768ms
+     ✓ um SIGTERM no meio da prova apaga a pasta e encerra o processo com código 143 466ms
+ ✓ tests/lib/witness.test.ts (1 test) 2905ms
    ✓ witnessCalculator (1)
-     ✓ vários processos carregando ao mesmo tempo não se atropelam (corrida no .cjs) 2723ms
- ✓ tests/circuit/r1cs.test.ts (10 tests) 1993ms
- ✓ tests/lib/make-claim.test.ts (2 tests) 688ms
+     ✓ vários processos carregando ao mesmo tempo não se atropelam (corrida no .cjs) 2897ms
+ ✓ tests/circuit/r1cs.test.ts (10 tests) 2005ms
+ ✓ tests/lib/make-claim.test.ts (2 tests) 687ms
    ✓ makeClaim (o lado da família) (2)
-     ✓ com destinatário dado: do começo ao pacote gravado, lê só a lista e os totais, nunca o is_spent do próprio nullifier 480ms
- ✓ tests/lib/open-campaign.test.ts (5 tests) 506ms
+     ✓ com destinatário dado: do começo ao pacote gravado, lê só a lista e os totais, nunca o is_spent do próprio nullifier 463ms
+ ✓ tests/circuit/claim.test.ts (7 tests) 455ms
+ ✓ tests/lib/open-campaign.test.ts (5 tests) 565ms
    ✓ rootMatchesCommitments (retomada com a campanha já aberta) (1)
-     ✓ aceita só a raiz da árvore dos compromissos, na ordem e completos 487ms
- ✓ tests/circuit/claim.test.ts (7 tests) 523ms
- ✓ tests/lib/tree.test.ts (3 tests) 373ms
+     ✓ aceita só a raiz da árvore dos compromissos, na ordem e completos 547ms
+ ✓ tests/lib/tree.test.ts (3 tests) 419ms
    ✓ tree (3)
-     ✓ com 3 folhas, a raiz recalculada a partir de path(i) é a mesma para i = 0, 1, 2 322ms
- ✓ tests/lib/poseidon.test.ts (7 tests) 213ms
- ✓ tests/lib/commitments.test.ts (7 tests) 146ms
- ✓ tests/lib/family.test.ts (2 tests) 197ms
- ✓ tests/lib/field.test.ts (8 tests) 70ms
- ✓ tests/lib/funding.test.ts (22 tests) 40ms
- ✓ tests/lib/claim-package.test.ts (2 tests) 14ms
- ✓ tests/circuit/prove.test.ts (1 test) 4892ms
+     ✓ com 3 folhas, a raiz recalculada a partir de path(i) é a mesma para i = 0, 1, 2 361ms
+ ✓ tests/lib/poseidon.test.ts (7 tests) 205ms
+ ✓ tests/lib/family.test.ts (2 tests) 192ms
+ ✓ tests/lib/commitments.test.ts (7 tests) 107ms
+ ✓ tests/lib/funding.test.ts (22 tests) 65ms
+ ✓ tests/lib/field.test.ts (8 tests) 79ms
+ ✓ tests/lib/wasm-check.test.ts (10 tests) 35ms
+ ✓ tests/circuit/prove.test.ts (1 test) 4951ms
    ✓ proveClaim (o que sobra no disco depois de uma prova) (1)
-     ✓ nenhum .wtns e nenhum arquivo com os segredos da família em .artifacts/zk/claim/ (com subpastas) nem no diretório temporário da prova 4888ms
- ✓ tests/site/chain.test.ts (4 tests) 23ms
- ✓ tests/lib/stellar.test.ts (7 tests) 20ms
- ✓ tests/lib/tree-vectors.test.ts (1 test) 5896ms
+     ✓ nenhum .wtns e nenhum arquivo com os segredos da família em .artifacts/zk/claim/ (com subpastas) nem no diretório temporário da prova 4939ms
+ ✓ tests/site/chain.test.ts (4 tests) 24ms
+ ✓ tests/lib/ttl.test.ts (4 tests) 29ms
+ ✓ tests/lib/audit.test.ts (7 tests) 18ms
+ ✓ tests/lib/stellar.test.ts (7 tests) 21ms
+ ✓ tests/lib/tree-vectors.test.ts (1 test) 6804ms
    ✓ vetores da árvore do contrato aid (1)
-     ✓ contracts/aid/src/tree_vectors.rs está em dia com scripts/lib/tree.ts 5889ms
- ✓ tests/lib/audit.test.ts (7 tests) 16ms
- ✓ tests/lib/wasm-check.test.ts (10 tests) 41ms
- ✓ tests/lib/ttl.test.ts (4 tests) 38ms
- ✓ tests/lib/proof.test.ts (1 test) 9ms
- ✓ tests/smoke-config.test.ts (3 tests) 12ms
- ✓ tests/site/site.test.ts (16 tests) 6946ms
+     ✓ contracts/aid/src/tree_vectors.rs está em dia com scripts/lib/tree.ts 6791ms
+ ✓ tests/lib/claim-package.test.ts (2 tests) 16ms
+ ✓ tests/lib/proof.test.ts (1 test) 11ms
+ ✓ tests/smoke-config.test.ts (3 tests) 14ms
+ ✓ tests/site/site.test.ts (18 tests) 7876ms
    ✓ árvore do site (1)
-     ✓ mesma raiz e mesmos caminhos que a árvore dos scripts 1359ms
+     ✓ mesma raiz e mesmos caminhos que a árvore dos scripts 1707ms
+   ✓ o caminho que o site desenha (1)
+     ✓ sobe da folha até a raiz da árvore dos scripts, nível a nível 930ms
    ✓ saque no site x saque dos scripts (mesmo segredo) (4)
-     ✓ mesmo nullifier, mesma raiz e as mesmas entradas da prova que o makeClaim montaria 325ms
-     ✓ recusa credencial fora da lista e raiz que não é a da lista publicada 330ms
-     ✓ a prova do site verifica com a VK versionada, com os mesmos sinais públicos, e os bytes são os do proofBytes dos scripts 4313ms
- ✓ tests/circuit/keys.test.ts (3 tests) 29496ms
+     ✓ a prova do site verifica com a VK versionada, com os mesmos sinais públicos, e os bytes são os do proofBytes dos scripts 4108ms
+ ✓ tests/circuit/keys.test.ts (3 tests) 30078ms
    ✓ chaves do circuito claim (3)
-     ✓ a zkey versionada exporta a mesma verification_key.json 2012ms
-     ✓ a zkey deriva deste main.r1cs e do ptau versionado (snarkjs zkey verify) 27250ms
+     ✓ a zkey versionada exporta a mesma verification_key.json 2011ms
+     ✓ a zkey deriva deste main.r1cs e do ptau versionado (snarkjs zkey verify) 27840ms
 
  Test Files  24 passed (24)
-      Tests  139 passed (139)
-   Start at  12:43:59
-   Duration  31.20s (tests 78%, import 20%, transform 2%)
+      Tests  141 passed (141)
+   Start at  13:35:23
+   Duration  32.36s (tests 77%, import 20%, transform 3%)
 
 
 > mandacaru@0.1.0 test:contracts
@@ -92,12 +92,12 @@ test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 running 2 tests
 ..
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
 
 
 running 55 tests
 .......................................................
-test result: ok. 55 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.90s
+test result: ok. 55 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.28s
 
 # saída: 0
 
@@ -128,16 +128,24 @@ $ npm run site:build
 
 vite v8.4.2 building client environment for production...
 transforming...
-✓ 218 modules transformed.
+✓ 224 modules transformed.
 rendering chunks...
 computing gzip size...
-web/dist/index.html                          1.20 kB │ gzip:   0.61 kB
-web/dist/zk/claim.wasm                     989.54 kB │ gzip: 511.34 kB
-web/dist/zk/hash2.wasm                   1,130.10 kB │ gzip: 507.66 kB
-web/dist/zk/claim.zkey                   3,533.02 kB
-web/dist/assets/index-BdYACU5W.css           6.99 kB │ gzip:   2.22 kB
-web/dist/assets/browser.esm-DzS0Mvv_.js    224.23 kB │ gzip:  62.23 kB
-web/dist/assets/index-XL-b4uwC.js          645.27 kB │ gzip: 155.94 kB
+web/dist/index.html                                                             1.24 kB │ gzip:   0.62 kB
+web/dist/assets/atkinson-hyperlegible-mono-latin-400-normal-CmMGer93.woff2     10.05 kB
+web/dist/assets/atkinson-hyperlegible-next-latin-400-normal-FfmJh7DR.woff2     12.09 kB
+web/dist/assets/atkinson-hyperlegible-next-latin-700-normal-Dpiyiu63.woff2     12.73 kB
+web/dist/assets/atkinson-hyperlegible-mono-latin-400-normal-Cmjm2dBj.woff      12.76 kB
+web/dist/assets/atkinson-hyperlegible-next-latin-400-normal-DPp7N0cD.woff      14.94 kB
+web/dist/assets/atkinson-hyperlegible-next-latin-700-normal-C2qZD_Q9.woff      15.64 kB
+web/dist/assets/gloock-latin-400-normal-DCcIaDhi.woff                          21.84 kB
+web/dist/assets/gloock-latin-400-normal-3dTk9V3B.woff2                         26.35 kB
+web/dist/zk/claim.wasm                                                        989.54 kB │ gzip: 511.34 kB
+web/dist/zk/hash2.wasm                                                      1,130.10 kB │ gzip: 507.66 kB
+web/dist/zk/claim.zkey                                                      3,533.02 kB
+web/dist/assets/index-MgXeu1-5.css                                             15.11 kB │ gzip:   4.37 kB
+web/dist/assets/browser.esm-CcTalce6.js                                       224.23 kB │ gzip:  62.23 kB
+web/dist/assets/index-VgSc1XAh.js                                             657.61 kB │ gzip: 160.13 kB
 
-✓ built in 343ms
+✓ built in 421ms
 # saída: 0

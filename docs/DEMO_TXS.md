@@ -149,6 +149,15 @@ Os dois saques usam os módulos de `web/src/lib/`: a prova é gerada fora de qua
 
 Depois dos dois, a campanha 4 ficou com 2 de 100 saques, 20 BRLt pagos e 980 BRLt de saldo, conferidos por leituras independentes no fim do log do navegador. O pacote do saque do e2e (sem segredo nenhum: campanha, destinatário, nullifier e prova) está em [`web/public/demo/saque-ja-feito.json`](../web/public/demo/saque-ja-feito.json), e o site o usa na fraude (a) quando o visitante ainda não sacou.
 
+Depois do redesenho visual do site, mais dois saques pelo Google Chrome, com o mesmo código de `web/src/lib/` e a mesma conta descartável criada na hora para enviar cada um:
+
+| | Credencial | Prova gerada em | Transação |
+|---|---|---|---|
+| Saque e fraudes conferidos na nova interface | nº 22 | 2,0 s | [`2ac4b549...`](https://stellar.expert/explorer/testnet/tx/2ac4b549bd812d0b120f40d16d2346d828e8b716c10f327314c39a4a4144483c) |
+| Saque das capturas de tela finais | nº 52 | 2,6 s | [`91f7483e...`](https://stellar.expert/explorer/testnet/tx/91f7483e0e8e66df284bb8cb38216fd1d3c8ef659a74a31830b28eaf1db3e9b5) |
+
+Com eles, a campanha 4 ficou com 4 de 100 saques, 40 BRLt pagos e 960 BRLt de saldo, conferidos por leituras independentes no fim de [`evidencias/v2/site/navegador-redesenho-testnet.log`](evidencias/v2/site/navegador-redesenho-testnet.log); os registros das duas transações estão em `evidencias/horizon/`.
+
 #### Fraudes, só simuladas
 
 Nos dois casos, as três fraudes da seção 3 do site foram recusadas pelo contrato na simulação, com o estado conferido antes e depois:

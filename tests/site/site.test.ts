@@ -23,7 +23,8 @@ import { buildTree } from "../../scripts/lib/tree.ts";
 import { CONTRACTS, DEMO_CAMPAIGN, DEMO_CREDENTIALS_FILE, SPENT_PACKAGE_FILE } from "../../web/src/config.ts";
 import { money } from "../../web/src/format.ts";
 import { keysOf, setLang, t } from "../../web/src/i18n.ts";
-import { nullifierOf, planClaim } from "../../web/src/lib/claim.ts";
+import { climb, nullifierOf, planClaim } from "../../web/src/lib/claim.ts";
+import { cellCenter, flowerTraits, JITTER, PETAL_COUNTS } from "../../web/src/lib/flowers.ts";
 import { parseDemoCredentials } from "../../web/src/lib/credentials.ts";
 import { campaignStateKey } from "../../web/src/lib/panel.ts";
 import { poseidonFromWasm, proveClaim } from "../../web/src/lib/zk.ts";
@@ -57,6 +58,45 @@ describe("árvore do site", () => {
       expect(ours.root).toBe(theirs.root);
       for (const i of [0, n - 1, Math.floor(n / 2)]) expect(ours.path(i)).toEqual(theirs.path(i));
     }
+  });
+});
+
+describe("o caminho que o site desenha", () => {
+  it("sobe da folha até a raiz da árvore dos scripts, nível a nível", async () => {
+    for (const n of [1, 5, 100]) {
+      const leaves = Array.from({ length: n }, () => randomField());
+      const tree = await buildTree(leaves);
+      for (const i of [0, n - 1, Math.floor(n / 2)]) {
+        const path = tree.path(i);
+        const nodes = await climb(site.poseidon2, leaves[i], path.siblings, path.index);
+        expect(nodes).toHaveLength(17);
+        expect(nodes[0]).toBe(leaves[i]);
+        expect(nodes[16]).toBe(tree.root);
+        // o nó do nível 1 é o hash da folha com a irmã, na ordem do bit 0 do índice
+        const [l, r] = i % 2 === 0 ? [leaves[i], path.siblings[0]] : [path.siblings[0], leaves[i]];
+        expect(nodes[1]).toBe(await poseidon2(l, r));
+      }
+    }
+  });
+});
+
+describe("as flores do campo", () => {
+  it("vêm só do compromisso, ficam dentro dos limites e variam sem que nenhuma se destaque", () => {
+    const commitments = Array.from({ length: 100 }, () => randomField());
+    const traits = commitments.map(flowerTraits);
+    expect(commitments.map(flowerTraits)).toEqual(traits);
+    for (const f of traits) {
+      expect(PETAL_COUNTS).toContain(f.petals);
+      expect(f.rotation).toBeGreaterThanOrEqual(0);
+      expect(f.rotation).toBeLessThan(360 / f.petals);
+      expect(f.scale).toBeGreaterThanOrEqual(0.84);
+      expect(f.scale).toBeLessThanOrEqual(1);
+      expect(Math.abs(f.jx)).toBeLessThanOrEqual(JITTER);
+      expect(Math.abs(f.jy)).toBeLessThanOrEqual(JITTER);
+    }
+    expect(new Set(traits.map((f) => f.petals)).size).toBeGreaterThan(1);
+    expect(cellCenter(0)).toEqual({ x: 20, y: 20 });
+    expect(cellCenter(99)).toEqual({ x: 380, y: 380 });
   });
 });
 
@@ -227,7 +267,8 @@ describe("textos do site", () => {
 
   it("nenhum texto do site usa travessão ou meia-risca", () => {
     const dir = join("web", "src");
-    const files = ["i18n.ts", "main.ts", "config.ts", "format.ts", "styles.css", "lib/claim.ts", "lib/chain.ts"];
+    const files = readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((f) => /\.(ts|css)$/.test(f));
+    expect(files.length).toBeGreaterThan(10);
     for (const f of files) expect(readFileSync(join(dir, f), "utf8")).not.toMatch(/[\u2013\u2014]/);
     expect(readFileSync(join("web", "index.html"), "utf8")).not.toMatch(/[\u2013\u2014]/);
   });

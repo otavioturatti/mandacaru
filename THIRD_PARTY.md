@@ -66,6 +66,18 @@ O `npm run site:build` junta no pacote publicado no GitHub Pages, sem alterar, c
 
 Como o pacote do site inclui código GPL-3.0, o pacote publicado, como um todo, segue os termos da GPL-3.0; o código-fonte correspondente é este repositório, e o MIT do nosso código é compatível com ela. Os scripts de linha de comando usam o `snarkjs` como dependência e não redistribuem nada dele.
 
+## Fontes do site (`web/`)
+
+O site usa três famílias de fontes, todas sob a SIL Open Font License 1.1 (OFL-1.1), instaladas pelos pacotes do Fontsource (dependências de desenvolvimento, versões travadas no `package-lock.json`). O `npm run site:build` copia os arquivos `woff2` e `woff` do subconjunto latino para o pacote publicado, sem alterar; nada é carregado de CDN. O texto completo da licença está em `node_modules/@fontsource/<pacote>/LICENSE` depois do `npm ci`.
+
+| Fonte | Pacote | Autores | Uso no site |
+|---|---|---|---|
+| Gloock | `@fontsource/gloock` 5.3.1 | The Gloock Project Authors ([duartp/gloock](https://github.com/duartp/gloock)) | títulos |
+| Atkinson Hyperlegible Next | `@fontsource/atkinson-hyperlegible-next` 5.3.1 | The Atkinson Hyperlegible Next Project Authors ([googlefonts/atkinson-hyperlegible-next](https://github.com/googlefonts/atkinson-hyperlegible-next)) | texto |
+| Atkinson Hyperlegible Mono | `@fontsource/atkinson-hyperlegible-mono` 5.3.1 | The Atkinson Hyperlegible Mono Project Authors ([googlefonts/atkinson-hyperlegible-next-mono](https://github.com/googlefonts/atkinson-hyperlegible-next-mono)) | hashes e endereços |
+
+A OFL permite empacotar e redistribuir as fontes junto com o site; os nomes das fontes não foram alterados.
+
 ## Textos das licenças MIT
 
 ### ymcrcat/soroban-privacy-pools

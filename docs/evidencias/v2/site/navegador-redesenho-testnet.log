@@ -1,0 +1,96 @@
+# Saques e fraudes pelo site redesenhado, num navegador de verdade (10/12/2026, 13:25 a 13:40 UTC)
+#
+# Site: `npm run site:build` e `npx vite preview web --port 4173` na VM, aberto no Google
+# Chrome (Windows 11) por um túnel SSH em http://localhost:4173/mandacaru/, dentro de um
+# iframe de 1440 px de largura (e depois de 390 px e 360 px, para o celular) na própria
+# página. Nenhuma chave do projeto: a prova, a carteira nova e a conta descartável do
+# relayer foram geradas no navegador. Os textos abaixo são os que a página mostrou; os
+# endereços completos foram conferidos depois nas leituras do fim e no registro da
+# transação no Horizon (docs/evidencias/horizon/).
+
+## 1. Primeiro saque (credencial nº 22, botão "Gerar a prova e sacar")
+
+Antes: "A credencial nº 22 ainda não sacou." O campo do topo dizia "Duas destas 100
+famílias já receberam o auxílio. Nem a rede sabe quais."
+
+Passos (todos concluídos):
+  1 Criar uma carteira nova
+  2 Montar o caminho até a raiz: folha 22 de 100
+  3 Baixar o circuito: 4,5 MB conferidos pelo sha256
+  4 Gerar a prova: 2,0 s no seu navegador
+  5 Criar o relayer descartável: conta nova, paga pelo friendbot
+  6 Enviar o saque: aceito pelo contrato
+  7 Conferir o saldo: 10,00 BRLt na carteira nova
+
+Só no seu navegador: os dois segredos da credencial, a carteira nova (GAAV6AES…AWIULU) e os
+17 nós do caminho, da folha até a raiz 2b75afdccd…99f61e ("Igual à raiz gravada no
+contrato."), acesos nível a nível enquanto a prova era calculada. Quando a prova saiu, a
+flor da credencial voltou para o meio das outras.
+
+O que a rede vê: campanha 4, raiz 2b75afdccd…99f61e, nullifier 6a901fda84…0d1f31,
+destinatário GAAV6AES…AWIULU, prova (a, b, c), enviado por GBY26MW4…3J557Z (conta
+descartável, criada agora), transação 2ac4b549…44483c, saldo da carteira nova 10,00 BRLt.
+"A carteira nova recebeu 10,00 BRLt sem assinar nada."
+
+Transação: 2ac4b549bd812d0b120f40d16d2346d828e8b716c10f327314c39a4a4144483c
+  https://stellar.expert/explorer/testnet/tx/2ac4b549bd812d0b120f40d16d2346d828e8b716c10f327314c39a4a4144483c
+
+## 2. Tente enganar o contrato (só simulação), depois do primeiro saque
+
+Sacar duas vezes com a mesma credencial ("Usa o saque que você acabou de fazer: 2ac4b549…483c")
+  Carimbo: Recusado: saque repetido (erro 7)
+  Nada mudou na rede. Nullifier gasto: sim antes, sim depois. Saldo de quem receberia: 10,00 BRLt.
+
+Desviar o dinheiro para outra carteira
+  Sem a fraude, o mesmo pacote seria aceito.
+  Carteira do ladrão: GCWNN624…Z7OD2I
+  Carimbo: Recusado: prova inválida (erro 8)
+  Nada mudou na rede. Nullifier gasto: não antes, não depois. Saldo de quem receberia: 0,00 BRLt.
+
+Adulterar a prova ("Parte de uma prova válida da credencial nº 41, gerada em 0,9 s e não enviada.")
+  Sem a fraude, o mesmo pacote seria aceito.
+  Carimbo: Recusado: prova inválida (erro 8)
+  Nada mudou na rede. Nullifier gasto: não antes, não depois. Saldo de quem receberia: 0,00 BRLt.
+
+## 3. Segundo saque (credencial nº 52), para as capturas finais
+
+Antes: "Três destas 100 famílias já receberam o auxílio. Nem a rede sabe quais."
+Passos concluídos; prova gerada em 2,6 s; folha 52 de 100; carteira nova GBVAW24G…A2UAAW;
+enviado por GCNLABLR…GLA5MH; nullifier 3bf20a9878…4257e1; 10,00 BRLt na carteira nova.
+Depois: "A credencial nº 52 já sacou. Escolha outra."
+
+Transação: 91f7483e0e8e66df284bb8cb38216fd1d3c8ef659a74a31830b28eaf1db3e9b5
+  https://stellar.expert/explorer/testnet/tx/91f7483e0e8e66df284bb8cb38216fd1d3c8ef659a74a31830b28eaf1db3e9b5
+
+As três fraudes de novo, com o mesmo resultado: erro 7 no saque repetido (usando 91f7483e…e9b5),
+erro 8 na troca de carteira (ladrão GA5Q32TO…F3YHRS, controle aceito) e erro 8 na prova
+adulterada (prova válida da credencial nº 96, 0,7 s, não enviada, controle aceito).
+
+## 4. Também conferido no navegador
+
+- Painel "Confira você mesmo": campanha 4 com 4 saques, 40,00 BRLt pagos, saldo 960,00 BRLt;
+  raiz recalculada no navegador igual à do contrato nas campanhas 1 a 4.
+- Campo do topo: passar o mouse e as setas do teclado mostram o compromisso de cada flor
+  ("Compromisso nº 12 da lista publicada 1ee9d43697ece4aa…562d4a75b1"); o foco do teclado
+  fica visível no campo, nos botões e nos links.
+- Inglês (?lang=en): "Three of these 100 families have already received the aid. Not even
+  the network knows which."
+- Larguras de 390 px e 360 px: scrollWidth = clientWidth (375 e 345, com a barra de
+  rolagem do iframe), nenhum elemento passa da borda.
+- Console: nenhum erro nem exceção.
+
+## 5. Leituras independentes, depois (VM, scripts/lib/stellar.ts e RPC getTransaction)
+
+tx 2ac4b549bd812d0b120f40d16d2346d828e8b716c10f327314c39a4a4144483c
+  status SUCCESS, ledger 6177128, 2026-12-10T13:28:10Z
+  source GBY26MW4CYF6U4YDK6PDYN2AMEASKVPHGVVLQJBNWZC7XLQLZT3J557Z
+  claim(campaign 4, recipient GAAV6AESVFR55QFU4SVZ5EUSWRJ25SVEEMUOQDUDUJ3WV7N5L2AWIULU, nullifier 6a901fda843e24c831a9fa3486c8bf4ba03c4da7fa5ceeb7e171afebdf0d1f31)
+  token.balance(GAAV6AESVFR55QFU4SVZ5EUSWRJ25SVEEMUOQDUDUJ3WV7N5L2AWIULU) = 10,00 BRLt
+  aid.is_spent(4, 6a901fda...) = true
+tx 91f7483e0e8e66df284bb8cb38216fd1d3c8ef659a74a31830b28eaf1db3e9b5
+  status SUCCESS, ledger 6177170, 2026-12-10T13:31:40Z
+  source GCNLABLRT343IR64TCTFSLHYXCIAHWZHRT2ZA3JYSQC2MZOJTOGLA5MH
+  claim(campaign 4, recipient GBVAW24G75X5KVAAMANY3TSY6ZVAM2F2MBH7YOF6GMT2X45JL2A2UAAW, nullifier 3bf20a9878f133068ab0734205dafdb3fe115608b1ce7668ee8b8efa234257e1)
+  token.balance(GBVAW24G75X5KVAAMANY3TSY6ZVAM2F2MBH7YOF6GMT2X45JL2A2UAAW) = 10,00 BRLt
+  aid.is_spent(4, 3bf20a98...) = true
+aid.stats(4): 4 de 100 saques, 40,00 BRLt pagos, saldo 960,00 BRLt

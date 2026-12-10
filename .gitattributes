@@ -1,7 +1,7 @@
-*.ptau binary
-*.zkey binary
-*.r1cs binary
-*.sh text eol=lf
-*.md text eol=lf
-*.yml text eol=lf
-ESTADO text eol=lf
+# Fim de linha LF também em checkouts no Windows, para os sha256 e o cmp do README baterem.
+* text=auto eol=lf
+*.ptau -text
+*.zkey -text
+*.r1cs -text
+# Cópias sem edição dos logs do Actions: nunca converter.
+registros/actions/** -text

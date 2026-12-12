@@ -128,7 +128,7 @@ O `npm run site:e2e` usa os módulos de `web/src/lib/`: a prova é gerada pelos 
 |---|---|---|---|---|---|
 | `npm run site:e2e` (Node, VM) | nº 2 (44, Porto Alegre/RS, R$ 150) | 2,3 s | `GAHGGKZPKB4G5LMEMUAYGYDZZU5LID4I26KAFB7CRVM5R75G7P4Y3RVO` | `GCNN4YP4YZXJQIEEHHOINJT5VWWASCVMCEA5QSRBACIQV7ELLRUFBNLJ` | [`c70ff732...`](https://stellar.expert/explorer/testnet/tx/c70ff732b16f1f294fb872038372ea4d2438e008bf39a03c3c2dba7a5653e0b4) |
 
-Saída em [`evidencias/v3/site/e2e-testnet.log`](evidencias/v3/site/e2e-testnet.log); registro do Horizon em `evidencias/horizon/` (lista em [`evidencias/v3/site/horizon-registros.log`](evidencias/v3/site/horizon-registros.log)). Depois dele, a campanha 4 ficou com 2 de 80 saques (contando o da família 43), 20 BRLt pagos e 780 BRLt de saldo.
+Saída em [`evidencias/v3/site/e2e-testnet.log`](evidencias/v3/site/e2e-testnet.log); registro do Horizon em `evidencias/horizon/` (lista em [`evidencias/v3/site/horizon-registros.log`](evidencias/v3/site/horizon-registros.log)). Depois dele (21:43:11 UTC de 10/12/2026), a campanha 4 ficou com 2 de 80 saques (contando o da família 43), 20 BRLt pagos e 780 BRLt de saldo. **Esses números mudam com o uso do site:** em 12/12/2026 às 22:28 UTC, `stats(4)` dava 3 de 80 saques, 30 BRLt pagos e 770 BRLt de saldo; o terceiro é o saque da credencial nº 3 (família 45), às 23:06:41 UTC de 10/12, gravado para o vídeo ([`8a470817...`](https://stellar.expert/explorer/testnet/tx/8a4708170fe38d233398d1e543d1ba938a263a7557f9b8669dddc102d7306f45)). O site (na linha de números abaixo do campo de flores) e o `npm run verify-root` mostram sempre o valor atual.
 
 #### Fraudes
 
@@ -142,7 +142,7 @@ No `site:e2e`, as cinco fraudes da seção "Tentar enganar" deram o resultado es
 | Família de fora da regra tenta sacar | **sem prova**: o witness falha em `AssertInList` (`criteria.circom:20`) com o município fora da lista (nº 8, Curitiba/PR) ou em `AssertLessEqThan` (`criteria.circom:34`) com a renda acima do limite (nº 4, Patos/PB, R$ 790); nenhuma transação |
 | Usar a prova numa campanha com outras regras (a 1, Enchente RS) | `InvalidProof` (#8), simulação, com controle; o site aponta a transação FAILED real [`bda1d3a6...`](https://stellar.expert/explorer/testnet/tx/bda1d3a65d4fbbeb1e5565fc5b322974bb8f2bbc45af66e0e9e86b77ceb73168), uma prova válida da campanha 1 enviada à 3 |
 
-A prova válida usada nas fraudes (credencial nº 3) não foi enviada: o nullifier dela continua livre.
+A prova válida usada nas fraudes do `site:e2e` (credencial nº 3) não foi enviada naquele momento. A credencial nº 3 sacou depois, às 23:06:41 UTC de 10/12/2026, no saque gravado para o vídeo ([`8a470817...`](https://stellar.expert/explorer/testnet/tx/8a4708170fe38d233398d1e543d1ba938a263a7557f9b8669dddc102d7306f45)); desde então, o nullifier dela na campanha 4 está gasto.
 
 ## Versão 3 com a chave de desenvolvimento (histórico, 10/12)
 

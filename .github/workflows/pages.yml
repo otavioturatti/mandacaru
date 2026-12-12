@@ -1,20 +1,15 @@
 name: Site (GitHub Pages)
 
 # Publica o site de demonstração (web/) em https://otavioturatti.github.io/mandacaru/.
-# Roda a cada push na main que mexa no site ou no que ele usa (o código compartilhado
-# com os scripts, os tipos, o circuito e as dependências), e manualmente.
+# Só publica um commit da main que passou no CI: roda quando o workflow "CI" termina com
+# sucesso num push à main deste repositório e faz o build exatamente do commit que o CI
+# testou (head_sha do run). Um CI vermelho, um pull request ou um fork não publicam nada.
+# Também roda manualmente (workflow_dispatch), com o commit escolhido na hora.
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
-    paths:
-      - "web/**"
-      - "scripts/lib/**"
-      - "scripts/types/**"
-      - "circuits/**"
-      - ".artifacts/zk/claim/**"
-      - "package.json"
-      - "package-lock.json"
-      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:
@@ -27,11 +22,20 @@ concurrency:
 jobs:
   build:
     name: Build do site
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-24.04
     env:
       CIRCOM: ${{ github.workspace }}/.tools/circom
     steps:
+      # No workflow_run, o commit que o CI testou; no manual, o escolhido ao disparar.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:

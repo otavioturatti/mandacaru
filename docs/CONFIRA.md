@@ -22,11 +22,11 @@ git clone https://github.com/otavioturatti/mandacaru.git && cd mandacaru
 npm ci && npm test
 ```
 
-Esperado (trecho de [`evidencias/v3/clone-limpo.log`](evidencias/v3/clone-limpo.log), clone limpo de 10/12/2026): o vitest com 34 arquivos e 298 testes, depois o `ctg build` e os testes do token (6), do verifier (5) e do aid (74), com saída 0.
+Esperado (trecho de [`evidencias/v3/testes-finais.log`](evidencias/v3/testes-finais.log), de 12/12/2026): o vitest com 36 arquivos e 318 testes, depois o `ctg build` e os testes do token (6), do verifier (5) e do aid (74), com saída 0.
 
 ```text
- Test Files  34 passed (34)
-      Tests  298 passed (298)
+ Test Files  36 passed (36)
+      Tests  318 passed (318)
 test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.73s
 test result: ok. 74 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.17s
@@ -104,7 +104,7 @@ Abra <https://otavioturatti.github.io/mandacaru/?reserva=1>. O site lê a campan
 
 Six steps, no key, no account. Run them on Ubuntu 24.04 x86_64 with the tools from [README step 1](../README.md#1-ferramentas); steps 5 and 6 need only a browser. Start step 1 first and do 5 and 6 while it runs. Expected outputs are in the Portuguese sections above.
 
-1. **Tests, about 7 min:** `npm ci && npm test`. Expect `Test Files 34 passed (34)`, `Tests 298 passed (298)`, then `test result: ok` for the token (6), verifier (5) and aid (74).
+1. **Tests, about 7 min:** `npm ci && npm test`. Expect `Test Files 36 passed (36)`, `Tests 318 passed (318)`, then `test result: ok` for the token (6), verifier (5) and aid (74).
 2. **Deployed code, about 5 s:** `npm run check:wasm`. Expect three `✓ ... igual ao código on-chain` lines (token `00d3a917...`, verifier `ceb76c29...`, aid `9a9e8013...`), the aid calling that verifier and token, and a final `✓`. No contract has `upgrade`.
 3. **Public audit, about 5 s:** `npm run verify-root`. Expect 142 leaves, registry root `11f75585...3783` recomputed equal to the on-chain one, and a final `✓ Campanhas 1, 2, 3, 4: ...`. Campaign 4's claims and balance change as the site is used: on Dec 12, 2026, at 22:28 UTC, `stats(4)` read 3 of 80 claims, 30 BRLt paid, 770 BRLt left; the site and the command show the current value.
 4. **Ceremony, 35 to 45 s:** `npx ctg zk verify-ceremony claim`. Expect three `✔` lines (artifact hashes, `snarkjs zkey verify`, verification key). **It rewrites `verifiedAt` in `.artifacts/zk/claim/ceremony.json`**, leaving the clone dirty; undo with `git checkout .artifacts/zk/claim/ceremony.json`.

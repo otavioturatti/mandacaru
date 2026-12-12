@@ -2,7 +2,7 @@
 
 O que cada conjunto de testes cobre. Volta para o [README](../README.md).
 
-`npm test` roda 298 testes do vitest (34 arquivos) e os testes dos três contratos: 74 do aid, 5 do verifier e 6 do token (saída de 10/12, no clone limpo da reimplantação da v3 com as chaves da cerimônia MPC, em [`docs/evidencias/v3/clone-limpo.log`](evidencias/v3/clone-limpo.log), seguida do `check:wasm`, do `ctg smoke` e do `verify-root` contra a testnet; o roteiro [`CONFIRA.md`](CONFIRA.md) traz a saída esperada de cada um; a saída anterior, da primeira implantação, está em [`docs/evidencias/v3-chave-dev/testes-finais.log`](evidencias/v3-chave-dev/testes-finais.log)).
+`npm test` roda 318 testes do vitest (36 arquivos) e os testes dos três contratos: 74 do aid, 5 do verifier e 6 do token (saída de 12/12 em [`docs/evidencias/v3/testes-finais.log`](evidencias/v3/testes-finais.log); antes, com 298 testes em 34 arquivos, a de 10/12, no clone limpo da reimplantação da v3 com as chaves da cerimônia MPC, em [`docs/evidencias/v3/clone-limpo.log`](evidencias/v3/clone-limpo.log), seguida do `check:wasm`, do `ctg smoke` e do `verify-root` contra a testnet; o roteiro [`CONFIRA.md`](CONFIRA.md) traz a saída esperada de cada um; a saída anterior, da primeira implantação, está em [`docs/evidencias/v3-chave-dev/testes-finais.log`](evidencias/v3-chave-dev/testes-finais.log)).
 
 | Onde | O que cobre |
 |---|---|

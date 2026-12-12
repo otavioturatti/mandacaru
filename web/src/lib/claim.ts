@@ -4,6 +4,7 @@
 import { Keypair } from "@stellar/stellar-sdk";
 import type { CampaignStatsV3 } from "../../../scripts/lib/aid-types.ts";
 import { claimPackage, type ClaimPackage, type FamilySecrets } from "../../../scripts/lib/shared/claim.ts";
+import { CodedError } from "../../../scripts/lib/shared/coded-error.ts";
 import { recipientHashOf, scopeOf } from "../../../scripts/lib/shared/encoding.ts";
 import type { Poseidon } from "../../../scripts/lib/shared/poseidon.ts";
 import {
@@ -87,24 +88,30 @@ export async function planClaim(opts: {
   const enrolled = Number(opts.stats.enrolled);
   const atOpening = opts.leaves.slice(0, enrolled);
   if (atOpening.length !== enrolled) {
-    throw new Error(`a campanha registra ${enrolled} folhas na abertura, mas só ${opts.leaves.length} estão publicadas`);
+    throw new CodedError(
+      "leavesShort",
+      `a campanha registra ${enrolled} folhas na abertura, mas só ${opts.leaves.length} estão publicadas`,
+      { enrolled, published: opts.leaves.length },
+    );
   }
   const leafIndex = atOpening.indexOf(leaf);
   if (leafIndex < 0) {
-    throw new Error(
-      opts.leaves.includes(leaf)
-        ? `a credencial foi cadastrada depois da abertura da campanha ${opts.campaignId}: não está na raiz dela`
-        : "a credencial não está no cadastro publicado",
-    );
+    throw opts.leaves.includes(leaf)
+      ? new CodedError(
+          "lateCredential",
+          `a credencial foi cadastrada depois da abertura da campanha ${opts.campaignId}: não está na raiz dela`,
+          { campaign: opts.campaignId },
+        )
+      : new CodedError("notEnrolled", "a credencial não está no cadastro publicado");
   }
   const tree = await buildTreeWith(hash2, atOpening);
   if (tree.root !== BigInt(opts.stats.root)) {
-    throw new Error("a raiz da campanha não é a das folhas publicadas até a abertura");
+    throw new CodedError("rootMismatch", "a raiz da campanha não é a das folhas publicadas até a abertura");
   }
   const criteria = criteriaOf(opts.stats);
   const criteriaHash = await criteriaHashWith(hash2, criteria);
   if (criteriaHash !== BigInt(opts.stats.criteria_hash)) {
-    throw new Error("o hash dos critérios gravado não é o dos municípios e da renda máxima publicados");
+    throw new CodedError("criteriaMismatch", "o hash dos critérios gravado não é o dos municípios e da renda máxima publicados");
   }
   const scope = scopeOf(opts.aidId, opts.campaignId);
   const nullifierHash = await hash2(opts.credential.nullifierKey, scope);
@@ -185,7 +192,7 @@ type PlanOptions = { credential: Credential; aidId: string; campaignId: number; 
 /** Lê o cadastro e a campanha na rede e monta o plano da prova para pagar `recipient`. */
 async function planFromChain(opts: PlanOptions, recipient: string): Promise<ClaimPlan> {
   const [leaves, stats] = await Promise.all([leavesOf(), campaignStats(opts.campaignId)]);
-  if (!stats) throw new Error(`a campanha ${opts.campaignId} não existe`);
+  if (!stats) throw new CodedError("campaignMissing", `a campanha ${opts.campaignId} não existe`, { campaign: opts.campaignId });
   return planClaim({ ...opts, leaves, stats, recipient });
 }
 
@@ -200,7 +207,7 @@ export type IneligibleAttempt = { plan: ClaimPlan; refusal: WitnessRefusal; ms: 
  */
 export async function tryIneligible(opts: PlanOptions & { loadCircuit: () => Promise<CircuitFiles> }): Promise<IneligibleAttempt> {
   const plan = await planFromChain(opts, Keypair.random().publicKey());
-  if (plan.fits) throw new Error("esta credencial se encaixa nas regras da campanha");
+  if (plan.fits) throw new CodedError("credentialFits", "esta credencial se encaixa nas regras da campanha");
   const circuit = await opts.loadCircuit();
   const started = performance.now();
   try {
@@ -210,7 +217,7 @@ export async function tryIneligible(opts: PlanOptions & { loadCircuit: () => Pro
     if (refusal) return { plan, refusal, ms: performance.now() - started };
     throw e;
   }
-  throw new Error("o circuito gerou uma prova para uma família de fora da regra");
+  throw new CodedError("ineligibleProved", "o circuito gerou uma prova para uma família de fora da regra");
 }
 
 /** Carteira nova, lista publicada, árvore e prova: o pacote que a família entrega ao relayer. */

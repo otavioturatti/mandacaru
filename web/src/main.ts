@@ -7,6 +7,7 @@ import { hash, type Keypair } from "@stellar/stellar-sdk";
 import type { CampaignStatsV3 } from "../../scripts/lib/aid-types.ts";
 import { CAMPAIGNS, municipioName } from "../../scripts/lib/demo-v3.ts";
 import type { ClaimPackage } from "../../scripts/lib/shared/claim.ts";
+import { CodedError } from "../../scripts/lib/shared/coded-error.ts";
 import { toHex } from "../../scripts/lib/shared/encoding.ts";
 import type { Poseidon } from "../../scripts/lib/shared/poseidon.ts";
 import type { Criteria } from "../../scripts/lib/shared/registry.ts";
@@ -33,6 +34,7 @@ import { ext, h, mono, type Child } from "./dom.ts";
 import { buildField, flowerSprite, type FieldView } from "./field.ts";
 import { hex64, integer, listOf, megabytes, middle, money, reais, seconds, utcDay, utcShortDay } from "./format.ts";
 import { hasKey, lang, setLang, t, type Key, type Lang } from "./i18n.ts";
+import { classifyError } from "./lib/errors.ts";
 import { crossCampaign, replay, swapRecipient, tamperedProof, type AttackOutcome } from "./lib/attacks.ts";
 import { campaignStats, isSpent, leavesOf, listCampaigns, registryStats, type Simulation } from "./lib/chain.ts";
 import {
@@ -93,10 +95,12 @@ const fileStatus: Partial<Record<ZkName, "ok">> = {};
  */
 async function fetchChecked(name: ZkName): Promise<Uint8Array> {
   const res = await fetch(`${BASE}${name}`);
-  if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
+  if (!res.ok) throw new CodedError("download", `${name}: HTTP ${res.status}`, { file: name, status: res.status });
   const bytes = new Uint8Array(await res.arrayBuffer());
   const digest = toHex(Uint8Array.from(hash(bytes as Parameters<typeof hash>[0])));
-  if (digest !== __ZK_FILES__[name].sha256) throw new Error(`${name}: sha256 diferente do gravado no build do site`);
+  if (digest !== __ZK_FILES__[name].sha256) {
+    throw new CodedError("sha256", `${name}: sha256 diferente do gravado no build do site`, { file: name });
+  }
   fileStatus[name] = "ok";
   return bytes;
 }
@@ -328,11 +332,21 @@ function announce(text: string): void {
   announcer.textContent = text;
 }
 
+/**
+ * O texto de um erro no idioma da página: o erro do contrato pelo número, o erro com
+ * código (CodedError) pela chave `error.<code>` e uma falha de rede (friendbot ou RPC)
+ * pelo que lib/errors.ts reconhece. Só o que não tem código aparece cru.
+ */
 function errorText(e: unknown): string {
   if (e instanceof ContractCallError) {
     const key = `error.${e.code}`;
     const plain = hasKey(key) ? t(key as Key) : "";
     return `${plain} (${e.errorName}, #${e.code})`.trim();
+  }
+  const coded = classifyError(e);
+  if (coded) {
+    const key = `error.${coded.code}`;
+    if (hasKey(key)) return t(key, coded.params);
   }
   return (e as Error)?.message ?? String(e);
 }
@@ -398,7 +412,7 @@ let demoPromise: Promise<CampaignStatsV3> | undefined;
 function loadDemoStats(): Promise<CampaignStatsV3> {
   demoPromise ??= campaignStats(DEMO_CAMPAIGN)
     .then((s) => {
-      if (!s) throw new Error(`campanha ${DEMO_CAMPAIGN}: CampaignNotFound`);
+      if (!s) throw new CodedError("campaignMissing", `campanha ${DEMO_CAMPAIGN}: CampaignNotFound`, { campaign: DEMO_CAMPAIGN });
       state.demo.stats = s;
       paint("heroText", "claimHead", "browser");
       return s;
@@ -1868,7 +1882,12 @@ function switchLang(l: Lang): void {
 async function loadCredentials(): Promise<void> {
   try {
     const [credsRes, spentRes] = await Promise.all([fetch(`${BASE}demo/${DEMO_CREDENTIALS_FILE}`), fetch(`${BASE}demo/${SPENT_PACKAGE_FILE}`)]);
-    if (!credsRes.ok) throw new Error(`${DEMO_CREDENTIALS_FILE}: HTTP ${credsRes.status}`);
+    if (!credsRes.ok) {
+      throw new CodedError("download", `${DEMO_CREDENTIALS_FILE}: HTTP ${credsRes.status}`, {
+        file: DEMO_CREDENTIALS_FILE,
+        status: credsRes.status,
+      });
+    }
     state.credentials = {
       status: "ready",
       error: "",

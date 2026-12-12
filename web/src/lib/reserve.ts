@@ -14,6 +14,7 @@
 import { Keypair } from "@stellar/stellar-sdk";
 import type { CampaignStatsV3 } from "../../../scripts/lib/aid-types.ts";
 import { claimArgs, forged, type ClaimArgs, type ClaimPackage } from "../../../scripts/lib/shared/claim.ts";
+import { CodedError } from "../../../scripts/lib/shared/coded-error.ts";
 import { recipientHashOf, scopeOf } from "../../../scripts/lib/shared/encoding.ts";
 import { PUBLIC_SIGNAL_ORDER_V3 } from "../../../scripts/lib/shared/registry.ts";
 import { campaignStats, simulateClaim, simulateVerify, type Simulation } from "./chain.ts";
@@ -129,6 +130,6 @@ export function forgedAtVerifier(valid: ProvedPackage, aidId: string): Promise<V
  */
 export async function crossAtVerifier(valid: ProvedPackage, aidId: string, to: number): Promise<VerifierOutcome> {
   const stats = await campaignStats(to);
-  if (!stats) throw new Error(`a campanha ${to} não existe`);
+  if (!stats) throw new CodedError("campaignMissing", `a campanha ${to} não existe`, { campaign: to });
   return atVerifier(valid, aidId, { pkg: { campaign_id: to }, campaign: stats });
 }

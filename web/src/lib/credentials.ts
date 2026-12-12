@@ -4,6 +4,7 @@
 // do projeto e vale só para essas famílias; as demais ficam em .secrets/ e não saem de lá.
 // Como o cadastro só cresce, estas folhas entram em toda campanha deste aid aberta depois
 // delas: com os segredos públicos, o aid da testnet é só de demonstração.
+import { CodedError } from "../../../scripts/lib/shared/coded-error.ts";
 
 /** O arquivo web/public/demo/v3/credenciais-campanha-<id>.json (só o que o site lê). */
 export type DemoCredentialsFile = {
@@ -55,16 +56,16 @@ export function parseDemoCredentials(data: unknown, expected: { aid: string; cam
     f.contracts?.aid !== expected.aid ||
     f.campaign?.campaign_id !== expected.campaignId
   ) {
-    throw new Error("o arquivo de credenciais não é o da campanha de demonstração deste aid");
+    throw new CodedError("credentialsOther", "o arquivo de credenciais não é o da campanha de demonstração deste aid");
   }
   if (!Array.isArray(f.credentials) || f.credentials.length === 0) {
-    throw new Error("o arquivo de credenciais está vazio");
+    throw new CodedError("credentialsEmpty", "o arquivo de credenciais está vazio");
   }
   const seen = new Set<number>();
   return f.credentials.map((c, i) => {
     const whole = (x: unknown) => Number.isSafeInteger(x) && (x as number) >= 0;
     if (!whole(c.family) || seen.has(c.family) || !whole(c.municipio) || !whole(c.renda_centavos)) {
-      throw new Error(`credencial incompleta na posição ${i + 1}`);
+      throw new CodedError("credentialIncomplete", `credencial incompleta na posição ${i + 1}`, { position: i + 1 });
     }
     seen.add(c.family);
     return {

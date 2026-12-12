@@ -3,6 +3,7 @@
 import { Keypair, rpc, type contract } from "@stellar/stellar-sdk";
 import type { CampaignStatsV3, RegistryStats } from "../../../scripts/lib/aid-types.ts";
 import { claimArgs, type ClaimArgs, type ClaimPackage } from "../../../scripts/lib/shared/claim.ts";
+import { CodedError } from "../../../scripts/lib/shared/coded-error.ts";
 import { readCommitments } from "../../../scripts/lib/shared/commitments.ts";
 import { clientAt, ContractCallError, invoke, NETWORK, read } from "../../../scripts/lib/shared/stellar.ts";
 import { CONTRACTS, FRIENDBOT_URL } from "../config.ts";
@@ -110,6 +111,9 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /**
  * Cria e financia pelo friendbot uma conta descartável da testnet e espera ela aparecer
  * na RPC. É o papel do relayer: só ela assina e paga a taxa. A chave vive só na memória.
+ * No site, o relayer é o próprio navegador do visitante: o friendbot e a RPC veem o IP dele.
+ * Se o friendbot falhar, o erro tem o código `friendbot`, e o site oferece o modo de reserva,
+ * que não cria conta nem envia transação.
  */
 export async function throwawayRelayer(fetchImpl: typeof fetch = fetch): Promise<Keypair> {
   const relayer = Keypair.random();
@@ -136,12 +140,12 @@ export async function throwawayRelayer(fetchImpl: typeof fetch = fetch): Promise
     if (!funded) funded = await exists();
     if (!funded && attempt < 3) await sleep(3000);
   }
-  if (!funded) throw new Error(lastError);
+  if (!funded) throw new CodedError("friendbot", lastError, { detail: lastError });
   for (let i = 0; i < 20; i++) {
     if (await exists()) return relayer;
     await sleep(1500);
   }
-  throw new Error("a conta do relayer não apareceu na rede depois do friendbot");
+  throw new CodedError("relayerMissing", "a conta do relayer não apareceu na rede depois do friendbot");
 }
 
 /**

@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { intFlag } from "../lib/args.ts";
 import { municipioName, reais } from "../lib/demo-v3.ts";
 import { brl } from "../lib/shared/stellar.ts";
-import { CONTRACTS, DEMO_CAMPAIGN, DEMO_CREDENTIALS_FILE, OTHER_CAMPAIGN } from "../../web/src/config.ts";
+import { CONTRACTS, DEMO_CAMPAIGN, DEMO_CREDENTIALS_FILE, OTHER_CAMPAIGN, SECOND_RPC } from "../../web/src/config.ts";
 import { campaignStats, isSpent } from "../../web/src/lib/chain.ts";
 import { criteriaOf, mismatchOf, nullifierOf, type CircuitFiles } from "../../web/src/lib/claim.ts";
 import { parseDemoCredentials } from "../../web/src/lib/credentials.ts";
@@ -83,7 +83,7 @@ const reserve = await runReserve({
       e.id === "prove"
         ? `prova gerada em ${(Number(d.ms) / 1000).toFixed(1)} s`
         : e.id === "tree"
-          ? `folha ${d.position} de ${d.enrolled}, raiz e hash dos critérios conferem com os do contrato`
+          ? `folha ${d.position} de ${d.enrolled}, raiz e hash dos critérios conferem com os do contrato; segunda RPC (${SECOND_RPC.name}): ${d.second === "ok" ? "mesma raiz e mesmo hash" : "não respondeu"}`
           : e.id === "verify"
             ? `verifier.verify_proof_embedded (simulação): ${d.verified}`
             : e.id === "aidSim"

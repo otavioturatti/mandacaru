@@ -3,9 +3,10 @@
 import { Keypair, rpc, type contract } from "@stellar/stellar-sdk";
 import type { CampaignStatsV3, RegistryStats } from "../../../scripts/lib/aid-types.ts";
 import { claimArgs, type ClaimArgs, type ClaimPackage } from "../../../scripts/lib/shared/claim.ts";
+import { CodedError } from "../../../scripts/lib/shared/coded-error.ts";
 import { readCommitments } from "../../../scripts/lib/shared/commitments.ts";
 import { clientAt, ContractCallError, invoke, NETWORK, read } from "../../../scripts/lib/shared/stellar.ts";
-import { CONTRACTS, FRIENDBOT_URL } from "../config.ts";
+import { CONTRACTS, FRIENDBOT_URL, SECOND_RPC } from "../config.ts";
 
 type Readers = { aid: contract.Client; token: contract.Client };
 let readers: Promise<Readers> | undefined;
@@ -105,11 +106,43 @@ export async function simulateClaim(args: ClaimArgs): Promise<Simulation> {
   }
 }
 
+/** O que a segunda RPC disse: a mesma raiz e o mesmo criteria_hash, ou que não respondeu. */
+export type SecondOpinion = { status: "ok" } | { status: "unreachable"; detail: string };
+
+/**
+ * Lê o stats(campaign_id) numa segunda RPC pública, de outro provedor (config.ts,
+ * SECOND_RPC), e compara a raiz e o criteria_hash com os que a RPC principal deu. Os dois
+ * são gravados na abertura e não mudam, então atraso de ledger entre as RPCs não importa.
+ * Se não baterem, lança `secondRpcMismatch` e nada é provado: uma das duas está errada ou
+ * adulterada. Se a segunda não responder, devolve `unreachable` e o saque segue só com a
+ * principal (o site diz isso no passo da árvore).
+ */
+export async function secondOpinion(campaignId: number, main: { root: bigint; criteriaHash: bigint }): Promise<SecondOpinion> {
+  let other: CampaignStatsV3;
+  try {
+    const aid = await clientAt(CONTRACTS.aid, undefined, SECOND_RPC.url);
+    other = await read<CampaignStatsV3>(aid, "stats", { campaign_id: campaignId });
+  } catch (e) {
+    return { status: "unreachable", detail: (e as Error)?.message ?? String(e) };
+  }
+  if (BigInt(other.root) !== main.root || BigInt(other.criteria_hash) !== main.criteriaHash) {
+    throw new CodedError(
+      "secondRpcMismatch",
+      `a RPC ${SECOND_RPC.name} devolveu outra raiz ou outro hash dos critérios para a campanha ${campaignId}`,
+      { name: SECOND_RPC.name, campaign: campaignId },
+    );
+  }
+  return { status: "ok" };
+}
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
  * Cria e financia pelo friendbot uma conta descartável da testnet e espera ela aparecer
  * na RPC. É o papel do relayer: só ela assina e paga a taxa. A chave vive só na memória.
+ * No site, o relayer é o próprio navegador do visitante: o friendbot e a RPC veem o IP dele.
+ * Se o friendbot falhar, o erro tem o código `friendbot`, e o site oferece o modo de reserva,
+ * que não cria conta nem envia transação.
  */
 export async function throwawayRelayer(fetchImpl: typeof fetch = fetch): Promise<Keypair> {
   const relayer = Keypair.random();
@@ -136,12 +169,12 @@ export async function throwawayRelayer(fetchImpl: typeof fetch = fetch): Promise
     if (!funded) funded = await exists();
     if (!funded && attempt < 3) await sleep(3000);
   }
-  if (!funded) throw new Error(lastError);
+  if (!funded) throw new CodedError("friendbot", lastError, { detail: lastError });
   for (let i = 0; i < 20; i++) {
     if (await exists()) return relayer;
     await sleep(1500);
   }
-  throw new Error("a conta do relayer não apareceu na rede depois do friendbot");
+  throw new CodedError("relayerMissing", "a conta do relayer não apareceu na rede depois do friendbot");
 }
 
 /**

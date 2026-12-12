@@ -2,6 +2,7 @@
 // envio pelo cliente dinâmico do stellar-sdk. Usada pelos scripts (pelo stellar.ts, que
 // reexporta tudo) e pelo site (web/), que lê e envia pelas mesmas funções.
 import { contract, rpc, type Keypair } from "@stellar/stellar-sdk";
+import { CodedError } from "./coded-error.ts";
 
 export const NETWORK = {
   name: "testnet",
@@ -25,7 +26,7 @@ export async function ledgerTime(): Promise<bigint> {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getLatestLedger" }),
   });
-  if (!res.ok) throw new Error(`getLatestLedger: HTTP ${res.status}`);
+  if (!res.ok) throw new CodedError("rpc", `getLatestLedger: HTTP ${res.status}`, { detail: `getLatestLedger: HTTP ${res.status}` });
   return ledgerTimeFrom(await res.json());
 }
 
@@ -33,7 +34,8 @@ export async function ledgerTime(): Promise<bigint> {
 export function ledgerTimeFrom(body: unknown): bigint {
   const t = (body as { result?: { closeTime?: unknown } } | undefined)?.result?.closeTime;
   if (typeof t !== "string" || !/^\d+$/.test(t)) {
-    throw new Error(`getLatestLedger sem closeTime válido: ${JSON.stringify(body).slice(0, 200)}`);
+    const detail = `getLatestLedger sem closeTime válido: ${JSON.stringify(body).slice(0, 200)}`;
+    throw new CodedError("rpc", detail, { detail });
   }
   return BigInt(t);
 }
@@ -84,10 +86,10 @@ export class ContractCallError extends Error {
 }
 
 /** Cliente do contrato montado a partir da spec publicada on-chain. Sem signer, só leitura. */
-export async function clientAt(contractId: string, signer?: Keypair): Promise<contract.Client> {
+export async function clientAt(contractId: string, signer?: Keypair, rpcUrl: string = NETWORK.rpcUrl): Promise<contract.Client> {
   return contract.Client.from({
     contractId,
-    rpcUrl: NETWORK.rpcUrl,
+    rpcUrl,
     networkPassphrase: NETWORK.networkPassphrase,
     ...(signer
       ? { publicKey: signer.publicKey(), ...contract.basicNodeSigner(signer, NETWORK.networkPassphrase) }
@@ -99,7 +101,7 @@ type Assembled = contract.AssembledTransaction<unknown>;
 
 async function assemble(client: contract.Client, method: string, args: Record<string, unknown>): Promise<Assembled> {
   const fn = (client as unknown as Record<string, (a: Record<string, unknown>) => Promise<Assembled>>)[method];
-  if (typeof fn !== "function") throw new Error(`o contrato não tem o método ${method}`);
+  if (typeof fn !== "function") throw new CodedError("noMethod", `o contrato não tem o método ${method}`, { method });
   return fn.call(client, args);
 }
 
@@ -109,12 +111,13 @@ function simulated<T>(method: string, tx: Assembled): T {
   if (simError) {
     const e = contractErrorFrom(simError);
     if (e) throw new ContractCallError(method, e.code, e.name);
-    throw new Error(`${method}: simulação falhou: ${simError.split("\n")[0]}`);
+    const detail = simError.split("\n")[0];
+    throw new CodedError("simulation", `${method}: simulação falhou: ${detail}`, { method, detail });
   }
   const r = tx.result as unknown;
   if (r && typeof r === "object" && "isErr" in r && typeof (r as { isErr: unknown }).isErr === "function") {
     const res = r as { isErr(): boolean; unwrap(): T };
-    if (res.isErr()) throw new Error(`${method}: o contrato devolveu erro sem código`);
+    if (res.isErr()) throw new CodedError("noCode", `${method}: o contrato devolveu erro sem código`, { method });
     return res.unwrap();
   }
   return r as T;
@@ -137,7 +140,11 @@ export async function invoke<T>(
   const hash = sent.sendTransactionResponse?.hash ?? "";
   const status = sent.getTransactionResponse?.status;
   if (status !== rpc.Api.GetTransactionStatus.SUCCESS) {
-    throw new Error(`${method}: a transação ${hash} terminou com status ${status}`);
+    throw new CodedError("txStatus", `${method}: a transação ${hash} terminou com status ${status}`, {
+      method,
+      hash,
+      status: String(status),
+    });
   }
   const r = sent.result as unknown;
   const value =

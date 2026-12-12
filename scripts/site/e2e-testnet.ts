@@ -17,7 +17,7 @@ import { municipioName, reais } from "../lib/demo-v3.ts";
 import { intFlag } from "../lib/args.ts";
 import { recipientHashOf } from "../lib/shared/encoding.ts";
 import { brl, txLink } from "../lib/shared/stellar.ts";
-import { CONTRACTS, DEMO_CAMPAIGN, DEMO_CREDENTIALS_FILE, OTHER_CAMPAIGN, SPENT_PACKAGE_FILE } from "../../web/src/config.ts";
+import { CONTRACTS, DEMO_CAMPAIGN, DEMO_CREDENTIALS_FILE, OTHER_CAMPAIGN, SECOND_RPC, SPENT_PACKAGE_FILE } from "../../web/src/config.ts";
 import { crossCampaign, replay, swapRecipient, tamperedProof, type AttackOutcome } from "../../web/src/lib/attacks.ts";
 import { campaignStats, isSpent } from "../../web/src/lib/chain.ts";
 import { criteriaOf, mismatchOf, nullifierOf, proveFor, runClaim, tryIneligible, type CircuitFiles } from "../../web/src/lib/claim.ts";
@@ -81,7 +81,7 @@ const result = await runClaim({
       e.id === "prove"
         ? `prova gerada em ${(Number(d.ms) / 1000).toFixed(1)} s`
         : e.id === "tree"
-          ? `folha ${d.position} de ${d.enrolled} do cadastro da abertura, raiz e hash dos critérios conferem com os do contrato`
+          ? `folha ${d.position} de ${d.enrolled} do cadastro da abertura, raiz e hash dos critérios conferem com os do contrato; segunda RPC (${SECOND_RPC.name}): ${d.second === "ok" ? "mesma raiz e mesmo hash" : "não respondeu"}`
           : e.id === "circuit"
             ? `${d.bytes} bytes`
             : e.id === "submit"

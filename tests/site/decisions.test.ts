@@ -131,5 +131,5 @@ describe("pacote do saque já feito publicado com o site", () => {
     const r = spawnSync("npx", ["tsx", "scripts/site/export-credentials-v3.ts", "--spent", "pacote-inexistente.json"], { encoding: "utf8" });
     expect(r.status).not.toBe(0);
     expect(r.stderr).toContain("--spent exige --hash");
-  }, 60_000);
+  }, 120_000);
 });

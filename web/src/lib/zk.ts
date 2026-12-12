@@ -5,6 +5,7 @@ import { serializeProof } from "@caatinga/zk/browser";
 import { WitnessCalculatorBuilder } from "circom_runtime";
 import type * as Snarkjs from "snarkjs";
 import { proofBytesFrom, type ProofBytes } from "../../../scripts/lib/shared/claim.ts";
+import { CodedError } from "../../../scripts/lib/shared/coded-error.ts";
 import { poseidonWith, type Poseidon, type WitnessCalculator } from "../../../scripts/lib/shared/poseidon.ts";
 import { PUBLIC_SIGNAL_ORDER_V3, type ClaimInputV3 } from "../../../scripts/lib/shared/registry.ts";
 
@@ -49,11 +50,15 @@ export async function proveClaim(
   );
   const ms = performance.now() - started;
   if (publicSignals.length !== PUBLIC_SIGNAL_ORDER_V3.length) {
-    throw new Error(`a prova tem ${publicSignals.length} sinais públicos; a v3 tem ${PUBLIC_SIGNAL_ORDER_V3.length}`);
+    throw new CodedError(
+      "signalCount",
+      `a prova tem ${publicSignals.length} sinais públicos; a v3 tem ${PUBLIC_SIGNAL_ORDER_V3.length}`,
+      { count: publicSignals.length, expected: PUBLIC_SIGNAL_ORDER_V3.length },
+    );
   }
   PUBLIC_SIGNAL_ORDER_V3.forEach((name, i) => {
     if (BigInt(publicSignals[i]) !== expected[name]) {
-      throw new Error(`o sinal público ${name} da prova não é o esperado`);
+      throw new CodedError("signalMismatch", `o sinal público ${name} da prova não é o esperado`, { name });
     }
   });
   return { proof, publicSignals, bytes: proofBytesFrom(serializeProof(proof)), ms };

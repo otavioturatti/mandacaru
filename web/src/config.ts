@@ -30,6 +30,13 @@ export const DEMO_CREDENTIALS_FILE = `v3/credenciais-campanha-${DEMO_CAMPAIGN}.j
 export const SPENT_PACKAGE_FILE = "v3/saque-ja-feito.json";
 
 export const FRIENDBOT_URL = "https://friendbot.stellar.org";
+/**
+ * Segunda RPC pública da testnet, de outro provedor (Ankr), sem chave de API e com CORS
+ * (conferido em 12/12/2026: getNetwork, getLatestLedger e o preflight do navegador).
+ * Antes de provar, o site lê nela a raiz e o criteria_hash da campanha e compara com os
+ * da RPC principal (lib/chain.ts, secondOpinion).
+ */
+export const SECOND_RPC = { name: "Ankr", url: "https://rpc.ankr.com/stellar_testnet_soroban" } as const;
 export const REPO_URL = "https://github.com/otavioturatti/mandacaru";
 export const VIDEO_URL = "https://youtu.be/FEyWngQmIeY";
 export const CAATINGA_PR_URL = "https://github.com/Dione-b/caatinga/pull/383";

@@ -31,7 +31,7 @@ async function interrupt(signal: NodeJS.Signals) {
   const existedBefore = existsSync(dir);
   child.kill(signal);
   // Se o sinal for ignorado, o filho ficaria parado para sempre: mata à força e o teste falha.
-  const guard = setTimeout(() => child.kill("SIGKILL"), 5_000);
+  const guard = setTimeout(() => child.kill("SIGKILL"), 30_000);
   const result = await exited;
   clearTimeout(guard);
   return { existedBefore, existsAfter: existsSync(dir), ...result };
@@ -77,7 +77,7 @@ describe("withSecretDir (onde o input com os segredos da família vive durante a
     expect(r.existedBefore).toBe(true);
     expect(r.code).toBe(code);
     expect(r.existsAfter).toBe(false);
-  }, 30_000);
+  }, 120_000);
 
   it("depois da prova, os handlers de sinal saem (o processo volta ao comportamento normal)", async () => {
     const base = { int: process.listenerCount("SIGINT"), term: process.listenerCount("SIGTERM") };

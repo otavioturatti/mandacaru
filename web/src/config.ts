@@ -31,7 +31,7 @@ export const SPENT_PACKAGE_FILE = "v3/saque-ja-feito.json";
 
 export const FRIENDBOT_URL = "https://friendbot.stellar.org";
 export const REPO_URL = "https://github.com/otavioturatti/mandacaru";
-export const VIDEO_URL = "https://youtu.be/VRml7zuX2MY";
+export const VIDEO_URL = "https://youtu.be/FEyWngQmIeY";
 export const CAATINGA_PR_URL = "https://github.com/Dione-b/caatinga/pull/383";
 
 export const contractLink = (id: string) => `${EXPLORER}/contract/${id}`;

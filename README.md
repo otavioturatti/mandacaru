@@ -24,7 +24,7 @@ Todas as transações estão em [`docs/DEMO_TXS.md`](docs/DEMO_TXS.md); cada req
 
 **As chaves vêm de uma cerimônia MPC**, com três contribuições por fase (uma de um runner efêmero do GitHub Actions) e um beacon da rede principal da Stellar ([log](docs/evidencias/v3/cerimonia-mpc.log)).
 
-**No navegador:** <https://otavioturatti.github.io/mandacaru/>, em português e inglês: saque com uma das famílias de demonstração e cinco tentativas de fraude. **Vídeo** (2:55, gravado na v2): https://youtu.be/VRml7zuX2MY
+**No navegador:** <https://otavioturatti.github.io/mandacaru/>, em português e inglês: saque com uma das famílias de demonstração e cinco tentativas de fraude. **Vídeo** (2:51, narrado em português, com legendas em português e inglês): https://youtu.be/FEyWngQmIeY
 
 **Limites:** cerimônia MPC pequena (basta uma contribuição honesta por fase); até 8 municípios por campanha; diante do órgão, o anonimato é o das famílias elegíveis da campanha; só testnet, sem auditoria ([Limitações](#limitações)).
 
@@ -34,7 +34,7 @@ Mandacaru pays emergency aid on Stellar without linking each payment to a family
 
 - **Check it with no key:** `npm ci && npm test`, then `npm run check:wasm` (the WASM you compile is byte for byte what testnet runs, and the deployed `aid` calls exactly that verifier and token; no contract has `upgrade`) and `npm run verify-root`.
 - **On-chain (v3):** valid claim [`4806a852...`](https://stellar.expert/explorer/testnet/tx/4806a852ce2effec6ab9ee3aa169b62cb0b2dd97cf70a538ff754b075d556e50); FAILED [`bda1d3a6...`](https://stellar.expert/explorer/testnet/tx/bda1d3a65d4fbbeb1e5565fc5b322974bb8f2bbc45af66e0e9e86b77ceb73168), a valid proof for campaign 1 sent to campaign 3; FAILED [`54382728...`](https://stellar.expert/explorer/testnet/tx/543827287ab797af41750a56debb0bfda1dc89acb9b50feb61c12d9514da67f4), a forged proof. Contracts: [token](https://stellar.expert/explorer/testnet/contract/CB7QYBIMURDI2P7L3CNFB75IJY3BCIMSJYTCZWTTQSN74K4CJMXRFS5J), [verifier](https://stellar.expert/explorer/testnet/contract/CDAALTLOWTGTFE6QAESTETBCKYLKZAEROEX2JYLKXCZD4F75PX25PIQR), [aid](https://stellar.expert/explorer/testnet/contract/CBVD3HSJCQAIZCZS2HT4MQPR42E42HVIWGCPMV2PEDIEDA7KPYIVQBJB).
-- **Website:** https://otavioturatti.github.io/mandacaru/ (Portuguese and English). **Video** (2:55, narrated in Portuguese, recorded on version 2): https://youtu.be/VRml7zuX2MY
+- **Website:** https://otavioturatti.github.io/mandacaru/ (Portuguese and English). **Video** (2:51, narrated in Portuguese, with Portuguese and English captions): https://youtu.be/FEyWngQmIeY
 - **Keys from an MPC ceremony:** two phases, three contributions each (one by an ephemeral GitHub Actions runner), plus a Stellar mainnet ledger hash as beacon ([log](docs/evidencias/v3/cerimonia-mpc.log)); `ctg zk verify-ceremony` checks them.
 - **Built with Caatinga:** `ctg zk init --minimal`, `ctg zk import-ceremony`, `ctg zk build claim --embed-vk`, `ctg deploy`, `ctg smoke` with a real proof, `ctg invoke`, and `ctg regression` and `ctg ci run` in CI. Our fix from the [friction log](docs/FRICTION_LOG.md), [PR #383](https://github.com/Dione-b/caatinga/pull/383), was merged into Caatinga on Dec 10, 2026.
 - **Limits:** a small MPC ceremony, safe if one contribution per phase was honest; up to 8 municipalities per campaign; against the agency, the anonymity set is the campaign's eligible families; testnet only, no audit. See the [threat model](docs/THREAT_MODEL.md), which opens with an English summary.

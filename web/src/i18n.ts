@@ -84,6 +84,8 @@ const pt = {
   "step.status.done": "feito",
   "step.status.error": "falhou",
   "step.detail.tree": "folha {position} de {enrolled}, raiz e regras conferidas",
+  "step.detail.tree.second": "a raiz e o hash das regras batem também na RPC {name}, de outro provedor",
+  "step.detail.tree.secondDown": "a segunda RPC ({name}) não respondeu: raiz e regras conferidas só na RPC principal",
   "step.detail.circuit": "{mb} MB, sha256 igual ao gravado no build",
   "step.detail.prove": "{seconds} s no seu navegador",
   "step.detail.relayer":
@@ -359,6 +361,8 @@ const pt = {
   "error.signalMismatch": "O sinal público {name} da prova não é o esperado.",
   "error.download": "Não foi possível baixar {file} (HTTP {status}).",
   "error.sha256": "O arquivo {file} baixado não tem o sha256 gravado no build do site.",
+  "error.secondRpcMismatch":
+    "A RPC {name}, de outro provedor, devolveu outra raiz ou outro hash das regras para a campanha {campaign}. Nada foi provado: uma das duas RPCs está errada ou adulterada.",
 
   "footer.made": "Feito com o Caatinga para a trilha Zero-Knowledge & Privacy do Latam Caatinga Bounties.",
   "footer.pr": "No caminho, uma correção nossa foi aceita no próprio Caatinga:",
@@ -458,6 +462,8 @@ const en: Record<Key, string> = {
   "step.status.done": "done",
   "step.status.error": "failed",
   "step.detail.tree": "leaf {position} of {enrolled}, root and rules checked",
+  "step.detail.tree.second": "the root and the rules hash also match on the {name} RPC, another provider",
+  "step.detail.tree.secondDown": "the second RPC ({name}) did not respond: root and rules checked on the main RPC only",
   "step.detail.circuit": "{mb} MB, sha256 matches the build",
   "step.detail.prove": "{seconds} s in your browser",
   "step.detail.relayer":
@@ -732,6 +738,8 @@ const en: Record<Key, string> = {
   "error.signalMismatch": "The proof's public signal {name} is not the expected one.",
   "error.download": "Could not download {file} (HTTP {status}).",
   "error.sha256": "The downloaded file {file} does not have the sha256 recorded in the site build.",
+  "error.secondRpcMismatch":
+    "The {name} RPC, another provider, returned a different root or rules hash for campaign {campaign}. Nothing was proved: one of the two RPCs is wrong or tampered with.",
 
   "footer.made": "Built with Caatinga for the Zero-Knowledge & Privacy track of the Latam Caatinga Bounties.",
   "footer.pr": "Along the way, a fix of ours was merged into Caatinga itself:",

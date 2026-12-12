@@ -27,6 +27,7 @@ import {
   REGISTRY_TXS,
   repoFile,
   REPO_URL,
+  SECOND_RPC,
   SPENT_PACKAGE_FILE,
   VIDEO_URL,
 } from "./config.ts";
@@ -851,7 +852,11 @@ function rail(): Child {
       const d = s.detail ?? {};
       let detail = "";
       if (s.status === "done") {
-        if (id === "tree") detail = t("step.detail.tree", { position: d.position, enrolled: d.enrolled });
+        if (id === "tree") {
+          detail = t("step.detail.tree", { position: d.position, enrolled: d.enrolled });
+          if (d.second === "ok") detail += `; ${t("step.detail.tree.second", { name: SECOND_RPC.name })}`;
+          else if (d.second === "unreachable") detail += `; ${t("step.detail.tree.secondDown", { name: SECOND_RPC.name })}`;
+        }
         else if (id === "circuit") detail = t("step.detail.circuit", { mb: megabytes(Number(d.bytes), l) });
         else if (id === "prove") detail = t("step.detail.prove", { seconds: seconds(Number(d.ms), l) });
         else if (id === "relayer") detail = t("step.detail.relayer");

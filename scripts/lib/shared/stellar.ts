@@ -86,10 +86,10 @@ export class ContractCallError extends Error {
 }
 
 /** Cliente do contrato montado a partir da spec publicada on-chain. Sem signer, só leitura. */
-export async function clientAt(contractId: string, signer?: Keypair): Promise<contract.Client> {
+export async function clientAt(contractId: string, signer?: Keypair, rpcUrl: string = NETWORK.rpcUrl): Promise<contract.Client> {
   return contract.Client.from({
     contractId,
-    rpcUrl: NETWORK.rpcUrl,
+    rpcUrl,
     networkPassphrase: NETWORK.networkPassphrase,
     ...(signer
       ? { publicKey: signer.publicKey(), ...contract.basicNodeSigner(signer, NETWORK.networkPassphrase) }

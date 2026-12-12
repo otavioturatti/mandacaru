@@ -17,7 +17,7 @@ import {
   type FamilyAttributes,
 } from "../../../scripts/lib/shared/registry.ts";
 import { buildTreeWith } from "../../../scripts/lib/shared/tree.ts";
-import { balanceOf, campaignStats, leavesOf, submitClaim, throwawayRelayer } from "./chain.ts";
+import { balanceOf, campaignStats, leavesOf, secondOpinion, submitClaim, throwawayRelayer } from "./chain.ts";
 import type { Credential } from "./credentials.ts";
 import { proveClaim, witnessRefusal, type ProvedClaim, type WitnessRefusal } from "./zk.ts";
 
@@ -237,9 +237,17 @@ export async function proveFor(opts: {
   step({ id: "wallet", status: "done", detail: { address: wallet.publicKey() }, wallet });
 
   // A árvore e os critérios vêm da rede (cadastro e campanha publicados), como no makeClaim.
+  // A raiz e o criteria_hash da campanha são conferidos também numa segunda RPC, de outro
+  // provedor; se ela discordar, nada é provado.
   step({ id: "tree", status: "running" });
   const plan = await planFromChain(opts, wallet.publicKey());
-  step({ id: "tree", status: "done", detail: { position: plan.leafIndex + 1, enrolled: plan.enrolled }, plan });
+  const second = await secondOpinion(opts.campaignId, { root: plan.root, criteriaHash: plan.criteriaHash });
+  step({
+    id: "tree",
+    status: "done",
+    detail: { position: plan.leafIndex + 1, enrolled: plan.enrolled, second: second.status },
+    plan,
+  });
 
   step({ id: "circuit", status: "running" });
   const circuit = await opts.loadCircuit();

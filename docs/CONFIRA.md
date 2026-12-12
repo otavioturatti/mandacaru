@@ -4,12 +4,14 @@ Roteiro curto para quem avalia: seis passos, nenhuma chave, nenhuma conta e nenh
 
 **Antes:** Ubuntu 24.04 x86_64 com as ferramentas do [passo 1 do README](../README.md#1-ferramentas) (Node 22, Rust 1.100.1 com `wasm32v1-none`, Stellar CLI 28.0.0 e circom 2.1.9). Os passos 5 e 6 só pedem um navegador. Só o passo 1 demora: comece por ele e faça o 5 e o 6 enquanto ele roda.
 
+Os passos 2, 3 e 4 foram rodados de novo em 12/12/2026, às 22:34 UTC, num worktree deste branch na VM do projeto, e as saídas bateram com as abaixo: o `verify-root` levou 5 s, o `verify-ceremony` 42 s (com a VM sob carga) e o `check:wasm` 3 s, depois do build.
+
 | Passo | O que confere | Tempo |
 |---|---|---|
 | 1. `npm ci && npm test` | circuito, scripts e os três contratos, com provas reais da v3 | uns 7 min (5 min 47 s só no `npm test`, no clone limpo) |
-| 2. `npm run check:wasm` | o WASM compilado no passo 1 é o que a testnet executa | menos de 1 min |
-| 3. `npm run verify-root` | raízes, critérios e totais recalculados a partir da rede | menos de 1 min |
-| 4. `npx ctg zk verify-ceremony claim` | as chaves vêm da cerimônia MPC e do powers of tau versionado | 35 s |
+| 2. `npm run check:wasm` | o WASM compilado no passo 1 é o que a testnet executa | uns 5 s |
+| 3. `npm run verify-root` | raízes, critérios e totais recalculados a partir da rede | uns 5 s |
+| 4. `npx ctg zk verify-ceremony claim` | as chaves vêm da cerimônia MPC e do powers of tau versionado | 35 a 45 s |
 | 5. As três transações do topo do README | um saque pago e duas provas recusadas, no ledger | 2 min |
 | 6. O site com `?reserva=1` | a prova gerada no navegador e as fraudes, só em simulação | 2 min |
 
@@ -30,7 +32,7 @@ test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 test result: ok. 74 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.17s
 ```
 
-## 2. O código na rede é este (menos de 1 min)
+## 2. O código na rede é este (uns 5 s)
 
 ```bash
 npm run check:wasm
@@ -47,7 +49,7 @@ Esperado ([`evidencias/v3/check-wasm-v3.log`](evidencias/v3/check-wasm-v3.log)):
 ✓ Os 3 contratos compilados são, byte a byte, os que a testnet executa, e o aid chama o verifier e o token conferidos.
 ```
 
-## 3. Auditoria pública (menos de 1 min)
+## 3. Auditoria pública (uns 5 s)
 
 ```bash
 npm run verify-root
@@ -61,7 +63,7 @@ Esperado ([`evidencias/v3/auditoria-verify-root.log`](evidencias/v3/auditoria-ve
 
 **Os saques e o saldo da campanha 4 mudam com o uso do site.** No log de 10/12 aparecem 2 saques; em 12/12/2026 às 22:28 UTC, `stats(4)` dava 3 de 80, 30 BRLt pagos e 770 BRLt de saldo (o terceiro é o da credencial nº 3, às 23:06:41 UTC de 10/12, [`8a470817...`](https://stellar.expert/explorer/testnet/tx/8a4708170fe38d233398d1e543d1ba938a263a7557f9b8669dddc102d7306f45)). O comando e o site mostram o valor atual; o que tem de bater é a linha final.
 
-## 4. A cerimônia das chaves (35 s)
+## 4. A cerimônia das chaves (35 a 45 s)
 
 ```bash
 npx ctg zk verify-ceremony claim
@@ -103,8 +105,8 @@ Abra <https://otavioturatti.github.io/mandacaru/?reserva=1>. O site lê a campan
 Six steps, no key, no account. Run them on Ubuntu 24.04 x86_64 with the tools from [README step 1](../README.md#1-ferramentas); steps 5 and 6 need only a browser. Start step 1 first and do 5 and 6 while it runs. Expected outputs are in the Portuguese sections above.
 
 1. **Tests, about 7 min:** `npm ci && npm test`. Expect `Test Files 34 passed (34)`, `Tests 298 passed (298)`, then `test result: ok` for the token (6), verifier (5) and aid (74).
-2. **Deployed code, under 1 min:** `npm run check:wasm`. Expect three `✓ ... igual ao código on-chain` lines (token `00d3a917...`, verifier `ceb76c29...`, aid `9a9e8013...`), the aid calling that verifier and token, and a final `✓`. No contract has `upgrade`.
-3. **Public audit, under 1 min:** `npm run verify-root`. Expect 142 leaves, registry root `11f75585...3783` recomputed equal to the on-chain one, and a final `✓ Campanhas 1, 2, 3, 4: ...`. Campaign 4's claims and balance change as the site is used: on Dec 12, 2026, at 22:28 UTC, `stats(4)` read 3 of 80 claims, 30 BRLt paid, 770 BRLt left; the site and the command show the current value.
-4. **Ceremony, 35 s:** `npx ctg zk verify-ceremony claim`. Expect three `✔` lines (artifact hashes, `snarkjs zkey verify`, verification key). **It rewrites `verifiedAt` in `.artifacts/zk/claim/ceremony.json`**, leaving the clone dirty; undo with `git checkout .artifacts/zk/claim/ceremony.json`.
+2. **Deployed code, about 5 s:** `npm run check:wasm`. Expect three `✓ ... igual ao código on-chain` lines (token `00d3a917...`, verifier `ceb76c29...`, aid `9a9e8013...`), the aid calling that verifier and token, and a final `✓`. No contract has `upgrade`.
+3. **Public audit, about 5 s:** `npm run verify-root`. Expect 142 leaves, registry root `11f75585...3783` recomputed equal to the on-chain one, and a final `✓ Campanhas 1, 2, 3, 4: ...`. Campaign 4's claims and balance change as the site is used: on Dec 12, 2026, at 22:28 UTC, `stats(4)` read 3 of 80 claims, 30 BRLt paid, 770 BRLt left; the site and the command show the current value.
+4. **Ceremony, 35 to 45 s:** `npx ctg zk verify-ceremony claim`. Expect three `✔` lines (artifact hashes, `snarkjs zkey verify`, verification key). **It rewrites `verifiedAt` in `.artifacts/zk/claim/ceremony.json`**, leaving the clone dirty; undo with `git checkout .artifacts/zk/claim/ceremony.json`.
 5. **Three transactions, 2 min:** [`4806a852...`](https://stellar.expert/explorer/testnet/tx/4806a852ce2effec6ab9ee3aa169b62cb0b2dd97cf70a538ff754b075d556e50) succeeds: one `claim`, signed and paid by the relayer, 500 BRLt to a wallet created on the spot. [`bda1d3a6...`](https://stellar.expert/explorer/testnet/tx/bda1d3a65d4fbbeb1e5565fc5b322974bb8f2bbc45af66e0e9e86b77ceb73168) fails with `Error(Contract, #8)` (`InvalidProof`): a valid campaign 1 proof sent to campaign 3. [`54382728...`](https://stellar.expert/explorer/testnet/tx/543827287ab797af41750a56debb0bfda1dc89acb9b50feb61c12d9514da67f4) fails with `#8`: a forged proof. Nothing is transferred in the two failures.
 6. **Website, 2 min:** <https://otavioturatti.github.io/mandacaru/?reserva=1>. The browser generates a real proof with a credential that already claimed and only simulates: the verifier returns `true`, `claim` is refused with `AlreadyClaimed` (#7), and the swapped wallet, tampered proof and other-campaign proof return `false`. **If the public credentials run out or the friendbot is down, this reserve mode still demonstrates the proof and the cheating attempts, in simulation only.**
